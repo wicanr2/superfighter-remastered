@@ -11,12 +11,12 @@
   {
    "id": "r4-ending-paths",
    "layer": "port",
-   "title": "結局難度 1、2 與角色結局沒有 trace",
-   "acceptance": "難度 2 單打通關 trace（P1 角色結局、city3、製作群、over、six）逐點一致；其他七段角色結局各有一份以該角色通關的 trace，或寫明不錄的原因。",
-   "body": "難度 0 的單打通關已逐點一致（規格 051「R4 收據：單打通關」），re/functions.json 未命中的函式都寫明原因。174FEh 在難度 1、2 另走角色結局（17494h 分派八段）、city3.fig、over.fig、six.fig，只依 IDA 翻譯。探索迴圈 workplace/rust-remake/clear/loop2.sh 可照難度 0 改成難度 2：初始腳本在設定畫面選難度 2，名單改看低 11 位元，結局各等鍵點另接按鍵；電腦較強時 sf-explore 可能找不到贏法。",
+   "title": "七段角色結局與難度 1 的結局順序沒有 trace",
+   "acceptance": "P1 為 0、2–7 號的七段角色結局各有一份以該角色在難度 1 通關的 trace 經 lockstep 相符，或寫明不錄的原因；其中任一份也走過難度 1 的結局順序（角色結局、製作群、over、more3）。",
+   "body": "難度 0 與難度 2（P1 為 1 號）的單打通關已逐點一致（規格 051「R4 收據：單打通關」），走過 17494h、1 號的角色結局、city3、over、six；re/functions.json 結局類未命中的只剩其他七段角色結局。難度 1 的佇列 workplace/rust-remake/clear-runs/queue.sh 依序以 run.sh 探索、finish.sh 收尾、sf-replay 對拍；角色 4、6 的結局等鍵沒有專用同步點，finish.sh 先錄一次數出 1A2A1h 的次數。每個角色約 4 到 5 小時。",
    "verify": {
     "kind": "manual",
-    "note": "難度 2 通關 trace 經 sf-replay 與 lockstep 相符；角色結局逐段記錄已錄或不錄的原因"
+    "note": "各角色通關 trace 登錄為 lockstep 測試並相符；functions.json 重產後角色結局逐段命中或寫明不錄的原因"
    }
   },
   {

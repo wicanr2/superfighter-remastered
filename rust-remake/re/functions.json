@@ -68,6 +68,12 @@
    "hit": 179
   },
   {
+   "run": "cov-clear-hard",
+   "lockstep_trace": "trace-clear-hard-v1",
+   "end": "7394900000 stop-at 102CA:3",
+   "hit": 191
+  },
+  {
    "run": "cov-result-single-continue",
    "lockstep_trace": "trace-result-single-continue-v1",
    "end": "526400000 stop-at 15D16:2",
@@ -511,6 +517,7 @@
    "translation": "已翻譯",
    "rust": [
     "boot",
+    "lib",
     "mouse"
    ],
    "callers": [
@@ -3487,8 +3494,9 @@
    ],
    "name": "palette_from_file_1654e",
    "level": "已證實",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "1656B",
@@ -3533,8 +3541,9 @@
    ],
    "name": "set_dac_1657c",
    "level": "已證實",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "16596",
@@ -3594,7 +3603,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3610,7 +3619,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3626,7 +3635,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3642,7 +3651,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3658,7 +3667,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3676,7 +3685,7 @@
    ],
    "name": "fighter_ending_0_1668b",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3692,8 +3701,9 @@
    "callers": [
     "1680A"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "1680A",
@@ -3708,8 +3718,9 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "16833",
@@ -3724,8 +3735,9 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "16858",
@@ -3740,8 +3752,9 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "1687D",
@@ -3756,8 +3769,9 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "168B5",
@@ -3774,8 +3788,9 @@
    ],
    "name": "fighter_ending_1_168b5",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "1697F",
@@ -3790,7 +3805,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3806,7 +3821,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3822,7 +3837,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3840,7 +3855,7 @@
    ],
    "name": "fighter_ending_2_169fe",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3856,7 +3871,7 @@
    "callers": [
     "16B1F"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3872,7 +3887,7 @@
    "callers": [
     "16B1F"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3890,7 +3905,7 @@
    ],
    "name": "fighter_ending_3_16b1f",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3906,7 +3921,7 @@
    "callers": [
     "16BE4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3922,7 +3937,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3938,7 +3953,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3954,7 +3969,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3970,7 +3985,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3986,7 +4001,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4004,7 +4019,7 @@
    ],
    "name": "fighter_ending_4_16cb4",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4020,7 +4035,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4036,7 +4051,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4052,7 +4067,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4070,7 +4085,7 @@
    ],
    "name": "fighter_ending_5_16e30",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4086,7 +4101,7 @@
    "callers": [
     "16F06"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4102,7 +4117,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4118,7 +4133,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4134,7 +4149,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4150,7 +4165,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4168,7 +4183,7 @@
    ],
    "name": "fighter_ending_6_16fc4",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4184,7 +4199,7 @@
    "callers": [
     "17135"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4200,7 +4215,7 @@
    "callers": [
     "17135"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4216,7 +4231,7 @@
    "callers": [
     "17135"
    ],
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4234,7 +4249,7 @@
    ],
    "name": "fighter_ending_7_17135",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4293,8 +4308,9 @@
    ],
    "name": "final_picture_17251",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "17294",
@@ -4311,8 +4327,9 @@
    ],
    "name": "game_over_17294",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "172E5",
@@ -4329,8 +4346,9 @@
    ],
    "name": "six_172e5",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "17326",
@@ -4385,8 +4403,9 @@
    ],
    "name": "fighter_ending_17494",
    "level": "強推論",
-   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-hard",
+   "verified": true
   },
   {
    "start": "174FE",

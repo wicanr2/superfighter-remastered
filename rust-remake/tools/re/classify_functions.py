@@ -5,7 +5,8 @@
 
 依據：
 - 翻譯狀態：sf-game、sf-machine 原始碼以 `XXXXXh` 或 `0xXXXXX` 註記函式起點的模組。
-  只在 ds.rs 出現的註記是資料欄位的寫入者說明，不算翻譯。起點沒有註記、但函式範圍內
+  只在 ds.rs 出現的註記是資料欄位的寫入者說明，sf-machine 的 draw.rs（模組名 draw_events）
+  是繪製事件來自哪個函式的說明，都不算翻譯。起點沒有註記、但函式範圍內
   有其他位址被註記時記為部分翻譯（IDA 把幾段程式併成一個函式）。
 - 首次使用階段：`trace_rec -coverage` 的 coverage.json 給出第一次命中時的 trace 序號，
   階段取該序號之前最後一個階段標記同步點（STAGE_MARKERS）。多份錄製取流程最早的階段。
@@ -40,6 +41,7 @@ COVERAGE_RUNS = {
     "cov-battle-draw": "trace-battle-draw-v1",
     "cov-result-versus": "trace-result-versus-v1",
     "cov-clear-easy": "trace-clear-easy-v1",
+    "cov-clear-hard": "trace-clear-hard-v1",
 }
 
 # 階段標記：trace 走到這些同步點時切換階段。
@@ -104,7 +106,7 @@ NOTES = {
 
 # 已翻譯但覆蓋率錄製沒有走到的原因，依函式所在路徑。
 UNTRACED = {
-    "ending": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
+    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
     "joystick": "dosgolem 201h 回 FFh，搖桿路徑走不到",
 }
 
@@ -119,11 +121,19 @@ def hexs(a):
     return "%05X" % a
 
 
+# 註記不算翻譯的模組：資料欄位的寫入者說明、繪製事件的來源說明。
+NOT_TRANSLATION = {"ds", "draw_events"}
+
+
 def load_sources():
+    # 模組名即子系統名。sf-machine 的 draw.rs 另名 draw_events；兩個 crate 的 lib.rs 合併。
     src = {}
     for crate in ("sf-game", "sf-machine"):
         for p in sorted(glob.glob(os.path.join(ROOT, "crates", crate, "src", "*.rs"))):
-            src[os.path.basename(p)[:-3]] = open(p, encoding="utf-8").read()
+            m = os.path.basename(p)[:-3]
+            if (crate, m) == ("sf-machine", "draw"):
+                m = "draw_events"
+            src[m] = src.get(m, "") + open(p, encoding="utf-8").read() + "\n"
     return src
 
 
@@ -200,8 +210,8 @@ def main():
     for f in sorted(inv["functions"], key=lambda f: f["start"]):
         a, end = f["start"], f["end"]
         seg = "seg001" if SEG001[0] <= a < SEG001[1] else "seg000"
-        mods = [m for m in mentions(sets, a) if m != "ds"]
-        inner = sorted({m for b in range(a + 1, end) for m in mentions(sets, b) if m != "ds"}) if not mods else []
+        mods = [m for m in mentions(sets, a) if m not in NOT_TRANSLATION]
+        inner = sorted({m for b in range(a + 1, end) for m in mentions(sets, b) if m not in NOT_TRANSLATION}) if not mods else []
         callers = sorted({c["func"] for c in f.get("callers", []) if c.get("func") and c["func"] != a})
         note = None
         if mods:

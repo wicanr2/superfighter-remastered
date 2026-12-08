@@ -1440,3 +1440,6 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
   - 整合測試 `selection_thumbnails_click` 選到 3 號與 9 號；游標平移與縮圖範圍另有單元測試。
 - 難度 2 通關探索：`workplace/rust-remake/clear-hard/`，P1 1 號。sf-explore 的 SUMMARY 加電腦難度，迴圈每回合核對為 2；搜尋沒贏時換段長與前瞻重試。通用版（難度、角色兩個參數）與收尾腳本在 `workplace/rust-remake/clear-runs/`，角色 4、6 的結局等鍵沒有專用同步點，收尾先錄一次數出 1A2A1h 的次數。
 - 失誤：又在主機帶出一次 `python3 --version`（混在 grep 指令前，輸出丟棄）。主機只跑 docker／git／sed／grep。
+- 難度 2 通關完成：22 回合都由第一組參數（每段 8、前瞻 40）贏下，對手依序 4、3、2、0、1、5、8、7、6、9、10。`finish.sh 22 16956` 從開機錄 `trace-clear-hard-v1`（`END 7394900000 stop-at 102CA:3`），結局各等鍵點（16956h、1726Bh、172BCh、172FDh）都走到。sf-replay 與 lockstep 測試 `clear_hard` 第一次即相符：115186 同步點、顯示核對 10745 次。收據見規格 051「R4 收據：單打通關」。
+- `classify_functions.py` 以檔名當模組鍵，第二期 D 新增的 sf-machine `draw.rs` 蓋掉 sf-game 的 `draw.rs`，重產時 11FEEh 找不到註記而中止。改為 sf-machine 的 `draw.rs` 另名 `draw_events`，與 `ds` 一樣不算翻譯證據（那是繪製事件來自哪個函式的說明）；兩個 `lib.rs` 合併。重產後與舊檔只差 12 個新命中的結局函式，另 104D1h 的 rust 模組多了 `lib`。verified 194 增為 206。
+- 難度 1 的七名角色（0、2–7 號）以 `workplace/rust-remake/clear-runs/queue.sh` 依序探索、收尾、sf-replay 對拍，背景執行中。
