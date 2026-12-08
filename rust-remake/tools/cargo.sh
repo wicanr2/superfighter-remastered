@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Docker 內執行 cargo。用法：tools/cargo.sh test --workspace
+# 專案唯讀掛載；建置輸出與 cargo 快取寫到 workplace/rust-remake。預設不開網路。
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+project="$(cd "$here/.." && pwd)"
+work="$project/workplace/rust-remake"
+image="${SF_RUST_IMAGE:-rust:1.99.1-slim-bookworm}"
+test -d "$here/crates" || { echo "缺 $here/crates" >&2; exit 2; }
+mkdir -p "$work/target" "$work/cargo-home"
+orig_args=()
+if [ -n "${SF_ORIG:-}" ]; then
+  test -f "$SF_ORIG/SF.EXE" || { echo "SF_ORIG 內沒有 SF.EXE：$SF_ORIG" >&2; exit 2; }
+  orig_args=(-v "$SF_ORIG:/orig:ro" -e SF_ORIG=/orig)
+fi
+exec docker run --rm --network none \
+  --memory 4g --cpus 2 --pids-limit 256 \
+  --log-opt max-size=10m --log-opt max-file=3 \
+  -u "$(id -u):$(id -g)" \
+  -v "$project:/project:ro" \
+  -v "$work:/work" \
+  "${orig_args[@]}" \
+  -e SF_WORK=/work -e CARGO_HOME=/work/cargo-home -e CARGO_TARGET_DIR=/work/target \
+  -w /project/rust-remake \
+  "$image" timeout 1200 cargo "$1" --offline --locked "${@:2}"

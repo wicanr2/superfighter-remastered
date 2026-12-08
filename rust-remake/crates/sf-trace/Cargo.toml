@@ -1,0 +1,11 @@
+[package]
+name = "sf-trace"
+description = "讀 dosgolem 產生的原版 trace，驅動 sf-game 並逐同步點比對"
+edition.workspace = true
+version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+sf-machine = { path = "../sf-machine" }
+sf-game = { path = "../sf-game" }

@@ -1189,3 +1189,27 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 `dist-all` 舊版封包、影片與截圖共 2,174 檔已刪，釋放 8.60 GiB。完整紀錄與驗證見 [磁碟清理](docs/disk-cleanup-20261104.md)。
 
 第二輪（同日）刪 v.1.0.3 的 `user-data` 素材副本、把歷史文字收據壓入 `workplace/cold-evidence-20261104.tar.gz`，並把相同檔案改為硬連結，專案降到 11 GB。紀錄同上。
+
+## 2026-12-08：Rust 原生核心重寫開工
+
+使用者要求以 IDA Pro 重寫整個遊戲、以純 Rust 執行，目的是文化保存。範圍、忠實度、寫法與位置由使用者選定，記於 [ADR 0001](docs/adr/0001-rust-native-core.md)；架構寫成 [規格 051](docs/spec/051-rust-native-core.md) DRAFT。
+
+- IDA：以 `ida-pro-9.4-idapython:py312-v1` 從 `workplace/sf-hd-draw-v2.i64` 的新副本補建入口並匯出清單。327 函式（seg000 258、seg001 69），14,913 指令，孤立碼 0；映像與原檔比對 0 差異。唯一未定義區為 seg001 內 0x18547–0x185DB 的零值資料區。
+- IDA 事故：同一份 .i64 第二次以 library 模式開啟回報 error code 4。改為補種與匯出合併在同一次執行（`rust-remake/tools/ida/seed_then_export.py`），每次從乾淨來源複製。jmp far 0000:0000 的自修改位置原本建碼失敗，修正為先解碼長度、清除整段定義再建立。
+- dosgolem 開機探針：正常啟動鏈 NOKEY → SF.COM → SF.EXE。SF.EXE 的 PSP 01A9h、載入段 01B9h、資料段 0BFAh；SETBLOCK 1000h 段後配置 7E2Ah 段得 11AAh。開機讀 FIGHT.CFG、SF000.MUS（偏移 18779、8139 bytes）、FIV-4.PPM、TITLE.CPM。PIT 改為 291.30 Hz。進入 SF.EXE 前執行約 907 萬指令，期間 INT 21h AH=2Ch 呼叫 566,117 次，屬 SF.COM／NOKEY 階段，行為待查。
+- 覆蓋率探針：開機到 01B9:0634 用到 start 與 22 個函式，共約 630 指令；標題閒置 1.2 億指令另用到 8 個函式，沒有進入示範對戰。
+- Rust：workspace 含 sf-machine、sf-game、sf-trace，只用標準庫。平台層有記憶體、VGA、DOS 配置與檔案、MZ 載入、SHA-256 與 FNV-1a。7 項單元測試通過；載入結果與 dosgolem 進入點快照的 60,190 bytes 映像完全相同。建置在 `rust:1.99.1-slim-bookworm`，無網路、原始碼唯讀掛載。
+- 環境：本輪從網路拉取 `python:3.13.7-slim` 一次。前段有一次在主機用 python3 讀 SF.EXE bytes，之後所有分析改在容器內。原版、記憶體快照、清單 JSON 與探針輸出只在 `workplace/rust-remake/`，未加入 Git。未提交、未推送。
+
+## 2026-12-08（續）：開機到標題通過對拍，查清啟動鏈
+
+- 翻譯：`sf-game` 新增 boot.rs（進入點、記憶體配置、洗牌、校準、音效與滑鼠初始化、清鍵盤）與 title.rs（片頭、標題圖、標題字）；標題選單 102CAh 只留同步點。`sf-trace` 完成 trace 解析、`Replay` Host、`sf-replay` 與開機對拍測試。
+- 錄製：sites.json 補 1A2A1h（wait_ticks）、183EFh、197FDh（音效偵測）後重錄 trace-boot-v2。99 筆記錄；加 `-dump-at 48` 再錄一次，trace 逐 byte 相同。
+- 第一次重播停在第 48 號同步點，程式區不同。兩端存比較域逐 byte 比對，差 10 段 64 byte，全在 SF.EXE 程式碼。
+- 寫入監看（patch_probe）查出寫入者是 0159:030D 等位置，即 SF.COM 常駐碼。IDA 反組譯 SF.EXE 進入點時的常駐記憶體後確認：SF.COM 的 INT 10h 掛勾在校準結尾 AX=1200h、BL=36h 時檢查版本並寫入補丁，之後停用；另掛 INT 62h 供補丁後的招式比對呼叫。NOKEY 的 INT 21h 掛勾條件（返回 IP 00E9h、CS:80E5h 為 01BBh）在本版恆不成立。細節與補丁表見規格 052。
+- SF.COM 解密演算法以 Python 與 Rust 重現，與常駐記憶體比較，補丁來源逐 byte 相同。Rust 新增 `launcher.rs`：讀玩家的 SF.COM、核對 SHA-256、解密、在 `calibrate` 結尾照原檢查寫入補丁；`fatal_error` 在補丁後直接返回。
+- 結果：52 個同步點全同，停在 102CAh。`cargo test --workspace` 13 項通過，含 `boot_reaches_title_in_lockstep`。反向對照：補丁前的 Rust dump 正好列出補丁表的 10 段。
+- 文件：規格 051 改寫記憶體模型、對拍契約、速度模型與 R2 收據；新增規格 052；位址索引補 9 個程式位址與 2 個 DS 位移。worklist 移除 4 項已完成，新增 `r1-key-injection` 與 `r3-title-menu`。
+- 工具：新增 `tools/diff_dump.py`、`tools/ida/disasm_blob.py`、`tools/oracle/patch_probe`、`tools/oracle/resident_dump`。一度新增的 `tools/inv_dump.py` 與既有 `tools/re/dump_func.py` 重複，已刪除。
+- 環境：分析、建置、測試、IDA 都在容器內。主機 python3 只用於編輯文件與 JSON。未提交、未推送。
+

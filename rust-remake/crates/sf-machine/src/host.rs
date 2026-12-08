@@ -1,0 +1,69 @@
+//! 遊戲與外界的介面。
+//!
+//! 原版以忙等迴圈等硬體，或直接讀 BIOS、計時器、滑鼠、鍵盤緩衝。Rust 版把這些點
+//! 改成呼叫 [`Host`]。每次呼叫都帶 `site`：原版那條指令的 IDA 線性位址，與
+//! `rust-remake/re/sites.json` 相同，對拍時用來確認兩邊走到同一個位置。
+
+use crate::Machine;
+
+/// 環境讀取的種類。名稱與 sites.json 的 `kind` 相同，值依原版暫存器順序。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReadKind {
+    /// `mov ax, 0000:046Ch`：BIOS tick 低位字組 → [AX]
+    BiosTick,
+    /// INT 33h AX=0000h → [AX, BX]
+    MouseReset,
+    /// BIOS 鍵盤緩衝頭尾 0000:041Ah／041Ch → [頭, 尾]
+    KeyBuffer,
+    /// INT 16h AH=00h → [AX]
+    KeyRead,
+    /// driver 的 PCM 播放中旗標 → [AX]
+    PcmBusy,
+    /// driver 偵測音樂裝置的結果 → [AL]
+    SoundMidi,
+    /// driver 偵測數位音效裝置的結果 → [AL]
+    SoundDigital,
+}
+
+impl ReadKind {
+    pub fn name(&self) -> &'static str {
+        match self {
+            ReadKind::BiosTick => "bios_tick",
+            ReadKind::MouseReset => "mouse_reset",
+            ReadKind::KeyBuffer => "key_buffer",
+            ReadKind::KeyRead => "key_read",
+            ReadKind::PcmBusy => "pcm_busy",
+            ReadKind::SoundMidi => "sound_midi",
+            ReadKind::SoundDigital => "sound_digital",
+        }
+    }
+}
+
+/// 同步點交付給遊戲的外部事件。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    /// 鍵盤控制器送出的掃描碼（含放開碼）；遊戲的 INT 9 處理常式在此時執行。
+    Scancode(u8),
+}
+
+/// 遊戲停止執行的原因。翻譯函式以 `Result<_, Halt>` 傳遞，讓對拍在第一個不符處停下。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Halt {
+    /// trace 已到預定的結束點。
+    TraceEnd,
+    /// 與 trace 不符：位置序列或比較域雜湊。
+    Mismatch(String),
+    /// 走到尚未翻譯的原版位址（IDA 線性位址）。
+    Unported(u32),
+    /// 原版結束程式（INT 21h AH=4Ch），附結束前印出的訊息。
+    Exit(String),
+}
+
+pub type Flow<T> = Result<T, Halt>;
+
+pub trait Host {
+    /// 同步點。原版在這裡等硬體（回掃、tick、延遲）。回傳此刻送達的事件。
+    fn sync(&mut self, site: u32, m: &Machine) -> Flow<Vec<Event>>;
+    /// 環境讀取。回傳原版當時讀到的值，依 [`ReadKind`] 說明的順序。
+    fn read(&mut self, site: u32, kind: ReadKind, m: &Machine) -> Flow<[u16; 4]>;
+}

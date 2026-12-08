@@ -1,5 +1,17 @@
 # 快打至尊 Remastered：工作清單
 
+## 2026-12-08 起：Rust 原生核心重寫（進行中）
+
+決定見 [ADR 0001](docs/adr/0001-rust-native-core.md)，階段與閘門見 [規格 051](docs/spec/051-rust-native-core.md)。逐項狀態與驗證命令以 [rust-remake/worklist.json](rust-remake/worklist.json) 為準，本段只列順序。
+
+1. R0 盤點：IDA 清單 v4 與啟動鏈核對（規格 052）已完成；函式分類未完成。
+2. R1 平台與 trace：錄製器、同步點表、Rust 重播與比對已完成；按鍵注入未完成。
+3. R2 開機到標題：已完成，52 個同步點全同。
+4. R3 標題選單與對戰：先翻譯標題選單、鍵盤 ISR 與滑鼠回呼，再進選角與對戰。
+5. R4 全流程、R5 原貌桌面前端、第二期 HD／手把：未開始。
+
+以下為 Go 版結案時的狀態，保留不變。
+
 2026-10-26 儲存維護：89,759 個歷史中介檔已壓縮為 6.43 GiB，完整還原通過後清除 89,759 個散檔，淨釋出 11.73 GiB。清單與還原入口見 [AGENTS](AGENTS.md#研究中介資料封存與還原) 及 [清理總表](workplace/maintenance-cleanup-20261026.json)。
 
 

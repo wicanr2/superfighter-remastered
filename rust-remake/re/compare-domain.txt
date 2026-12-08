@@ -1,0 +1,16 @@
+# sf-rust-compare-domain/1
+# 對拍比較域。Go 錄製器與 Rust 重播共用本檔，兩邊以同樣方式計算雜湊。
+# 位址為 1 MiB 線性位址（十六進位），半開區間 [起, 迄)。
+# include：依列出順序各算一個 FNV-1a 64 雜湊。exclude：範圍內的 byte 以 0 代入再算。
+# 每列的理由與證據寫在 # 之後；排除範圍不得用來掩蓋差異。
+#
+# 位址換算：載入段 01B9h → 線性 01B90h；IDA 線性 L → runtime 線性 L - 0E470h。
+# 證據：workplace/rust-remake/oracle/boot-v1（PSP 01A9h、SETBLOCK 1000h 段、48h 配置 7E2Ah 段得 11AAh）。
+
+include 01B90 11A90 program   # 載入段到程式區塊尾（PSP 01A9h + 1000h 段）
+include 11AA0 8FD40 alloc     # INT 21h 48h 配置的 7E2Ah 段（ds:0Ch 起）
+include A0000 B0000 vram      # mode 13h 視訊記憶體 64 KiB
+
+exclude 09E2A 0BFA0 # seg001（IDA 1829Ah–1A410h）：音效 driver 程式、CS 變數與自修改碼。dosgolem 無音效裝置，driver 全程不啟動；遊戲發出的音效指令另記
+exclude 106B0 10EB0 # seg003 堆疊（SS 106Bh、SP 0800h）
+exclude 105F7 10607 # ds:4657h–4666h：driver 安裝旗標、裝置類別與舊中斷向量（IDA 183EFh、18432h、1843Ch–1844Dh 寫入）

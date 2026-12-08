@@ -1,5 +1,15 @@
 # 快打至尊 Remastered
 
+## Rust 原生核心重寫（2026-12-08 起）
+
+使用者於 2026-12-08 決定以純 Rust 重寫 SF.EXE 全部遊戲邏輯，脫離 dosgolem 執行路徑，目的為文化保存。決定與被取代的契約見 [ADR 0001](docs/adr/0001-rust-native-core.md)：在 `rust-remake/` 內，下方「不另建一套玩法引擎」與「完整 executable 翻譯不列為完成目標」不適用；dosgolem 改作對拍基準；Go 版 v.1.0.3 交付保持不變。
+
+- 架構、lockstep 對拍契約與階段 R0–R5 見 [規格 051](docs/spec/051-rust-native-core.md)，程式入口見 [rust-remake/README.md](rust-remake/README.md)，未完成項以 [rust-remake/worklist.json](rust-remake/worklist.json) 為準。
+- 每個翻譯函式註明 IDA 線性位址與證據等級；忠實度目標是每個同步點的比較域與 dosgolem 逐 byte 相同。翻譯通過對拍不能自行升級語意等級。
+- 正常啟動鏈的 `SF.COM` 會在開機校準結尾改寫 SF.EXE 程式碼並提供 INT 62h；Rust 版依[規格 052](docs/spec/052-launcher-chain.md)重現，補丁 bytes 執行時從玩家的原檔解密取得。
+- IDA 只用新複製的 .i64 跑一次；補種與匯出用 `rust-remake/tools/ida/seed_then_export.py` 合併執行。
+- 原版、記憶體快照、IDA 清單與 trace 只在 `workplace/rust-remake/`，不進 Git。
+
 ## 研究中介資料封存與還原
 
 使用者於 2026-10-26 指定沿用壓縮封存、完整還原驗證、再清除散檔的方式。這次維護沿用既有開發或結案狀態。原始資料、正式交付、存檔、IDA、驗證報告、文件直接引用檔案與目前建置必要資料留在原位。
@@ -179,6 +189,15 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 
 | 已建立檔案 | 唯一職責 |
 |---|---|
+| [ADR 0001](docs/adr/0001-rust-native-core.md) | 2026-12-08 Rust 原生核心重寫的決定與被取代的契約 |
+| [Rust 原生核心 051](docs/spec/051-rust-native-core.md) | Rust 重寫的架構、記憶體與執行模型、lockstep 對拍契約、階段與 R2 收據，DRAFT |
+| [啟動鏈 052](docs/spec/052-launcher-chain.md)、[Rust 重現](rust-remake/crates/sf-game/src/launcher.rs) | NOKEY／SF.COM 對 SF.EXE 的可見效果、補丁表、INT 62h 與 Rust 版作法；開機到標題 CONFORMED |
+| [trace 錄製器](rust-remake/tools/oracle/trace_rec/main.go)、[同步點](rust-remake/re/sites.json)、[比較域](rust-remake/re/compare-domain.txt) | dosgolem 端 `sf-rust-trace/1` 錄製，與 Rust 共用的同步點及比較域定義 |
+| [trace 重播](rust-remake/crates/sf-trace/src/lib.rs)、[sf-replay](rust-remake/crates/sf-trace/src/bin/sf-replay.rs)、[開機對拍測試](rust-remake/crates/sf-trace/tests/boot_lockstep.rs)、[逐 byte 比對](rust-remake/tools/diff_dump.py) | Rust 端重播與第一個不符處定位 |
+| [補丁寫入探針](rust-remake/tools/oracle/patch_probe/main.go)、[常駐記憶體存檔](rust-remake/tools/oracle/resident_dump/main.go)、[常駐碼反組譯](rust-remake/tools/ida/disasm_blob.py) | 啟動鏈證據蒐集；輸出只在 workplace |
+| [rust-remake/README.md](rust-remake/README.md)、[worklist.json](rust-remake/worklist.json)、[檢查工具](rust-remake/tools/worklist.py) | Rust workspace 入口、未完成項與 verify 檢查 |
+| [rust-remake/tools/ida/](rust-remake/tools/ida/seed_then_export.py)、[函式印出](rust-remake/tools/re/dump_func.py)、[位址索引](rust-remake/re/addresses.json) | IDA 補建入口與全量清單、含位址語意的函式印出 |
+| [開機探針](rust-remake/tools/oracle/boot_probe/main.go)、[覆蓋率探針](rust-remake/tools/oracle/coverage_probe/main.go)、[執行包裝](rust-remake/tools/oracle/run.sh) | dosgolem 端的進入點狀態、DOS 配置與函式覆蓋率；輸出只在 workplace |
 | [集中 HD 接入 049](docs/spec/049-hd-batch-integration.md) | 使用者恢復開發並要求一次正式接入、最後集中抽樣；統合多景與標題／選角／結果既有證據，保留原版操作及回退 |
 | [原版音訊 050](docs/spec/050-original-audio-playback.md)、[原播放請求探針](tools/audio_playback_probe.go)、[IDA 原音訊證據](tools/ida_audio_evidence.py) | 原曲、Compact PCM、只讀 cue 與停止入口，資料／原音只留本機；不深挖 DAC／PIT 週期 |
 | [原音來源清單](internal/originalaudio/sources.json)、[本機 OGG 轉換](tools/prepare_original_audio.py) | 十五 MIDI／四十筆四位元 PCM 的雜湊、標準事件時長與唯讀轉換；OGG、原 MIDI／WAV 只留本機 |

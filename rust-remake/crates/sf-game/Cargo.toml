@@ -1,0 +1,10 @@
+[package]
+name = "sf-game"
+description = "《快打至尊》SF.EXE 遊戲邏輯的可讀 Rust 重寫"
+edition.workspace = true
+version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+sf-machine = { path = "../sf-machine" }

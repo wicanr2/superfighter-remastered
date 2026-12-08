@@ -1,0 +1,155 @@
+# 051：Rust 原生核心與逐 tick 對拍
+
+狀態：DRAFT。R1 與 R2（開機到標題選單）已達完成條件。決定來源見 [ADR 0001](../adr/0001-rust-native-core.md)。
+
+## 範圍
+
+把 `SF.EXE` 的遊戲邏輯逐函式重寫成可讀的 Rust，執行時不經 x86 模擬。對拍基準是 dosgolem 執行的正常啟動鏈。
+
+不在範圍：`NOKEY.EXE`、`SF.COM`、`INSTALL.EXE` 的逐指令翻譯；音效 driver 中斷處理的逐週期翻譯。兩支啟動程式對 `SF.EXE` 的可見效果見[規格 052](052-launcher-chain.md)，Rust 版照該規格重現。
+
+## 原始事實
+
+輸入：`SF.EXE`，SHA-256 `24b23d41c5fe6015d211b601e44b4e030677363f7232adcf9999c9ddd80d8300`，60,702 bytes，MZ 表頭 512 bytes，112 筆重定位，無 overlay。工具：IDA 9.4（`ida-pro-9.4-idapython:py312-v1`），資料庫來源為 `workplace/sf-hd-draw-v2.i64`（SHA `5a122f62…`）的一次性副本。匯出工具 `rust-remake/tools/ida/export_inventory.py`、`seed_functions.py`、`seed_then_export.py`。
+
+位址空間：IDA 線性位址，映像預設段 1000h。runtime 線性 ＝ IDA 線性 − E470h；seg000 的 `01B9:IP` 為 IDA − 10000h，seg001 的 `09E2:IP` 為 IDA − 18290h。原始檔案偏移 ＝ IDA − 10000h ＋ 200h。三者分欄記錄。
+
+| 項目 | 值 | 等級 |
+|---|---|---|
+| IDA 段 | seg000 10000–1829A（CODE）、seg001 1829A–1A410（CODE）、seg002 1A410–1EB20（資料，DS）、seg003 1EB20–1F320（堆疊） | 已證實（IDA 段表） |
+| 資料庫映像與原檔 | 60,190 bytes 逐 byte 相同，重定位位置除外 | 已證實 |
+| 函式 | 清單 v4 共 327 個，孤立指令 0 | 已證實（IDA） |
+| 編譯器 | 無 C／Pascal runtime 字串，大量 `push` 保存暫存器、`$` 結尾 DOS 字串、自修改碼 | 強推論：手寫組語 |
+| 中斷掛勾 | INT 9 → seg000:524C；INT 60h 存舊 INT 9；INT 8 → seg001:034C；INT 61h → seg001:0496；INT 1 由 INT 8 處理常式改寫 | 已證實（運算元） |
+| 硬體 | VGA mode 13h、3DAh 回掃輪詢、3C8h／3C9h 色盤、CRTC；PIT 40h／42h／43h；61h 喇叭；201h 搖桿；330h／331h MPU-401；INT 33h 滑鼠 | 已證實（運算元） |
+| 頂層流程 | `start`（10793）以 ds:0018 分派五個分支，3 為離開 | 已證實（指令） |
+| 對戰迴圈 | `sub_15D16`。檔案原碼在 15D9F 遞增 ds:001A，迴圈尾以 `mov cx, ds:22h; loop $` 延遲；正常啟動鏈由 `SF.COM` 改成每 BIOS tick 一格 | 已證實（指令、寫入監看），見規格 052 |
+| 延遲校準 | `sub_10050` 讀 BIOS tick 0040:006C，算出 ds:0022；結尾的 INT 10h 觸發 `SF.COM` 補丁，之後不再呼叫 | 已證實（指令） |
+
+## Rust 結構
+
+```
+rust-remake/
+  crates/sf-machine     平台模型：1 MiB 記憶體、VGA、DOS 記憶體與檔案、MZ 載入、比較域、Host 介面
+  crates/sf-game        原版函式的可讀重寫；ds.rs 記 DS 位移的語意與等級；launcher.rs 重現規格 052
+  crates/sf-trace       讀 dosgolem trace，重播並比對；sf-replay 命令列工具
+  crates/sf-desktop     第一期原貌前端（待 R5）
+  re/addresses.json     位址索引：原始定位、附加語意、推論等級、出處
+  re/compare-domain.txt 比較域，Go 錄製器與 Rust 共用
+  re/sites.json         同步點與環境讀取點，Go 錄製器與 Rust 共用
+  tools/                IDA 匯出、函式印出、dosgolem 探針與錄製器、Docker 包裝、比對工具
+```
+
+函式分類（`re/functions.json`）屬 R0，尚未建立。
+
+## 記憶體模型
+
+原記憶體佈局是正本。
+
+- `Machine` 持有 1 MiB 位元組陣列。PSP、載入段與 DOS 配置的段值都與正常啟動鏈相同：PSP 01A9h、載入段 01B9h、SETBLOCK 1000h 段後配置 7E2Ah 段得 11AAh。段值固定，比較時直接以線性位址對位。
+- 載入 SF.EXE 時套用 MZ 重定位。載入結果與 dosgolem 進入點的映像逐 byte 相同（`sf-machine/tests/loader_snapshot.rs`）。
+- 具名存取：`sf-game` 以 `ds.rs` 的具名常數讀寫，原位移保留在常數上。語意未知的位址照原位移讀寫，不因沒有名稱而改寫成別的結構。
+
+## 執行模型與同步點
+
+原版是循序程式，以忙等迴圈等硬體。Rust 版保留同樣的循序結構，忙等改成呼叫 `Host`：
+
+- `Host::sync(site)`：同步點。原版在此等硬體（回掃、BIOS tick）或到達檢查點。回傳在此交付的輸入事件。
+- `Host::read(site, kind)`：環境讀取。值取決於外界：BIOS tick、滑鼠重設、BIOS 鍵盤緩衝、PCM 忙碌、音效裝置偵測。
+
+同步點與讀取點逐一列在 `re/sites.json`，每點註明原指令位址、取值方式與證據。新增時兩端同時生效。
+
+Host 有兩種實作：
+
+- 對拍 Host（`sf_trace::Replay`）：依 trace 交付原版當時讀到的值與輸入，並比對狀態。
+- 桌面 Host：依真實時間與鍵盤，送畫面給視窗執行緒（R5）。
+
+非同步中斷（鍵盤 ISR）在 Rust 版只在同步點執行。對拍時 dosgolem 端也只在同步點注入按鍵，所以兩邊 ISR 執行的位置相同。按鍵注入尚未實作，見 worklist `r1-key-injection`。
+
+## 對拍契約
+
+trace 由 `rust-remake/tools/oracle/trace_rec` 在 dosgolem 產生，格式 `sf-rust-trace/1`，逐行文字：
+
+| 行 | 意義 |
+|---|---|
+| `meta <鍵> <值>` | SF.EXE、sites.json、compare-domain.txt 的 SHA-256 |
+| `I <線性> <hex>` | 進入點時比較域內、映像以外的非零初值（前一個程式留下的 bytes） |
+| `S <序號> <site> <名稱> <指令數> <各區雜湊…> <DAC 雜湊> <顯示>` | 同步點 |
+| `R <序號> <site> <種類> <值…>` | 環境讀取，十六進位 |
+| `K <序號> <掃描碼>` | 在下一個同步點交付的按鍵 |
+| `END <指令數> <原因>` | 錄製結束 |
+
+雜湊為 FNV-1a 64。DAC 以 6 位元值計算。顯示欄為 8 byte：模式、有效旗標、起點、列距、高度，公式同 dosgolem `LinearScanout`。
+
+Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每個同步點檢查位址序列與全部雜湊；每次讀取檢查位址與種類，再交付 trace 的值。第一個不符處回報不同的區域名稱。要定位到 byte 時，兩端以 `-dump-at N`／`--dump-at N` 存下同一點的比較域，再用 `rust-remake/tools/diff_dump.py` 列出不同區段及其 DS 位移與 IDA 位址。
+
+比較域見 `re/compare-domain.txt`：
+
+| 域 | 處理 |
+|---|---|
+| 程式區塊 01B90h–11A90h（含 DS） | 逐 byte 比 |
+| 配置區塊 11AA0h–8FD40h | 逐 byte 比 |
+| VRAM A0000h–B0000h、DAC、顯示參數 | 逐 byte 比 |
+| seg001 音效 driver 程式與 CS 變數 | 排除，改比遊戲發出的音效指令序列 |
+| ds:4657h–4666h driver 安裝旗標與舊向量 | 排除，理由同上 |
+| seg003 堆疊 | 排除 |
+
+排除範圍逐列附理由與證據，不以排除掩蓋差異。
+
+## 翻譯規則
+
+- 一個原函式對一個 Rust 函式。doc 註解寫 IDA 線性位址與功能；語意未達已證實者另加說明。
+- 算術照原寬度與溢位行為：`wrapping_*`、明示的進位與旗標。條件分支依原旗標語意，不改成「看起來等價」的比較。
+- 跳躍表、自修改碼、經暫存器的間接呼叫，以原始表格的位址與內容為準。
+- 正常啟動鏈會改寫部分程式碼（規格 052）。受影響的函式依補丁後語意翻譯，並保留補丁前分支，讓直接執行 SF.EXE 的診斷路徑仍有定義。
+- 原版疑似 bug 照錄並標注，是否修正由使用者決定。
+
+## 速度模型
+
+正常啟動鏈下，對戰迴圈每格開頭由 10059h 記下 BIOS tick，結尾由 10064h 等 tick 改變（規格 052）。處理不超過一個 tick 時，對戰速度等於 BIOS tick 頻率。音效 driver 把 PIT 0 設為除數 1000h，INT 8 每 16 次轉交舊處理常式一次，所以 BIOS tick 仍是 1193182 / 65536 ≈ 18.2065 Hz。桌面版依此推進 BIOS tick，常數屬 PC 平台公開規格。
+
+選單與過場用 `wait_ticks`（1A292h）與回掃等待，同樣以 BIOS tick 與 70 Hz 回掃為準。R5 以實測驗證。
+
+## 階段與驗收
+
+| 階段 | 內容 | 完成條件 | 現況 |
+|---|---|---|---|
+| R0 清單 | IDA 全函式匯出、中斷入口補建、函式分類 | 每個函式有分類與狀態；未定義區段有說明 | 匯出完成；分類未做 |
+| R1 平台與 trace | `sf-machine`、`sf-trace`、dosgolem trace 產生器 | 一段正常啟動 trace 可被 Rust 端讀入並逐點比對 | 完成；按鍵注入未做 |
+| R2 開機與選單 | `start`、初始化、標題 | 正常啟動到標題選單逐點一致 | 完成：trace-boot-v2 的 52 個同步點全同 |
+| R3 對戰 | 標題選單、選角、對戰迴圈、角色、碰撞、AI、HUD | 單打與雙打各一場完整對戰逐點一致 | 未開始 |
+| R4 全流程 | 結果、接關、魔王、結局、離開 | 每條分支至少一條 trace 逐點一致 | 未開始 |
+| R5 原貌前端 | 視窗、鍵盤、原音、速度模型、三平台建置 | 正常玩家從啟動玩到離開，原版檔案雜湊不變 | 未開始 |
+| 第二期 | HD、手把、快捷、練習模式 | 另開規格 | 未開始 |
+
+逐點一致只證明 trace 涵蓋的路徑。完成聲明限於已跑過的 trace。
+
+### R2 收據
+
+| 項目 | 值 |
+|---|---|
+| trace | `workplace/rust-remake/oracle/trace-boot-v2/trace.txt`，SHA-256 `2674e15de0e50b55486224eddee59c6c9e6adfc4c18bb9d5926247e7c492fef0` |
+| 內容 | 99 筆記錄：52 個同步點、47 次讀取；`END 27200000 stop-at 102CA` |
+| 決定性 | 加 `-dump-at 48` 重錄，trace 逐 byte 相同 |
+| Rust 結果 | `sf-replay` 與 `boot_reaches_title_in_lockstep`：52 點全同，停在 `TraceEnd` |
+| 反向對照 | 未寫 `SF.COM` 補丁時第 48 點不同，`diff_dump.py` 列出 10 段 64 byte，與補丁表一致 |
+| 翻譯範圍 | 10793、10010、101FF、10050、10152、105DA、15F06、100DE、100B9、10181、101C9、101D6、10634、1013A、1A2A4、1A34C、1A35E、1A292、102A0；音效 driver 只到呼叫層 |
+
+## 已知差異
+
+### 刻意不照做
+
+（尚無）
+
+### 對拍環境與桌面環境不同
+
+- dosgolem 沒有音效裝置，driver 偵測回 0，driver 全程不啟動。對拍涵蓋不到「有裝置」的分支；桌面版有裝置時，依賴 driver 狀態的遊戲分支要另外驗證。音效依規格 050 只在呼叫層對齊。
+- 進入點前空閒記憶體的殘值由 trace 的 `I` 記錄給出。桌面版沿用同一組值，R5 定案。
+
+### remake-owned
+
+- 音效 driver 的硬體時序：依 MPU-401、PIT、喇叭的公開規格近似。
+
+## 權利
+
+原版檔案、記憶體快照、trace 內的原版 bytes 只留本機 `workplace/rust-remake/`。Git 只收程式、位址索引、比較域與同步點定義，以及不含原版內容的文件。`SF.COM` 補丁 bytes 在執行時從玩家的原檔解密取得。

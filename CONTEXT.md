@@ -1,5 +1,7 @@
 # 快打至尊 Remastered：目前狀態
 
+2026-12-08 重新開工：使用者決定以純 Rust 重寫 SF.EXE 核心，脫離 dosgolem 執行路徑，用於文化保存。決定與被取代的舊契約見 [ADR 0001](docs/adr/0001-rust-native-core.md)，架構與對拍契約見 [規格 051](docs/spec/051-rust-native-core.md)（DRAFT），程式在 [rust-remake/](rust-remake/README.md)。dosgolem 改作對拍基準；Go 版 v.1.0.3 交付保持不變。目前完成 R1 與 R2：Rust 從進入點跑到標題選單，52 個同步點的程式區、配置區、VRAM、DAC 與顯示參數都與 dosgolem trace 相同（收據見規格 051）。正常啟動鏈的 `SF.COM` 會改寫 SF.EXE 64 byte 程式碼並提供 INT 62h，效果與 Rust 作法見[規格 052](docs/spec/052-launcher-chain.md)。標題選單之後尚未翻譯；錄製器還不能注入按鍵；函式分類未做。
+
 2026-11-04 本機磁碟清理：專案由 20 GB 降到 11 GB。`dist-all` 保留 v.1.0.3 的封包、影片與驗收紀錄，舊版只留清單與文字驗收收據。歷史文字收據另壓入 `workplace/cold-evidence-20261104.tar.gz`，10-26 的封存檔仍在且可還原。紀錄與還原方式見 [磁碟清理](docs/disk-cleanup-20261104.md)。
 
 2026-10-26 儲存維護：89,759 個歷史中介檔已壓縮為 6.43 GiB，完整還原通過後清除 89,759 個散檔，淨釋出 11.73 GiB。清單與還原入口見 [AGENTS](AGENTS.md#研究中介資料封存與還原) 及 [清理總表](workplace/maintenance-cleanup-20261026.json)。

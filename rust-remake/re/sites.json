@@ -1,0 +1,119 @@
+{
+ "schema": "sf-rust-sites/1",
+ "note": "同步點與環境讀取點。site 為原版指令的 IDA 線性位址；錄製器在 runtime 線性 site - 0E470h 設 hook。capture=before 在該指令執行前取值；capture=after 在 after 位址取值（指令執行後第一個位址）。",
+ "sync": [
+  {
+   "site": "10793",
+   "what": "entry",
+   "note": "SF.EXE 進入點，比對初始狀態"
+  },
+  {
+   "site": "1A2A1",
+   "what": "wait_tick",
+   "note": "1A292h 等 CX 個 BIOS tick：每次 tick 改變（1A29Bh 迴圈）之後。IDA 把 1A292h–1A2A3h 併入 byte_1A13E 資料項"
+  },
+  {
+   "site": "1A373",
+   "what": "wait_tick",
+   "note": "色盤漸變每步等 BIOS tick 改變（1A36Ch 迴圈）之後"
+  },
+  {
+   "site": "1A3E9",
+   "what": "wait_retrace",
+   "note": "色盤漸變寫 DAC 前等垂直回掃（1A3E4h 迴圈）之後"
+  },
+  {
+   "site": "102CA",
+   "what": "title_menu",
+   "note": "標題選單迴圈入口"
+  }
+ ],
+ "reads": [
+  {
+   "site": "1005B",
+   "kind": "bios_tick",
+   "capture": "before",
+   "values": [
+    "mem16:0000:046C"
+   ],
+   "note": "CPU 校準起點"
+  },
+  {
+   "site": "1006E",
+   "kind": "bios_tick",
+   "capture": "before",
+   "values": [
+    "mem16:0000:046C"
+   ],
+   "note": "校準迴圈每輪"
+  },
+  {
+   "site": "10086",
+   "kind": "bios_tick",
+   "capture": "before",
+   "values": [
+    "mem16:0000:046C"
+   ],
+   "note": "校準結束"
+  },
+  {
+   "site": "105DD",
+   "kind": "mouse_reset",
+   "capture": "after",
+   "after": "105DF",
+   "values": [
+    "AX",
+    "BX"
+   ],
+   "note": "INT 33h AX=0"
+  },
+  {
+   "site": "15F0A",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "15F19",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "15F1B",
+   "values": [
+    "AX"
+   ],
+   "note": "INT 16h AH=0"
+  },
+  {
+   "site": "101D6",
+   "kind": "pcm_busy",
+   "capture": "after",
+   "after": "101DB",
+   "values": [
+    "AX"
+   ],
+   "note": "driver 的 PCM 播放中旗標（cs:word_1979C 低位元組）"
+  },
+  {
+   "site": "183EF",
+   "kind": "sound_midi",
+   "capture": "before",
+   "values": [
+    "AL"
+   ],
+   "note": "driver 依 FIGHT.CFG 偵測音樂裝置的結果，0 為無"
+  },
+  {
+   "site": "197FD",
+   "kind": "sound_digital",
+   "capture": "before",
+   "values": [
+    "AL"
+   ],
+   "note": "driver 依 FIGHT.CFG 偵測數位音效裝置的結果，0 為無"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "sf-rust-addresses/1",
+  "input": {
+    "name": "SF.EXE",
+    "sha256": "24b23d41c5fe6015d211b601e44b4e030677363f7232adcf9999c9ddd80d8300"
+  },
+  "data_segment": {
+    "ida_segment": "seg002",
+    "note": "IDA 線性 = seg002 起點 + DS 偏移；runtime DS 由鍵盤 ISR 的 mov ax 立即數取得"
+  },
+  "levels": ["已證實", "強推論", "假說", "未知"],
+  "ds": [
+    {"offset": 24, "size": 2, "name": "game_mode", "level": "強推論", "meaning": "對戰模式；0 為單打（第二人由電腦），1 為雙打", "evidence": "internal/gamecore/core.go Status/Quick 讀取；規格 004"},
+    {"offset": 26, "size": 2, "name": "frame_counter", "level": "強推論", "meaning": "對戰畫格計數，Go 版以變化判斷新畫格", "evidence": "internal/gamecore/core.go frame()"},
+    {"offset": 34, "size": 2, "name": "delay_or_tick", "level": "已證實", "meaning": "開機校準存延遲次數；正常鏈補丁後，對戰每格開頭由 10059h 存入當時 BIOS tick", "evidence": "IDA 10050h–100B8h；規格 052 補丁表"},
+    {"offset": 1618, "size": 2, "name": "check_652", "level": "已證實", "meaning": "對戰結束時為 0 或不等於 ds:64Eh 就呼叫 100B9h；正常鏈補丁後 100B9h 直接返回。用途未知", "evidence": "IDA 15E80h–15E98h；規格 052"},
+    {"offset": 4780, "size": 2, "count": 2, "name": "fighter_id", "level": "強推論", "meaning": "兩名玩家的角色編號", "evidence": "internal/gamecore/core.go Status；規格 025"},
+    {"offset": 5786, "size": 1, "count": 2, "name": "fighter_flags_169a", "level": "假說", "meaning": "bit7 置位時 Go 版取消快捷，語意未定", "evidence": "internal/gamecore/core.go frame()"},
+    {"offset": 5788, "size": 2, "count": 2, "name": "health", "level": "強推論", "meaning": "兩名玩家生命值", "evidence": "internal/gamecore/core.go Status；規格 010"},
+    {"offset": 5792, "size": 2, "count": 2, "name": "pending_damage", "level": "強推論", "meaning": "待扣傷害，生命條逐格扣減", "evidence": "規格 010；internal/hd/hud_test.go"},
+    {"offset": 5812, "size": 1, "count": 2, "name": "facing", "level": "強推論", "meaning": "朝向，0 或 FFh", "evidence": "internal/gamecore/core.go Quick"},
+    {"offset": 5866, "size": 1, "count": 2, "name": "action_path", "level": "強推論", "meaning": "目前動作路徑編號", "evidence": "internal/gamecore/core.go Status；規格 043"},
+    {"offset": 12070, "size": 2, "name": "round_timer", "level": "強推論", "meaning": "回合倒數", "evidence": "internal/gamecore/core.go Status；規格 010"},
+    {"offset": 16116, "size": 1, "count": 2, "name": "key_value", "level": "強推論", "meaning": "兩名玩家的輸入值", "evidence": "internal/gamecore/core.go Status；規格 004"},
+    {"offset": 16150, "size": 1, "count": 8, "name": "p1_scancodes", "level": "強推論", "meaning": "第一人掃描碼表 1E 2C 2D 2E 20 12 11 10", "evidence": "internal/gamecore/core.go dataSegment 以此核對 DS"}
+  ],
+  "code": [
+    {"linear": 65616, "name": "calibrate_10050", "level": "已證實", "meaning": "開機校準；結尾 100B6h 的 INT 10h 觸發 SF.COM 補丁，開頭 30 byte 被換成 10050h／10059h／10064h", "evidence": "IDA；規格 052"},
+    {"linear": 65625, "name": "frame_begin_10059", "level": "已證實", "meaning": "補丁後才存在：ds:22h ← BIOS tick，ds:1Ah 加一", "evidence": "SF.COM 02CEh 片段；規格 052"},
+    {"linear": 65636, "name": "frame_wait_10064", "level": "已證實", "meaning": "補丁後才存在：等到 BIOS tick 不等於 ds:22h", "evidence": "SF.COM 02CEh 片段；規格 052"},
+    {"linear": 65721, "name": "fatal_error_100b9", "level": "已證實", "meaning": "重設滑鼠、關 driver、釋放記憶體、回文字模式、印 ds:84Ah 並結束；補丁後直接返回", "evidence": "IDA；規格 052"},
+    {"linear": 75981, "name": "move_match_128cd", "level": "強推論", "meaning": "以 ds:2546h 起每筆 0Ch 的表比對第一名玩家的輸入歷史 ds:3ECDh；補丁後經 INT 62h", "evidence": "IDA；規格 052"},
+    {"linear": 76107, "name": "move_match_1294b", "level": "強推論", "meaning": "同上，第二名玩家：表 ds:2A0Eh、歷史 ds:3EDDh", "evidence": "IDA；規格 052"},
+    {"linear": 81705, "name": "round_timer_13f29", "level": "已證實", "meaning": "ds:1Ah 低位符合時遞減 ds:2F26h 並畫兩位數；補丁後每 16 格一次", "evidence": "IDA；規格 052"},
+    {"linear": 89366, "name": "round_loop_15d16", "level": "強推論", "meaning": "一場對戰的主迴圈", "evidence": "IDA；規格 051、052"},
+    {"linear": 107154, "name": "wait_ticks_1a292", "level": "已證實", "meaning": "CX 次等待 BIOS tick 改變；藏在 IDA 資料項 byte_1A13E 內", "evidence": "IDA bytes；sf-game gfx::wait_ticks"},
+    {"linear": 89503, "name": "frame_hook_5d9f", "level": "強推論", "meaning": "Go 版每畫格掛勾點 01B9:5D9F", "evidence": "internal/gamecore/core.go New"},
+    {"linear": 81565, "name": "presentation_hook_3e9d", "level": "強推論", "meaning": "Go 版呈現快照掛勾點 01B9:3E9D", "evidence": "internal/gamecore/core.go New"},
+    {"linear": 86604, "name": "keyboard_isr_524c", "level": "強推論", "meaning": "INT 9 向量指向 01B9:524C", "evidence": "internal/gamecore/core.go dataSegment"}
+  ]
+}

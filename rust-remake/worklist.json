@@ -1,0 +1,98 @@
+{
+ "schema": "sf-rust-worklist/1",
+ "note": "未完成項的權威清單。verify 為真代表仍未完成；做完就移除條目。用 tools/py.sh rust-remake/tools/worklist.py 檢查。",
+ "layers": {
+  "inventory": "IDA 與原版行為盤點",
+  "platform": "平台模型與對拍工具",
+  "port": "遊戲函式翻譯",
+  "frontend": "玩家可操作的桌面程式"
+ },
+ "items": [
+  {
+   "id": "r0-function-classification",
+   "layer": "inventory",
+   "title": "327 個函式尚未分子系統與階段",
+   "body": "清單 v4 已有全部函式與指令；動態覆蓋率只量了開機與標題閒置。",
+   "acceptance": "re/functions.json 列出每個函式的子系統、首次使用階段與翻譯狀態；未命中的函式標明原因。",
+   "verify": {
+    "kind": "json_len",
+    "path": "rust-remake/re/functions.json",
+    "field": "functions",
+    "max": 0,
+    "note": "檔案不存在或清單為空即未完成"
+   }
+  },
+  {
+   "id": "r1-key-injection",
+   "layer": "platform",
+   "title": "錄製器不能注入按鍵",
+   "body": "trace 格式已有 K 記錄，錄製器尚未在同步點注入掃描碼；標題選單之後的路徑都需要輸入。",
+   "acceptance": "錄製器依輸入腳本在指定同步點注入掃描碼並寫出 K 記錄；同一腳本兩次錄製結果相同。",
+   "verify": {
+    "kind": "absent",
+    "paths": [
+     "rust-remake/tools/oracle/trace_rec"
+    ],
+    "pattern": "\"K %d"
+   }
+  },
+  {
+   "id": "r3-title-menu",
+   "layer": "port",
+   "title": "標題選單、鍵盤 ISR、滑鼠回呼未翻譯",
+   "body": "title_menu（102CAh）目前只是同步點加 Unported。另需 INT 9 處理常式 1524Ch、滑鼠回呼 104D1h、標題閒置的 10479h、10418h、1012Ch。",
+   "acceptance": "正常按鍵從標題選單進入選角，逐同步點與 dosgolem trace 相同。",
+   "verify": {
+    "kind": "present",
+    "paths": [
+     "rust-remake/crates/sf-game/src"
+    ],
+    "pattern": "Unported\\(0x102CA\\)"
+   }
+  },
+  {
+   "id": "r3-battle",
+   "layer": "port",
+   "title": "對戰未翻譯",
+   "acceptance": "正常選角進一場雙打到勝負，逐同步點相同。",
+   "verify": {
+    "kind": "manual",
+    "note": "R2 完成後改綁對戰主迴圈函式名"
+   },
+   "body": "對戰迴圈 15D16h 在正常啟動鏈下已由 SF.COM 改成每 BIOS tick 一格，見規格 052；招式比對經 INT 62h。"
+  },
+  {
+   "id": "r4-full-flow",
+   "layer": "port",
+   "title": "單打、接關、結局等全流程未翻譯",
+   "acceptance": "re/functions.json 中所有遊戲函式為 CONFORMED 或標明不需翻譯。",
+   "verify": {
+    "kind": "manual",
+    "note": "R2 後改綁 functions.json 的狀態統計"
+   }
+  },
+  {
+   "id": "r5-desktop",
+   "layer": "frontend",
+   "title": "原貌桌面前端未開始",
+   "acceptance": "Windows、macOS、Linux 原生視窗、鍵盤、原版音訊；速度模型依規格 051。",
+   "verify": {
+    "kind": "absent",
+    "paths": [
+     "rust-remake/crates"
+    ],
+    "pattern": "name = \"sf-desktop\""
+   }
+  },
+  {
+   "id": "phase2-port-go-features",
+   "layer": "frontend",
+   "title": "第二期：HD、手把、四格快捷、練習模式未移植",
+   "acceptance": "Go 版 v.1.0.3 的這四項在 Rust 版有同等功能並通過原驗收。",
+   "verify": {
+    "kind": "manual",
+    "note": "第一期完成後拆成逐項條目"
+   }
+  }
+ ]
+}
