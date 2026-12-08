@@ -234,7 +234,13 @@ fn main() -> ExitCode {
             &driver.tick_misses[..driver.tick_misses.len().min(8)]
         );
         let base = Base { life: [life(&snap.m, 0), life(&snap.m, 1)] };
-        println!("回合開始：血量 {:?}，勝場 {} {}", base.life, snap.ds16(ROUND_WINS), snap.ds16(ROUND_WINS + 2));
+        println!(
+            "回合開始：血量 {:?}，勝場 {} {}，電腦難度 {}",
+            base.life,
+            snap.ds16(ROUND_WINS),
+            snap.ds16(ROUND_WINS + 2),
+            snap.ds16(sf_game::load::AI_LEVEL)
+        );
         let first = snap.frame + 1;
         let mut chosen: Vec<Keys> = Vec::new();
         let mut names: Vec<&str> = Vec::new();
@@ -336,12 +342,13 @@ fn main() -> ExitCode {
         std::fs::write(&args[4], out).map_err(|e| format!("寫入 {}：{e}", args[4]))?;
         println!("下一回合第一格：{}（錄製用 -stop-at {FRAME_SITE:05X}:{}）", end_frame + 1, end_frame + 1);
         println!(
-            "SUMMARY next={} winner={winner} wins_before={} {} roster={:04X} p2={}",
+            "SUMMARY next={} winner={winner} wins_before={} {} roster={:04X} p2={} level={}",
             end_frame + 1,
             wins_before.0,
             wins_before.1,
             roster,
-            p2
+            p2,
+            snap.ds16(sf_game::load::AI_LEVEL)
         );
         Ok(())
     };
