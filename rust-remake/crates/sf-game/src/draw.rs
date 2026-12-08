@@ -2,10 +2,46 @@
 //!
 //! 畫面先組在 ds:0Eh 段（每列 320 byte），13E5Ch 再整段複製到 A000h。背景在 ds:0Ch 段
 //! （每列 480 byte），介面疊圖在 ds:0Ch + 1000h 段的 8000h。
+//!
+//! 每次寫畫面緩衝或 A000h 之前，以 [`Game::draw`] 送出繪製事件（規格 053 D）：語意種類加上
+//! 這次迴圈的實際參數（[`Raster`]）。回合字樣的來源圖（134E7h 組圖、13570h 換第二張）寫在
+//! 畫面緩衝開頭的不可見列，屬來源準備，不送事件。
 
 use crate::fighter::{self, Side, P1, P2};
 use crate::{audio, ds, load, Game};
-use sf_machine::{Flow, DATA_SEG, LOAD_SEG, VRAM_SEG};
+use sf_machine::{DrawKind, Flow, Ink, Raster, Sprite, SpritePart, DATA_SEG, LOAD_SEG, VRAM_SEG};
+
+/// 每列 `count` byte 的光柵。來源與目的位移連續（來源每列再加 `src_skip`）、目的段每列加
+/// `dst_seg_step`；其他欄位由呼叫端改。
+fn raster(src: (u16, u16), dst: (u16, u16), count: u32, rows: u32, ink: Ink) -> Raster {
+    Raster { src, src_skip: 0, src_seg_step: 0, dst, dst_row: 0, dst_seg_step: 0x14, step: 1, count, rows, ink }
+}
+
+/// `loop` 式的列數：8 位元計數為 0 時跑 256 次。
+fn rows8(n: u8) -> u32 {
+    if n == 0 { 0x100 } else { n as u32 }
+}
+
+/// `rep`／`dec cx; jnz` 式的 byte 數：16 位元計數為 0 時跑 65536 次。
+fn count16(n: u16) -> u32 {
+    if n == 0 { 0x10000 } else { n as u32 }
+}
+
+/// 背景複製：每列 movsw A0h 次；來源段每列加 1Eh（480 byte）、位移不變；目的位移接續。
+fn background(src: (u16, u16), dst: (u16, u16), rows: u32) -> Raster {
+    Raster {
+        src,
+        src_skip: 0x140u16.wrapping_neg(),
+        src_seg_step: 0x1E,
+        dst,
+        dst_row: 0x140,
+        dst_seg_step: 0,
+        step: 1,
+        count: 0x140,
+        rows,
+        ink: Ink::Copy,
+    }
+}
 
 /// 畫面垂直位移（ds:1334h，byte），12h 起算以 8 為單位隨兩人的高度上移。〔強推論〕
 pub const SCROLL_Y: u16 = 0x1334;
@@ -40,6 +76,8 @@ pub fn copy_background(g: &mut Game) -> Flow<()> {
     let si = scroll.wrapping_mul(0x1E0).wrapping_add(g.ds16(fighter::CAMERA_X));
     let es = back(g);
     let mut src = g.ds16(ds::SCREEN_BUF_SEG);
+    let camera = g.ds16(fighter::CAMERA_X);
+    g.draw(DrawKind::Background { camera, scroll: Some(scroll as u8) }, background((src, si), (es, di), 0xC0));
     for _ in 0..0xC0 {
         di = g.m.mem.movsw(es, di, src, si, 0xA0).1;
         src = src.wrapping_add(0x1E);
@@ -54,6 +92,7 @@ pub fn draw_board(g: &mut Game) -> Flow<()> {
     let es = back(g);
     let mut di = (g.ds8(SCROLL_Y) as u16).wrapping_mul(0x140);
     let src = board(g);
+    g.draw(DrawKind::Board, raster((src, 0x8000), (es, di), 0x2800, 1, Ink::Or(0xA0)));
     for k in 0..0x2800u16 {
         let v = g.m.mem.r8(src, 0x8000 + k);
         if v != 0 {
@@ -74,6 +113,7 @@ pub fn present(g: &mut Game) -> Flow<()> {
     g.out8(0x3D4, 0x0D);
     g.out8(0x3D5, start as u8);
     let src = back(g);
+    g.draw(DrawKind::Present { start }, raster((src, 0), (VRAM_SEG, 0), 0x10000, 1, Ink::Copy));
     g.m.mem.movsw(VRAM_SEG, 0, src, 0, 0x8000);
     Ok(())
 }
@@ -117,8 +157,8 @@ pub fn round_banner(g: &mut Game) -> Flow<()> {
         Some(bx) => (bx, step.wrapping_shl(1)),
         None => (0, 0x60),
     };
-    banner_rows(g, si, 0x4670u16.wrapping_add(si), count);
     let phase = g.ds16(crate::battle::PHASE);
+    banner_rows(g, si, 0x4670u16.wrapping_add(si), count, DrawKind::RoundBanner { phase, step });
     let set_step = |g: &mut Game, v: u16| g.set_ds16(crate::battle::PHASE_STEP, v);
     match phase {
         0 => {
@@ -160,11 +200,16 @@ pub fn round_banner(g: &mut Game) -> Flow<()> {
 
 /// 13635h：從畫面段開頭的字樣圖（每列 96 byte，略過 2 byte 表頭）取 15 列、每列 `count`
 /// byte，非 0 加 A0h 畫到畫面 `di`。`count` 為 0 時 `dec cx; jnz` 跑 65536 次。
-fn banner_rows(g: &mut Game, si: u16, di: u16, count: u16) {
+fn banner_rows(g: &mut Game, si: u16, di: u16, count: u16, kind: DrawKind) {
     let buf = back(g);
-    let n = if count == 0 { 0x10000u32 } else { count as u32 };
+    let n = count16(count);
     let (mut src, mut dst) = (buf, buf);
     let si = si.wrapping_add(2);
+    let mut r = raster((buf, si), (buf, di), n, 0x0F, Ink::Or(0xA0));
+    // 來源每列回到同一位移、段加 6（96 byte）。
+    r.src_skip = (n as u16).wrapping_neg();
+    r.src_seg_step = 6;
+    g.draw(kind, r);
     for _ in 0..0x0F {
         let (mut s, mut d) = (si, di);
         for _ in 0..n {
@@ -190,13 +235,13 @@ pub fn draw_shadows(g: &mut Game) -> Flow<()> {
             g.ds16(s.w(fighter::X))
         };
         let x = base.wrapping_add(g.ds8(s.frame(fighter::F_DX0)) as u16);
-        draw_shadow(g, x);
+        draw_shadow(g, s, x);
     }
     Ok(())
 }
 
 /// 14167h：影子。超出鏡頭左右的部分裁掉；非 0 的 byte 加 A0h。
-fn draw_shadow(g: &mut Game, x: u16) {
+fn draw_shadow(g: &mut Game, s: Side, x: u16) {
     let camera = g.ds16(fighter::CAMERA_X);
     let (mut bl, mut bh) = (0u8, 0u8);
     let mut d = x.wrapping_sub(camera);
@@ -222,8 +267,11 @@ fn draw_shadow(g: &mut Game, x: u16) {
     let mut si = SHADOW + 2 + bl as u16;
     let skip = bl as u16 + bh as u16;
     g.set_ds16(SCRATCH_CX, cl as u16);
-    let n = if cl == 0 { 0x10000u32 } else { cl as u32 };
+    let n = count16(cl as u16);
     let mut es = back(g);
+    let mut r = raster((DATA_SEG, si), (es, di), n, rows8(rows), Ink::Or(0xA0));
+    r.src_skip = skip;
+    g.draw(DrawKind::Shadow { side: s.0 as u8, x }, r);
     loop {
         let mut d = g.ds16(SCRATCH_DI);
         for _ in 0..n {
@@ -257,6 +305,8 @@ struct Blit {
     right: u8,
     /// 色號基底（C0h、D0h、E0h、F0h）。
     colour: u8,
+    /// 繪製事件的語意部分。
+    info: Sprite,
 }
 
 /// 依 `flags` 選 14665h、146E8h、1477Eh、1480Ah。
@@ -287,6 +337,11 @@ fn clip_bytes(cl: u8, bl: u8, bh: u8) -> Option<(u8, u8, u8)> {
 #[allow(clippy::too_many_arguments)]
 fn draw_rows(g: &mut Game, b: Blit, mut si: u16, di: u16, n: u8, rows: u8, skip: u16, step: u16, row: u16) {
     let mut es = back(g);
+    let mut r = raster((b.src, si), (es, di), n as u32, rows8(rows), Ink::Packed(b.colour));
+    r.src_skip = skip;
+    r.step = step;
+    r.dst_seg_step = row;
+    g.draw(DrawKind::Sprite(b.info), r);
     let mut rows = rows;
     loop {
         let mut d = di;
@@ -446,10 +501,14 @@ fn draw_fighter(g: &mut Game, s: Side) {
     if limit < r {
         right = r.wrapping_sub(limit) as u8;
     }
-    let (src, si) = sprite_source(g, s, g.ds8(s.frame(fighter::F_SPRITE)));
+    let sprite = g.ds8(s.frame(fighter::F_SPRITE));
+    let (src, si) = sprite_source(g, s, sprite);
     let flags = g.ds8(s.b(fighter::TIMER_RAW)) ^ (g.ds8(s.b(fighter::FACING)) & 0x40);
     let colour = colour(s, g.ds8(s.frame(fighter::F_FLAGS)));
-    blit(g, Blit { src, si, di, top, left, right, colour }, flags);
+    let y = g.ds16(s.w(TOP)) as i16;
+    let part = SpritePart::Body;
+    let info = Sprite { side: s.0 as u8, part, sprite, image: (src, si), x: edge, y, camera, flags, top, left, right, colour };
+    blit(g, Blit { src, si, di, top, left, right, colour, info }, flags);
     if g.ds8(s.spawn(4)) != 0 {
         if g.ds8(s.frame(fighter::F_FLAGS)) & 8 == 0 {
             g.set_ds8(s.spawn(4), 0);
@@ -464,6 +523,7 @@ fn draw_attached(g: &mut Game, s: Side) {
     let camera = g.ds16(fighter::CAMERA_X);
     let (mut top, mut left, mut right) = (0u8, 0u8, 0u8);
     let mut y = (g.ds8(s.spawn(2)) as u16).wrapping_sub(g.ds16(s.w(fighter::HEIGHT)));
+    let y0 = y as i16;
     if (g.ds8(s.spawn(2)) as u16) < g.ds16(s.w(fighter::HEIGHT)) {
         top = y.wrapping_neg() as u8;
         y = 0;
@@ -488,10 +548,13 @@ fn draw_attached(g: &mut Game, s: Side) {
     if limit < r {
         right = r.wrapping_sub(limit) as u8;
     }
-    let (src, si) = sprite_source(g, s, g.ds8(s.spawn(4)));
+    let sprite = g.ds8(s.spawn(4));
+    let (src, si) = sprite_source(g, s, sprite);
     let flags = g.ds8(s.spawn(3)) ^ (g.ds8(s.b(fighter::FACING)) & 0x40);
     let colour = colour(s, g.ds8(s.spawn(0)));
-    blit(g, Blit { src, si, di, top, left, right, colour }, flags);
+    let part = SpritePart::Attached;
+    let info = Sprite { side: s.0 as u8, part, sprite, image: (src, si), x, y: y0, camera, flags, top, left, right, colour };
+    blit(g, Blit { src, si, di, top, left, right, colour, info }, flags);
 }
 
 /// 1453Ch：兩方的飛行道具，不做左右裁切。上裁取自 `y × 140h` 乘積的高字低 byte
@@ -505,11 +568,27 @@ fn draw_projectiles(g: &mut Game) {
         let y = g.ds16(s.proj(fighter::PR_Y));
         let product = y as u32 * 0x140;
         let top = (product >> 16) as u8;
-        let di = (product as u16).wrapping_add(g.ds16(s.proj(fighter::PR_X)).wrapping_sub(g.ds16(fighter::CAMERA_X)));
-        let (src, si) = sprite_source(g, s, g.ds8(s.proj(fighter::PR_FRAME + fighter::F_SPRITE)));
+        let (x, camera) = (g.ds16(s.proj(fighter::PR_X)), g.ds16(fighter::CAMERA_X));
+        let di = (product as u16).wrapping_add(x.wrapping_sub(camera));
+        let sprite = g.ds8(s.proj(fighter::PR_FRAME + fighter::F_SPRITE));
+        let (src, si) = sprite_source(g, s, sprite);
         let flags = g.ds8(s.proj(fighter::PR_TIMER_RAW)) ^ (g.ds8(s.proj(fighter::PR_FACING)) & 0x40);
         let colour = colour(s, g.ds8(s.proj(fighter::PR_FRAME)));
-        blit(g, Blit { src, si, di, top, left: 0, right: 0, colour }, flags);
+        let info = Sprite {
+            side: s.0 as u8,
+            part: SpritePart::Projectile,
+            sprite,
+            image: (src, si),
+            x,
+            y: y as i16,
+            camera,
+            flags,
+            top,
+            left: 0,
+            right: 0,
+            colour,
+        };
+        blit(g, Blit { src, si, di, top, left: 0, right: 0, colour, info }, flags);
     }
     if g.ds8(P1.proj(fighter::PR_ACTIVE)) == 0 || g.ds8(P1.proj(fighter::PR_STEP)) >= 2 {
         return;
@@ -533,6 +612,7 @@ pub fn copy_background_full(g: &mut Game) -> Flow<()> {
     let si = g.ds16(fighter::CAMERA_X);
     let mut src = g.ds16(ds::SCREEN_BUF_SEG);
     let mut di = 0u16;
+    g.draw(DrawKind::Background { camera: si, scroll: None }, background((src, si), (es, di), 0xCC));
     for _ in 0..0xCC {
         di = g.m.mem.movsw(es, di, src, si, 0xA0).1;
         src = src.wrapping_add(0x1E);
@@ -574,7 +654,7 @@ pub fn draw_effects(g: &mut Game) -> Flow<()> {
         g.set_ds8(SPARK_COLOUR, 4 * s.0 as u8);
         // 12179h：計數 1–5 對應圖 2、3、3、4、4。
         let image = g.ds16(STAR_INDEX + (((n >> 1) + 2) << 1)).wrapping_add(STARS);
-        overlay(g, x, di, 0x11, 0x11, image, true);
+        overlay(g, x, di, 0x11, 0x11, image, DrawKind::Spark { side: s.0 as u8, x, image });
         let n = n.wrapping_add(1);
         g.set_ds16(spark, if n > 5 { 0 } else { n });
     }
@@ -589,12 +669,13 @@ fn draw_stars(g: &mut Game, s: Side) {
         x = x.wrapping_add(g.ds8(s.b(fighter::WIDTH)) as u16).wrapping_sub(0x29);
     }
     let image = g.ds16(STAR_INDEX + (g.ds16(ds::FRAME_COUNTER) & 2)).wrapping_add(STARS);
-    overlay(g, x, di, 0x29, 0x0C, image, false);
+    overlay(g, x, di, 0x29, 0x0C, image, DrawKind::Stars { side: s.0 as u8, x, image });
 }
 
 /// 120F4h／12179h：資料段 `image` 起、寬 `width` 的圖畫到畫面 `di` 加場景 x 減鏡頭處，
-/// 超出鏡頭的左右兩側裁掉。星星以 `or A0h` 上色，火花以 `+ A0h + ds:0h`。
-fn overlay(g: &mut Game, x: u16, di: u16, width: u8, rows: u16, image: u16, spark: bool) {
+/// 超出鏡頭的左右兩側裁掉。星星以 `or A0h` 上色，火花（`kind` 為 Spark）以 `+ A0h + ds:0h`。
+fn overlay(g: &mut Game, x: u16, di: u16, width: u8, rows: u16, image: u16, kind: DrawKind) {
+    let spark = matches!(kind, DrawKind::Spark { .. });
     let camera = g.ds16(fighter::CAMERA_X);
     let (mut bl, mut bh) = (0u8, 0u8);
     let mut d = x.wrapping_sub(camera);
@@ -616,9 +697,13 @@ fn overlay(g: &mut Game, x: u16, di: u16, width: u8, rows: u16, image: u16, spar
     let mut si = image.wrapping_add(bl as u16);
     let skip = bl as u16 + bh as u16;
     g.set_ds16(SCRATCH_CX, cl as u16);
-    let n = if cl == 0 { 0x10000u32 } else { cl as u32 };
+    let n = count16(cl as u16);
     let add = g.ds8(SPARK_COLOUR);
     let mut es = back(g);
+    let ink = if spark { Ink::Add(0xA0u8.wrapping_add(add)) } else { Ink::Or(0xA0) };
+    let mut r = raster((DATA_SEG, si), (es, start), n, rows as u32, ink);
+    r.src_skip = skip;
+    g.draw(kind, r);
     for _ in 0..rows {
         let mut d = start;
         for _ in 0..n {
@@ -640,10 +725,12 @@ fn overlay(g: &mut Game, x: u16, di: u16, width: u8, rows: u16, image: u16, spar
 /// 覆蓋低 4 位元以外的位元後寫到 `es:di`。每列結束段值加 14h。
 pub fn glyph(g: &mut Game, src: u16, si: u16, es: u16, di: u16, colour: u8) {
     let header = g.m.mem.r16(src, si);
+    let entry = si;
     let mut si = si.wrapping_add(2);
     let width = header & 0xFF;
-    let n = if width == 0 { 0x10000u32 } else { width as u32 };
+    let n = count16(width);
     let mut rows = (header >> 8) as u8;
+    g.draw(DrawKind::Glyph { bank: src, entry }, raster((src, si), (es, di), n, rows8(rows), Ink::Glyph(colour)));
     let mut es = es;
     loop {
         let mut d = di;

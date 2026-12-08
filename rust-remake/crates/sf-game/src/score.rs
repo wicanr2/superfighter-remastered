@@ -4,7 +4,25 @@
 //! 語意除註明外都是〔強推論〕。
 
 use crate::{draw, ds, gfx, input, load, Game};
-use sf_machine::{Flow, Halt, DATA_SEG};
+use sf_machine::{DrawKind, Flow, Halt, Ink, Raster, DATA_SEG};
+
+/// 13A40h 兩個 64 KiB 緩衝間的整段複製（movsw 8000h 次），送繪製事件後複製。
+fn copy_buffer(g: &mut Game, dst: u16, src: u16) {
+    let r = Raster {
+        src: (src, 0),
+        src_skip: 0,
+        src_seg_step: 0,
+        dst: (dst, 0),
+        dst_row: 0,
+        dst_seg_step: 0,
+        step: 1,
+        count: 0x10000,
+        rows: 1,
+        ink: Ink::Copy,
+    };
+    g.draw(DrawKind::BufferCopy, r);
+    g.m.mem.movsw(dst, 0, src, 0, 0x8000);
+}
 
 /// 總分（ds:24h 低字、26h 高字）。單打開始時 106B8h 清 0。
 pub const SCORE: u16 = 0x0024;
@@ -44,7 +62,7 @@ pub fn tally(g: &mut Game) -> Flow<()> {
     split_digits(g, health)?;
     draw_number(g, back, 0x74E8);
     let screen = g.ds16(ds::SCREEN_BUF_SEG);
-    g.m.mem.movsw(screen, 0, back, 0, 0x8000);
+    copy_buffer(g, screen, back);
     show_totals(g)?;
     draw::present(g)?;
     gfx::wait_ticks(g, 0x12)?;
@@ -52,7 +70,7 @@ pub fn tally(g: &mut Game) -> Flow<()> {
         show_totals(g)?;
         draw::present(g)?;
         let (screen, back) = (g.ds16(ds::SCREEN_BUF_SEG), g.ds16(ds::LOAD_BUF_SEG));
-        g.m.mem.movsw(back, 0, screen, 0, 0x8000);
+        copy_buffer(g, back, screen);
         input::read_controls(g)?;
         if g.ds8(input::PRESSED) & 0x30 != 0 {
             let s = get32(g, SCORE).wrapping_add(get32(g, BONUS));
@@ -115,6 +133,19 @@ fn draw_number(g: &mut Game, es: u16, di: u16) {
         if d != 0xFF {
             let mut si = font.wrapping_add(d as u16 * 0x63);
             let mut seg = es;
+            let r = Raster {
+                src: (bank, si),
+                src_skip: 0,
+                src_seg_step: 0,
+                dst: (es, di),
+                dst_row: 0,
+                dst_seg_step: 0x14,
+                step: 1,
+                count: 9,
+                rows: 0x0B,
+                ink: Ink::Glyph(0xA0),
+            };
+            g.draw(DrawKind::ScoreDigit { digit: d }, r);
             for _ in 0..0x0B {
                 let mut p = di;
                 for _ in 0..9 {

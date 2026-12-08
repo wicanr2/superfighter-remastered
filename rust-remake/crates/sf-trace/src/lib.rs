@@ -20,7 +20,7 @@ pub mod explore;
 
 use sf_game::Game;
 use sf_machine::domain::{Domain, Snapshot};
-use sf_machine::{Event, Flow, Halt, Host, Machine, ReadKind};
+use sf_machine::{DrawEvent, Event, Flow, Halt, Host, Machine, Painter, ReadKind};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Rec {
@@ -136,6 +136,9 @@ pub struct Replay {
     /// 指定序號的同步點存下 Rust 端的完整比較域，供與 Go 端 dump 逐 byte 比較。
     pub dump_at: Option<u32>,
     pub dumped: Vec<(String, Vec<u8>)>,
+    /// 依繪製事件重組畫面，送顯示時與實際畫面緩衝逐點比較（規格 053 D）。
+    pub painter: Painter,
+    draw_error: Option<String>,
 }
 
 impl Replay {
@@ -153,6 +156,8 @@ impl Replay {
             route_error: None,
             dump_at: None,
             dumped: Vec::new(),
+            painter: Painter::default(),
+            draw_error: None,
         }
     }
 
@@ -168,6 +173,12 @@ impl Replay {
 
     fn at_end(&self) -> bool {
         self.pos >= self.trace.records.len()
+    }
+
+    /// 繪製事件的重組是否與實際記憶體相符。
+    fn check_draw(&mut self, m: &Machine) -> Flow<()> {
+        let e = self.draw_error.take().map_or_else(|| self.painter.settle(m), Err);
+        e.map_err(|e| Halt::Mismatch(format!("繪製事件：{e}")))
     }
 
     /// 上一個同步點送出的按鍵是否都交給了原版當時的 INT 9 擁有者。
@@ -187,6 +198,7 @@ impl Replay {
 
 impl Host for Replay {
     fn sync(&mut self, site: u32, m: &Machine) -> Flow<Vec<Event>> {
+        self.check_draw(m)?;
         self.check_route()?;
         let Some(Rec::Sync { seq, site: want, what, snap, .. }) = self.trace.records.get(self.pos).cloned() else {
             return Err(Halt::Mismatch(format!("Rust 到同步點 {site:05X}；{}", self.describe())));
@@ -254,7 +266,8 @@ impl Host for Replay {
         }
     }
 
-    fn read(&mut self, site: u32, kind: ReadKind, _m: &Machine) -> Flow<[u16; 4]> {
+    fn read(&mut self, site: u32, kind: ReadKind, m: &Machine) -> Flow<[u16; 4]> {
+        self.check_draw(m)?;
         self.check_route()?;
         match self.trace.records.get(self.pos) {
             Some(Rec::Read { site: want, kind: k, values, .. }) if *want == site && k == kind.name() => {
@@ -269,6 +282,14 @@ impl Host for Replay {
             _ => Err(Halt::Mismatch(format!("Rust 讀取 {site:05X} {}；{}", kind.name(), self.describe()))),
         }
     }
+
+    fn draw_event(&mut self, e: &DrawEvent, m: &Machine) {
+        if self.draw_error.is_none() {
+            if let Err(err) = self.painter.event(e, m) {
+                self.draw_error = Some(err);
+            }
+        }
+    }
 }
 
 /// 重播結果。
@@ -281,6 +302,11 @@ pub struct Report {
     pub bios_keys: u32,
     pub records: usize,
     pub dumped: Vec<(String, Vec<u8>)>,
+    /// 繪製事件數、送顯示次數、核對實際顯示範圍的次數與兩種可見範圍核對過的點數。
+    pub draw_events: u64,
+    pub presents: u64,
+    pub screens: u64,
+    pub pixels_checked: u64,
 }
 
 /// 從進入點以 trace 重播。`write_dir` 是遊戲寫檔的可寫目錄。
@@ -317,5 +343,9 @@ pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>)
         bios_keys: host.bios_keys,
         records,
         dumped: host.dumped,
+        draw_events: host.painter.events,
+        presents: host.painter.presents,
+        screens: host.painter.screens,
+        pixels_checked: host.painter.checked,
     })
 }

@@ -31,6 +31,11 @@ fn lockstep(name: &str) {
     assert_eq!(r.syncs_matched, syncs);
     assert_eq!(r.keys_delivered, keys);
     assert_eq!(r.mouse_delivered, mouse);
+    // 繪製事件的重組在每次同步、讀取與送顯示時核對；不符時上面的 halt 就是 Mismatch。
+    eprintln!(
+        "{name}：繪製事件 {}、送顯示 {}、顯示核對 {} 次、共 {} 點",
+        r.draw_events, r.presents, r.screens, r.pixels_checked
+    );
 }
 
 /// 開機到標題選單入口。

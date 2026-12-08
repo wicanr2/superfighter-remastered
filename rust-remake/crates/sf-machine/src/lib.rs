@@ -5,6 +5,7 @@
 //! 開機探針（`workplace/rust-remake/oracle/boot-v1`）：PSP 01A9h、載入段 01B9h。
 
 pub mod domain;
+pub mod draw;
 pub mod dos;
 pub mod hash;
 pub mod host;
@@ -15,6 +16,7 @@ pub mod vga;
 
 use std::path::Path;
 
+pub use draw::{DrawEvent, DrawKind, Ink, Painter, Raster, Sprite, SpritePart};
 pub use host::{AudioRequest, Event, Flow, Halt, Host, ReadKind, TrainingState};
 pub use memory::{linear, Memory};
 

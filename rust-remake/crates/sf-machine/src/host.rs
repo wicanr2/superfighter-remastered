@@ -127,4 +127,7 @@ pub trait Host {
     fn audio(&mut self, _req: AudioRequest, _m: &Machine) {}
     /// 練習模式的狀態變了。預設不做事。
     fn training(&mut self, _state: &TrainingState) {}
+    /// 繪製函式即將寫畫面緩衝或 A000h（規格 053 D）。`m` 是寫入前的記憶體。預設不做事；
+    /// 事件只供呈現與驗證，宿主不能藉此改變遊戲狀態。
+    fn draw_event(&mut self, _e: &crate::draw::DrawEvent, _m: &Machine) {}
 }

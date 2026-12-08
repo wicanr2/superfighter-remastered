@@ -33,7 +33,7 @@ pub mod training;
 
 pub use sf_machine;
 
-use sf_machine::{Event, Flow, Halt, Host, Machine, ReadKind, DATA_SEG};
+use sf_machine::{DrawEvent, DrawKind, Event, Flow, Halt, Host, Machine, Raster, ReadKind, DATA_SEG};
 
 /// 執行中的遊戲：原版記憶體佈局、外界介面與音效 driver 模型。
 pub struct Game<'h> {
@@ -49,6 +49,11 @@ pub struct Game<'h> {
 impl<'h> Game<'h> {
     pub fn new(m: Machine, host: &'h mut dyn Host, launcher: launcher::SfCom) -> Self {
         Game { m, host, audio: audio::Driver::new(), launcher, training: training::Training::default() }
+    }
+
+    /// 繪製事件（規格 053 D）：在寫入之前交給宿主。
+    pub fn draw(&mut self, kind: DrawKind, raster: Raster) {
+        self.host.draw_event(&DrawEvent { kind, raster }, &self.m);
     }
 
     pub fn ds8(&self, off: u16) -> u8 {

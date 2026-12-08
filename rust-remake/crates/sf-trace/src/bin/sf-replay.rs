@@ -41,6 +41,10 @@ fn main() -> ExitCode {
                 "同步點相符 {}、讀取 {}、按鍵 {}（BIOS {}）、滑鼠 {}、trace 記錄 {}",
                 r.syncs_matched, r.reads_served, r.keys_delivered, r.bios_keys, r.mouse_delivered, r.records
             );
+            println!(
+                "繪製事件 {}、送顯示 {}、顯示核對 {} 次、共 {} 點",
+                r.draw_events, r.presents, r.screens, r.pixels_checked
+            );
             println!("停止：{:?}", r.halt);
             if let Some(dir) = dump_dir {
                 let _ = std::fs::create_dir_all(&dir);

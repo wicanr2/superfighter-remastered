@@ -31,18 +31,6 @@
    }
   },
   {
-   "id": "phase2-draw-events",
-   "layer": "port",
-   "title": "第二期：繪製事件未交給 Host",
-   "body": "HD 需要角色、特效、陰影、HUD、回合與勝負文字的來源、位置、鏡像與裁切。由 sf-game 的繪製函式經 Host 交出，不從畫面反推。",
-   "acceptance": "事件不改變遊戲狀態（lockstep 相符）；以事件重組的原貌畫格與實際畫格逐點相同。",
-   "verify": {
-    "kind": "absent",
-    "pattern": "fn draw_event",
-    "paths": ["rust-remake/crates/sf-machine/src/host.rs"]
-   }
-  },
-  {
    "id": "phase2-hd",
    "layer": "frontend",
    "title": "第二期：HD 呈現未移植",
