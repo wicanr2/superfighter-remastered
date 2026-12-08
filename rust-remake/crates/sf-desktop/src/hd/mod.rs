@@ -7,6 +7,7 @@
 //!   第二人可用 MAN.COL 換色；本體用第二色盤時，可由主色盤原稿換色（Go 版規格 041、045）。
 //! - 影子、介面、開場字樣與送顯示後直寫的勝負字樣以原檔核對後改畫 HD（`shadows`、`hud`、
 //!   `banners`）；其他寫入（星星、火花、數字……）照原版的點與色號放大畫上，順序不變。
+//! - 不是對戰畫格時，以原檔重組標題、選角、結果報紙與接關整張畫面，與 A000h、DAC 相符才改畫 HD（`screens`）。
 //! - 任何一項不符、素材未載入或未完成，整個畫格退回原貌；不畫半套。
 //!
 //! 定位照 Go 版 `renderdata.Sprite.Placement`，含原版以 byte 為單位裁切造成的位移，以及
@@ -18,6 +19,7 @@ pub mod hud;
 pub mod image;
 pub mod loader;
 pub mod shadows;
+pub mod screens;
 
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender};
@@ -31,6 +33,7 @@ use self::banners::Banner;
 use self::image::{over, pack, resize, unpremultiply, Rgba};
 use self::loader::{Loaded, Request};
 use self::shadows::ShadowItem;
+use self::screens::{Scaled, Screen};
 
 /// 合成好的畫格，每點 0x00RRGGBB；尺寸等於畫格在視窗中的大小。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -182,6 +185,15 @@ pub struct Hd {
     scaled: HashMap<(usize, Variant, u32, u32), Arc<Rgba>>,
     /// 上一張合成：（畫格序號, 送顯示後直寫點數, 寬, 高, DAC, 結果）。
     last: Option<(u64, usize, u32, u32, Box<[u8; 768]>, Arc<Picture>)>,
+    /// 整張畫面的 HD 美術（依鍵）。
+    screen_images: HashMap<String, Slot<Arc<Rgba>>>,
+    /// 整張畫面縮好的圖、縮放中的（鍵, 寬, 高）與它們對應的畫格大小。
+    screen_scaled: Scaled,
+    screen_scaling: std::collections::HashSet<(String, u32, u32)>,
+    screen_size: (u32, u32),
+    /// 上一張整張畫面的合成：（畫面狀態, 寬, 高, 結果）。
+    screen_last: Option<(Screen, u32, u32, Arc<Picture>)>,
+    screen_now: Option<Screen>,
 }
 
 /// 畫面緩衝段（ds:0Eh）。
@@ -331,6 +343,12 @@ impl Hd {
             scaled_background: None,
             scaled: HashMap::new(),
             last: None,
+            screen_images: HashMap::new(),
+            screen_scaled: HashMap::new(),
+            screen_scaling: Default::default(),
+            screen_size: (0, 0),
+            screen_last: None,
+            screen_now: None,
         }
     }
 
@@ -347,7 +365,8 @@ impl Hd {
         self.loose.clear();
         self.loose_items.clear();
         self.loose_error = None;
-        self.reason = if on { "等待下一個對戰畫格".into() } else { "原貌".into() };
+        self.screen_now = None;
+        self.reason = if on { "等待下一個畫格".into() } else { "原貌".into() };
     }
 
     /// 繪製事件（寫入前）。
@@ -619,6 +638,19 @@ impl Hd {
                         }
                     }
                 }
+                Loaded::ScreenImages(v) => {
+                    for (k, r) in v {
+                        self.screen_images.insert(k, r.map_or_else(Slot::Failed, Slot::Ready));
+                    }
+                }
+                Loaded::ScreenScaled(v) => {
+                    for (k, img) in v {
+                        // 視窗大小已改的舊結果不要。
+                        if self.screen_scaling.remove(&k) {
+                            self.screen_scaled.insert(k, img);
+                        }
+                    }
+                }
             }
         }
     }
@@ -656,7 +688,9 @@ impl Hd {
             self.poll();
             let pending = self.backgrounds.values().any(|s| matches!(s, Slot::Pending))
                 || self.characters.values().any(|s| matches!(s, Slot::Pending))
-                || matches!(self.scaled_background, Some((_, _, _, None)));
+                || matches!(self.scaled_background, Some((_, _, _, None)))
+                || self.screen_images.values().any(|s| matches!(s, Slot::Pending))
+                || !self.screen_scaling.is_empty();
             if !pending {
                 return true;
             }
@@ -670,16 +704,102 @@ impl Hd {
     /// 依目前的 DAC 與顯示幾何合成 `w × h` 的 HD 畫格；不能合成時回傳 None 並在 `reason` 寫原因。
     pub fn compose(&mut self, m: &Machine, w: u32, h: u32) -> Option<Arc<Picture>> {
         self.poll();
+        self.screen_now = None;
         match self.try_compose(m, w, h) {
             Ok(p) => {
                 self.reason = "HD 背景與角色".into();
                 Some(p)
             }
             Err(r) => {
-                self.reason = r;
-                None
+                // 不是對戰畫格時，看是不是整張畫面（標題、選角、結果報紙、接關）。
+                let screen = if self.enabled { screens::recognise(&self.assets.screen_refs, m) } else { None };
+                let Some(s) = screen else {
+                    self.reason = r;
+                    return None;
+                };
+                let label = s.label();
+                self.screen_now = Some(s.clone());
+                match self.compose_screen(s, w, h) {
+                    Ok(p) => {
+                        self.shown = None;
+                        self.reason = label.into();
+                        Some(p)
+                    }
+                    Err(e) => {
+                        self.reason = e;
+                        None
+                    }
+                }
             }
         }
+    }
+
+    /// 最近一次合成認出的整張畫面（不論 HD 是否已畫出）。
+    pub fn screen(&self) -> Option<&Screen> {
+        self.screen_now.as_ref()
+    }
+
+    fn compose_screen(&mut self, s: Screen, w: u32, h: u32) -> Result<Arc<Picture>, String> {
+        if let Some((ls, lw, lh, p)) = &self.screen_last {
+            if *ls == s && (*lw, *lh) == (w, h) {
+                return Ok(p.clone());
+            }
+        }
+        if let Err(e) = &self.assets.screens {
+            return Err(format!("畫面 HD 素材無法載入，保留原貌：{e}"));
+        }
+        // 這個畫面用的美術：缺的一次要齊，任何一張不能讀就整張退回原貌。
+        let mut art = HashMap::new();
+        let mut missing = Vec::new();
+        let mut pending = false;
+        for key in s.art_keys() {
+            match self.screen_images.get(&key) {
+                Some(Slot::Ready(a)) => {
+                    art.insert(key, a.clone());
+                }
+                Some(Slot::Failed(e)) => return Err(format!("畫面 HD 素材無法載入，保留原貌：{e}")),
+                Some(Slot::Pending) => pending = true,
+                None => missing.push(key),
+            }
+        }
+        if !missing.is_empty() {
+            for k in &missing {
+                self.screen_images.insert(k.clone(), Slot::Pending);
+            }
+            let _ = self.tx.send(Request::ScreenImages(missing));
+            pending = true;
+        }
+        if pending {
+            return Err("畫面 HD 素材載入中".into());
+        }
+        // 縮放：視窗大小改了就丟掉舊尺寸的縮圖。
+        if self.screen_size != (w, h) {
+            self.screen_scaled.clear();
+            self.screen_scaling.clear();
+            self.screen_size = (w, h);
+        }
+        let mut wanted = Vec::new();
+        for (key, sw, sh) in screens::needs(&s, w, h) {
+            let k = (key, sw, sh);
+            if self.screen_scaled.contains_key(&k) || self.screen_scaling.contains(&k) {
+                continue;
+            }
+            let img = art.get(&k.0).ok_or_else(|| format!("畫面 HD 缺 {}", k.0))?.clone();
+            self.screen_scaling.insert(k.clone());
+            wanted.push((k.0, img, k.1, k.2));
+        }
+        if !wanted.is_empty() {
+            let _ = self.tx.send(Request::ScaleScreen(wanted));
+        }
+        if !self.screen_scaling.is_empty() {
+            return Err("畫面 HD 縮放中".into());
+        }
+        let t = std::time::Instant::now();
+        let px = screens::paint(&s, &self.screen_scaled, w, h)?;
+        self.stats.add(t.elapsed().as_micros() as u64);
+        let pic = Arc::new(Picture { w, h, px });
+        self.screen_last = Some((s, w, h, pic.clone()));
+        Ok(pic)
     }
 
     /// 最近一次合成的場景、顯示起點列與可見列數。

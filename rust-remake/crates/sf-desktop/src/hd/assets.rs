@@ -16,6 +16,7 @@ use sf_machine::sha256::sha256;
 
 use super::banners::BannerArt;
 use super::hud::HudArt;
+use super::screens::{ScreenManifest, ScreenRefs};
 use super::shadows::{self, ShadowArt};
 
 /// 背景定義，與 Go 版 `internal/hd/background-sources.json` 相同。
@@ -125,6 +126,10 @@ pub struct Assets {
     pub hud: Result<HudArt, String>,
     /// 開場與勝負字樣用的原檔；讀不到或不符時寫明原因，字樣照原版點畫。
     pub banners: Result<BannerArt, String>,
+    /// 整張畫面（標題、選角）的 HD 美術清單；讀不到或不符時寫明原因，這些畫面照原版。
+    pub screens: Result<ScreenManifest, String>,
+    /// 整張畫面辨識用的原檔參照。
+    pub screen_refs: ScreenRefs,
 }
 
 fn hex32(s: &str) -> Result<[u8; 32], String> {
@@ -367,7 +372,7 @@ impl Assets {
         }
         let shadow = original(orig, "SHADOW.XLP", shadows::SOURCE_SHA256)
             .and_then(|x| ShadowArt::new(x, &original(orig, "BOARD.COL", shadows::BOARD_COL_SHA256)?));
-        Ok(Assets { dir: dir.to_path_buf(), backgrounds, atlases: m.atlases, poses, index, palettes, alternate, tables, shadow, hud: HudArt::load(orig), banners: BannerArt::load(orig) })
+        Ok(Assets { dir: dir.to_path_buf(), backgrounds, atlases: m.atlases, poses, index, palettes, alternate, tables, shadow, hud: HudArt::load(orig), banners: BannerArt::load(orig), screens: ScreenManifest::load(dir), screen_refs: ScreenRefs::load(orig) })
     }
 
     /// (角色, 圖號, 群組) 的姿態。`kind` 0／1 是一般圖檔的色盤組，2 是勝利圖檔。

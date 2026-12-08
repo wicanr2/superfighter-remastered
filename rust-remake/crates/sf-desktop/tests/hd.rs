@@ -70,6 +70,10 @@ struct Record {
     reasons: Vec<String>,
     /// HD 狀態文字的每次變化：（同步點序號, 同步點, 文字）。
     reason_log: Vec<(u64, u32, String)>,
+    /// 認出整張畫面的同步點：（同步點序號, 同步點, HD 狀態文字, 送出的畫格有沒有 HD, 畫面）。
+    screens: Vec<(u64, u32, String, bool, sf_desktop::hd::screens::Screen)>,
+    /// HD 整張畫面與原貌放大不同的比例（千分比），依畫面種類。
+    screen_differ: Vec<(String, u32)>,
     /// HD 最後的狀態文字。
     reason: String,
 }
@@ -90,6 +94,10 @@ struct Scripted {
     every: u64,
     /// 截圖檔名的前綴。
     tag: String,
+    /// 標題與選角時等 HD 素材載入，並記錄每個同步點的整張畫面辨識結果。
+    wait_screens: bool,
+    /// 走到這個同步點的第幾次就停（不限對戰格數時用）。
+    stop_site: Option<(u32, u64)>,
 }
 
 fn frame_hash(f: &Frame) -> u64 {
@@ -187,6 +195,62 @@ impl Scripted {
     }
 }
 
+/// 存原貌放大與 HD 兩張 PNG 到 SF_WORK/hd-shots（只在本機工作區，不進版控）。
+fn save_pair(tag: &str, label: &str, frame: &Frame, pic: &sf_desktop::hd::Picture) {
+    let Some(work) = std::env::var_os("SF_WORK") else { return };
+    let dir = Path::new(&work).join("hd-shots");
+    std::fs::create_dir_all(&dir).unwrap();
+    let (w, h) = (pic.w as usize, pic.h as usize);
+    let mut original = Vec::with_capacity(w * h * 3);
+    let mut hd_rgb = Vec::with_capacity(w * h * 3);
+    for oy in 0..h {
+        for ox in 0..w {
+            let o = frame.pixels[(oy * 200 / h) * 320 + ox * 320 / w];
+            original.extend_from_slice(&[(o >> 16) as u8, (o >> 8) as u8, o as u8]);
+            let p = pic.px[oy * w + ox];
+            hd_rgb.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, p as u8]);
+        }
+    }
+    for (name, data) in [("original", original), ("hd", hd_rgb)] {
+        let f = std::fs::File::create(dir.join(format!("{tag}-{label}-{name}.png"))).unwrap();
+        let mut e = png::Encoder::new(std::io::BufWriter::new(f), w as u32, h as u32);
+        e.set_color(png::ColorType::Rgb);
+        e.set_depth(png::BitDepth::Eight);
+        e.write_header().unwrap().write_image_data(&data).unwrap();
+    }
+}
+
+impl Scripted {
+    /// 標題與選角：素材載入中就等載完（虛擬時鐘比載入快得多）；記錄認出的畫面。每種畫面
+    /// 第一張 HD 畫格量與原貌放大不同的比例並存圖。
+    fn screen_frame(&mut self, site: u32) {
+        let Some(hd) = self.d.hd.as_mut() else { return };
+        if hd.reason.contains("載入中") || hd.reason.contains("縮放中") {
+            assert!(hd.wait_loaded(std::time::Duration::from_secs(120)), "畫面 HD 素材 120 秒內沒有載完");
+        }
+        let Some(frame) = self.d.platform.last.as_ref() else { return };
+        let Some(s) = hd.screen() else { return };
+        self.rec.screens.push((self.total, site, hd.reason.clone(), frame.hd.is_some(), s.clone()));
+        let Some(pic) = frame.hd.as_ref() else { return };
+        let label = match s {
+            sf_desktop::hd::screens::Screen::Result(r) if r.continued.is_some() => "continue".to_string(),
+            _ => format!("{:?}", s.kind()).to_lowercase(),
+        };
+        if self.rec.screen_differ.iter().any(|d| d.0 == label) {
+            return;
+        }
+        let (w, h) = (pic.w as usize, pic.h as usize);
+        let mut differ = 0usize;
+        for oy in 0..h {
+            for ox in 0..w {
+                differ += (pic.px[oy * w + ox] != frame.pixels[(oy * 200 / h) * 320 + ox * 320 / w]) as usize;
+            }
+        }
+        self.rec.screen_differ.push((label.clone(), (differ * 1000 / (w * h)) as u32));
+        save_pair(&self.tag, &label, frame, pic);
+    }
+}
+
 impl Host for Scripted {
     fn sync(&mut self, site: u32, m: &Machine) -> Flow<Vec<Event>> {
         let n = {
@@ -199,6 +263,9 @@ impl Host for Scripted {
             if self.rec.reason_log.last().map(|r| &r.2) != Some(&hd.reason) {
                 self.rec.reason_log.push((self.total, site, hd.reason.clone()));
             }
+        }
+        if self.wait_screens {
+            self.screen_frame(site);
         }
         if site == ANNOUNCE && self.rec.announced.is_none() {
             self.rec.announced = Some(self.total);
@@ -265,6 +332,9 @@ impl Host for Scripted {
             if n >= self.stop_at {
                 return Err(Halt::Quit);
             }
+        }
+        if self.stop_site.is_some_and(|(s, k)| s == site && n >= k) {
+            return Err(Halt::Quit);
         }
         for &(s, k, i) in &self.script {
             if s == site && k == n {
@@ -333,6 +403,20 @@ fn play_script(
     after_announce: u64,
     every: u64,
 ) -> Option<Record> {
+    run_script(name, hd, script, stop_at, after_announce, every, None)
+}
+
+/// 同 [`play_script`]，另可停在 `stop_site`（同步點, 第幾次）。
+#[allow(clippy::too_many_arguments)]
+fn run_script(
+    name: &str,
+    hd: Option<Hd>,
+    script: Vec<(u32, u64, Input)>,
+    stop_at: u64,
+    after_announce: u64,
+    every: u64,
+    stop_site: Option<(u32, u64)>,
+) -> Option<Record> {
     let orig = PathBuf::from(std::env::var("SF_ORIG").ok()?);
     let save = std::env::temp_dir().join(name);
     let _ = std::fs::remove_dir_all(&save);
@@ -343,7 +427,7 @@ fn play_script(
     platform.on_present = Some(Box::new(move |_, f: &Frame| sink.borrow_mut().push((frame_hash(f), f.hd.is_some()))));
     let mut d = Desktop::new(platform, 0);
     d.hd = hd;
-    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default(), tag: name.to_string(), every };
+    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default(), tag: name.to_string(), every, wait_screens: name.contains("screens"), stop_site };
     let halt = run(&orig, &save, &mut host).expect("載入");
     assert_eq!(halt, Halt::Quit, "{name}：沒有走到第 {stop_at} 格");
     let mut rec = host.rec;
@@ -711,4 +795,205 @@ fn special_move_effects_sample() {
         }
     }
     assert!(missing.is_empty(), "這些招式的光效沒有換成 HD：{missing:?}");
+}
+
+/// 標題與選角換成 HD（規格 046、047、049）：從正常進入點開 HD，標題選雙打，P1 右移九格選小丑、
+/// P2 再右移一格選印第安喬（游標經過第 8–10 格，原版的多餘框線畫在畫面上），進入對戰。標題中
+/// 以 F12 切回原貌再切回 HD。原貌畫格與遊戲狀態都與沒有 HD 的執行相同；標題與選角兩種畫面
+/// 都有 HD 畫格，選角認出的游標與肖像跟著按鍵走。
+#[test]
+fn title_and_selection_screens_hd() {
+    let Some(hd) = load(&assets_dir()) else {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    };
+    if !assets_dir().join("screens.json").is_file() {
+        eprintln!("略過：缺畫面 HD 素材");
+        return;
+    }
+    let script = select_script(9, 10);
+    let base = play_script("sf-desktop-hd-screens-base", None, script.clone(), 5, 0, 10).unwrap();
+    let mut toggled = script;
+    for n in [14, 17] {
+        tap(&mut toggled, 0x102D5, n, F12);
+    }
+    let rec = play_script("sf-desktop-hd-screens", Some(hd), toggled, 5, 0, 10).unwrap();
+    assert_eq!(rec.states, base.states, "開 HD 時對戰的遊戲狀態不同");
+    assert_eq!(
+        rec.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        base.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        "開 HD 時原貌畫格不同"
+    );
+    assert_eq!(rec.characters, Some((9, 10)), "選角結果不符");
+
+    use sf_desktop::hd::screens::Screen;
+    let mut reasons: Vec<(u32, &str, bool)> = Vec::new();
+    for s in &rec.screens {
+        if reasons.last().map(|r| (r.0, r.1)) != Some((s.1, s.2.as_str())) {
+            reasons.push((s.1, s.2.as_str(), s.3));
+        }
+    }
+    eprintln!("整張畫面的 HD 狀態變化：{reasons:X?}");
+    eprintln!("與原貌放大不同（‰）：{:?}", rec.screen_differ);
+    let titles = rec.screens.iter().filter(|s| matches!(s.4, Screen::Title(_))).count();
+    let title_hd = rec.screens.iter().filter(|s| matches!(s.4, Screen::Title(_)) && s.3).count();
+    let picks: std::collections::BTreeSet<_> = rec
+        .screens
+        .iter()
+        .filter_map(|s| match &s.4 {
+            Screen::Selection(x) if s.3 => Some((x.player, x.cursor, x.portraits)),
+            _ => None,
+        })
+        .collect();
+    eprintln!("標題 {titles} 格（HD {title_hd}）；選角 HD 的（玩家, 游標, 肖像）：{picks:?}");
+    assert!(title_hd > 0, "標題沒有 HD 畫格");
+    let off = rec.reason_log.iter().position(|r| r.2 == "原貌").expect("F12 沒有切回原貌");
+    let back = rec.reason_log[off..].iter().position(|r| r.2 == "HD 標題").expect("F12 再切回 HD 後標題沒有 HD");
+    assert!(rec.reason_log[..off].iter().any(|r| r.2 == "HD 標題"), "切回原貌前標題沒有 HD");
+    eprintln!("F12：第 {} 個同步點切回原貌，{} 個同步點後標題再換成 HD", rec.reason_log[off].0, rec.reason_log[off + back].0 - rec.reason_log[off].0);
+    for c in 0..=9u8 {
+        assert!(picks.iter().any(|p| p.0 == 0 && p.1 == c as usize && p.2[0] == Some(c)), "P1 游標在 {c} 時沒有 HD 選角畫格");
+    }
+    assert!(picks.contains(&(1, 10, [Some(9), Some(10)])), "P2 選印第安喬時沒有 HD 選角畫格");
+    assert!(rec.screen_differ.iter().all(|d| d.1 > 300), "HD 畫面與原貌放大太接近：{:?}", rec.screen_differ);
+}
+
+/// 結果報紙的等待迴圈（16323h，每 tick 一次）與接關選單的回掃（163DCh）。
+const RESULT_WAIT: u32 = 0x16323;
+const CONTINUE_MENU: u32 = 0x163DC;
+
+/// 認出的結果畫面：（送出的畫格有沒有 HD, 狀態）。
+fn results(rec: &Record) -> Vec<(bool, sf_desktop::hd::screens::ResultState)> {
+    rec.screens
+        .iter()
+        .filter_map(|s| match &s.4 {
+            sf_desktop::hd::screens::Screen::Result(r) => Some((s.3, r.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// 結果報紙換成 HD（規格 048、049）：雙打鳳凰對法蘭克，P1 按住往前走、交替出拳與踢腳，打完
+/// 整場（兩回合）。報紙等待中有 HD 畫格，認出的兩側角色、勝方與國旗跟原版一致；原貌畫格與
+/// 遊戲狀態都與沒有 HD 的執行相同。
+#[test]
+fn result_newspaper_hd() {
+    let Some(hd) = load(&assets_dir()) else {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    };
+    if !assets_dir().join("screens.json").is_file() {
+        eprintln!("略過：缺畫面 HD 素材");
+        return;
+    }
+    let mut script = select_script(3, 4);
+    script.push((BATTLE, 20, Input::KeyDown(Scan::new(0x20))));
+    for k in 0..600 {
+        let key = if k % 2 == 0 { Scan::new(0x0F) } else { Scan::new(0x2A) };
+        tap(&mut script, BATTLE, 40 + k * 10, key);
+    }
+    // 第二回合宣告勝負後放開全部鍵，報紙等待時不會因自動重複的按鍵提早結束。
+    for key in [0x20, 0x0F, 0x2A] {
+        script.push((ANNOUNCE, 2, Input::KeyUp(Scan::new(key))));
+    }
+    let stop = Some((RESULT_WAIT, 40));
+    let base = run_script("sf-desktop-hd-result-base", None, script.clone(), u64::MAX, 0, 10, stop).unwrap();
+    let rec = run_script("sf-desktop-hd-result-screens", Some(hd), script, u64::MAX, 0, 10, stop).unwrap();
+    assert_eq!(rec.states, base.states, "開 HD 時對戰的遊戲狀態不同");
+    assert_eq!(
+        rec.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        base.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        "開 HD 時原貌畫格不同"
+    );
+    let found = results(&rec);
+    let shown: std::collections::BTreeSet<_> = found.iter().filter(|r| r.0).map(|r| format!("{:?}", r.1)).collect();
+    eprintln!("結果畫面 {} 格（HD {}）：{shown:?}", found.len(), found.iter().filter(|r| r.0).count());
+    eprintln!("與原貌放大不同（‰）：{:?}", rec.screen_differ);
+    assert!(found.iter().any(|r| r.0), "結果報紙沒有 HD 畫格");
+    for (_, r) in &found {
+        assert_eq!((r.characters, r.winner, r.continued.is_none()), ([3, 4], 0, true), "認出的結果不符：{r:?}");
+    }
+    assert!(rec.screen_differ.iter().any(|d| d.0 == "result" && d.1 > 300), "HD 報紙與原貌放大太接近：{:?}", rec.screen_differ);
+}
+
+/// 接關選單換成 HD（規格 048、049）：單打選斬後不按戰鬥鍵，電腦打完兩回合；報紙之後的
+/// 「再戰／放棄」選單有 HD 畫格，按右鍵後認出的選項跟著換；原貌畫格與遊戲狀態都與沒有 HD
+/// 的執行相同。
+#[test]
+fn continue_menu_hd() {
+    let Some(hd) = load(&assets_dir()) else {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    };
+    if !assets_dir().join("screens.json").is_file() {
+        eprintln!("略過：缺畫面 HD 素材");
+        return;
+    }
+    let mut script = Vec::new();
+    script.push((0x102D5, 20, Input::KeyDown(ENTER)));
+    script.push((0x1110B, 1, Input::KeyUp(ENTER)));
+    tap(&mut script, 0x1110B, 5, ENTER);
+    tap(&mut script, CONTINUE_MENU, 20, Scan::new(0x4D));
+    let stop = Some((CONTINUE_MENU, 60));
+    let base = run_script("sf-desktop-hd-continue-base", None, script.clone(), u64::MAX, 0, 10, stop).unwrap();
+    let rec = run_script("sf-desktop-hd-continue-screens", Some(hd), script, u64::MAX, 0, 10, stop).unwrap();
+    assert_eq!(rec.states, base.states, "開 HD 時對戰的遊戲狀態不同");
+    assert_eq!(
+        rec.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        base.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        "開 HD 時原貌畫格不同"
+    );
+    let found = results(&rec);
+    let menu: Vec<_> = found.iter().filter_map(|r| r.1.continued.as_ref().map(|c| (r.0, c.selected))).collect();
+    let picks: std::collections::BTreeSet<_> = menu.iter().filter(|m| m.0).map(|m| m.1).collect();
+    eprintln!(
+        "結果畫面 {} 格，其中接關 {} 格（HD {}），HD 選項 {picks:?}；角色 {:?}",
+        found.len(),
+        menu.len(),
+        menu.iter().filter(|m| m.0).count(),
+        found.first().map(|r| (r.1.characters, r.1.winner))
+    );
+    eprintln!("與原貌放大不同（‰）：{:?}", rec.screen_differ);
+    assert!(found.iter().any(|r| r.0 && r.1.continued.is_none()), "接關前的報紙沒有 HD 畫格");
+    assert_eq!(picks, [0, 1].into(), "接關選單的兩個選項沒有都換成 HD");
+    for (_, r) in &found {
+        assert_eq!((r.characters[0], r.winner), (0, 1), "單打輸了：左側是斬、右側勝：{r:?}");
+    }
+    assert!(rec.screen_differ.iter().any(|d| d.0 == "continue" && d.1 > 300), "HD 接關與原貌放大太接近：{:?}", rec.screen_differ);
+}
+
+/// 畫面美術缺件（規格 049 的整組退回）：清單完整、只放標題人物，缺標題字標。標題整張退回
+/// 原貌並寫明原因；原貌畫格與遊戲狀態都與沒有 HD 的執行相同。
+#[test]
+fn missing_screen_art_falls_back() {
+    let src = assets_dir();
+    if std::env::var("SF_ORIG").is_err() || !src.join("characters/manifest.json").is_file() || !src.join("screens.json").is_file() {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    }
+    let dir = std::env::temp_dir().join("sf-desktop-hd-missing-screen-assets");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("characters")).unwrap();
+    std::fs::copy(src.join("characters/manifest.json"), dir.join("characters/manifest.json")).unwrap();
+    std::fs::copy(src.join("screens.json"), dir.join("screens.json")).unwrap();
+    let list: serde_json::Value = serde_json::from_slice(&std::fs::read(src.join("screens.json")).unwrap()).unwrap();
+    let person = list["images"].as_array().unwrap().iter().find(|i| i["key"] == "title-person").unwrap()["file"].as_str().unwrap().to_string();
+    let to = dir.join(&person);
+    std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+    std::fs::copy(src.join(&person), to).unwrap();
+    let hd = load(&dir).unwrap();
+    let script = select_script(0, 0);
+    let base = play_script("sf-desktop-hd-missing-screen-base", None, script.clone(), 5, 0, 10).unwrap();
+    let rec = play_script("sf-desktop-hd-missing-screens", Some(hd), script, 5, 0, 10).unwrap();
+    assert_eq!(rec.states, base.states, "缺件時遊戲狀態不同");
+    assert_eq!(
+        rec.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
+        base.presents.iter().map(|p| p.0).collect::<Vec<_>>()
+    );
+    let titles: Vec<_> = rec.screens.iter().filter(|s| matches!(s.4, sf_desktop::hd::screens::Screen::Title(_))).collect();
+    assert!(!titles.is_empty(), "沒有認出標題");
+    assert!(titles.iter().all(|s| !s.3), "缺標題字標時標題仍有 HD 畫格");
+    let reasons: std::collections::BTreeSet<_> = titles.iter().map(|s| s.2.as_str()).collect();
+    eprintln!("缺件時標題的狀態：{reasons:?}");
+    assert!(reasons.iter().any(|r| r.contains("無法載入") && r.contains("title-logo")), "退回原因：{reasons:?}");
 }

@@ -31,18 +31,6 @@
    }
   },
   {
-   "id": "phase2-hd-screens",
-   "layer": "frontend",
-   "title": "第二期 E3：標題、選角、結果報紙與接關的 HD 未移植",
-   "body": "規格 046–049、025：整張畫面由 RLE 解碼與 13E44h 整段複製到 A000h，不在 D 的事件範圍，要先加事件再合成。",
-   "acceptance": "同狀態原貌與 HD 截圖、缺件退回、切換不改遊戲狀態。",
-   "verify": {
-    "kind": "absent",
-    "pattern": "pub mod screens;",
-    "paths": ["rust-remake/crates/sf-desktop/src/hd/mod.rs"]
-   }
-  },
-  {
    "id": "phase2-release",
    "layer": "frontend",
    "title": "第二期：Rust 版沒有三平台封包",

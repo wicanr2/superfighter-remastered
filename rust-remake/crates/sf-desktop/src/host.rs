@@ -402,7 +402,7 @@ impl<P: Platform> Desktop<P> {
             return;
         };
         hd.set_enabled(!hd.enabled);
-        let text = if hd.enabled { "HD 呈現：背景與角色（F12 切回原貌）" } else { "原貌呈現（F12 切換 HD）" };
+        let text = if hd.enabled { "HD 呈現（F12 切回原貌）" } else { "原貌呈現（F12 切換 HD）" };
         // 暫停中立即重畫；否則等下一次回掃（不多送畫格）。
         self.rescan = self.paused;
         self.show_notice(text.into());

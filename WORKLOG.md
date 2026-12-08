@@ -1408,3 +1408,14 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - `Hd::sprites()` 改回傳 `ShownSprite`（含色盤組），測試截圖檔名加測試名前綴。
 - worklist：`phase2-hd-character-sampling` 的 verify 指向測試檔，`worklist.py` 只掃產品程式碼，永遠判不到；確認測試通過後手動移出。
 - sf-desktop 全部測試通過（lib 58、hd 5、其他整合測試 7），hd 測試 169 秒。
+
+## 2026-12-09（續七）：整張畫面的 HD（E3）
+
+- 全角色抽樣與收場速度本機提交 a896116（未推送）。
+- `hd/screens.rs`（規格 046–049、025）：標題、選角、結果報紙與接關不經繪製事件，改照 Go 版的狀態式核對。不是對戰畫格時，以玩家原檔重組整張畫面，與 A000h 逐點相同、DAC 也相符才換成 HD；否則整張原貌。標題核對 TITLE.CPM、SFNAME.CPM、選取框、游標遮罩與兩組循環色；選角核對 SELMAN.CPM、BIGFIG.XBB 兩側肖像與格框；結果與接關以 RGB 核對 SHIN.FIG、兩種肖像檔、WC.XBB、FLAG.XBB、NAME.XBB 與 SH.XBB。
+- 選角第 8–10 格的框讀到格框表之後的變數，原版照樣畫出多餘的線（規格 025）。Go 版以過濾後的畫面核對；Rust 版沒有過濾層，改為在這些框線會寫到的點接受 F0h／F1h，含蓋到另一側肖像的點。
+- 畫面美術讀 `screens.json`，依畫面用到的鍵在載入執行緒讀入與縮放。結果報紙只需兩張肖像，所以不整組讀二十二張。標題字標的八個循環相位照 Go 版 `titleHDPhases` 的換色近似。
+- 整合測試：`title_and_selection_screens_hd`（標題 48 格 HD、F12 切換、選角十二種游標與肖像組合）、`result_newspaper_hd`（鳳凰對法蘭克，報紙 75 格 HD）、`continue_menu_hd`（單打輸給電腦金太極，接關 175 格 HD，右鍵後選項換成放棄）、`missing_screen_art_falls_back`（缺標題字標時整張原貌）。四者的遊戲狀態與原貌畫格都與不接 HD 的執行相同。截圖在 `workplace/rust-remake/hd-shots/`。
+- 選取框單元測試的期望值一度寫錯：10479h 的上緣寫 x1 − x0 + 1 點後 di 停在右上角外一點，右緣從那點往下寫。改照 `title.rs` 的 `draw_frame` 推算，程式本身沒錯。
+- worklist：`phase2-hd-screens` 由 `pub mod screens;` 判定完成並移出。剩 `r4-ending-paths`、`r5-real-machines`、`phase2-release`、`phase2-gamepad-device`。
+- 未移植：HD 選角縮圖的滑鼠點選（Go 版 `selectionPortraitAt`）。GUI 煙霧測試在陰影、介面與整張畫面之前跑過，尚未重跑。
