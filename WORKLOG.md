@@ -1236,4 +1236,4 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 結果：雙打、單打、密技、展示四份 trace 全部相符（302、188、257、889 個同步點），停在 15D16h。在該點讀 DS 核對路徑：雙打 P1=1、P2=7；單打 P2=4 由電腦選；密技 P1=8、P2=10；展示 P1=2、P2=7。雙打腳本錄兩次逐 byte 相同；改展示 trace 的種子讀值，第 907 點報 program 不同。`cargo test --workspace` 全過，lockstep 七項。
 - 更正：ds:1230h 的值是 02h、03h（雙打兩邊都不是電腦），不是先前從 FIGHT.CFG 第 20h byte 推測的 3、3。FIGHT.CFG 是否寫入 ds:1230h 尚未查證。
 - 文件：規格 051 加選角收據與 Shift 差異；位址索引加 19 個 DS 欄位、15 個函式；worklist 移除 `r3-versus-select`，`r3-battle` 改綁 `Unported(0x15D16)`。
-- 環境：錄製、建置、測試、JSON 改寫都在容器內。主機只用 perl、sed 改原始碼與文件。本輪本機提交，推送待確認。
+- 環境：錄製、建置、測試、JSON 改寫都在容器內。主機只用 perl、sed 改原始碼與文件。本輪提交 `c144598` 並推送。
