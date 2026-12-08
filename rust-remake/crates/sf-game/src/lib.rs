@@ -5,12 +5,16 @@
 //! 翻譯順序與閘門見 `docs/spec/051-rust-native-core.md`。
 
 pub mod audio;
+pub mod battle;
 pub mod boot;
 pub mod ds;
 pub mod files;
 pub mod gfx;
 pub mod launcher;
+pub mod modes;
 pub mod mouse;
+pub mod rng;
+pub mod select;
 pub mod title;
 
 pub use sf_machine;

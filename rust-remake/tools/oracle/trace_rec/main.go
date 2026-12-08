@@ -9,7 +9,8 @@
 // 記錄快照之後送出按鍵並寫出 K 記錄。INT 9 已由遊戲接管時以 KeyDown／KeyUp 在當下的
 // 指令數排入掃描碼，鍵盤中斷在同步點那條指令執行之前送達，錄製器逐一核對；Run 不排
 // typematic 重複碼，所以按住期間不會有腳本以外的掃描碼。INT 9 仍是 BIOS 時，按下碼直接
-// 以 BIOS 字元放進鍵盤緩衝，放開碼不產生字元。K 記錄註明 bios 或 int9。
+// 以 BIOS 字元放進鍵盤緩衝（Shift 由錄製器追蹤，字母依 Shift 決定大小寫），放開碼與 Shift
+// 不產生字元。K 記錄註明 bios 或 int9。
 package main
 
 import (
@@ -175,18 +176,61 @@ func capture(o *oracle.Oracle, spec string) uint16 {
 // 沒有程式接管鍵盤，按鍵由 BIOS 放進鍵盤緩衝。
 const biosStubSeg = 0x0080
 
-// biosKeyName 把掃描碼換成 dosgolem 具名鍵（字元依 IBM BIOS 鍵盤表）。只收錄目前腳本
-// 用到的鍵；其他鍵直接停下，不猜字元。
-func biosKeyName(scan uint8) string {
-	names := map[uint8]string{
-		0x01: "Esc", 0x1C: "Return", 0x39: "Space",
-		0x48: "Up", 0x4B: "Left", 0x4D: "Right", 0x50: "Down",
+// biosKeys 是 INT 9 仍為 BIOS 時的按鍵模型。dosgolem 在這段期間不送 IRQ1，也不更新
+// BDA 的 Shift 旗標，所以由這裡追蹤 Shift，再把 IBM BIOS 鍵盤表的字元放進緩衝。
+// 只收錄腳本用得到的鍵；其他掃描碼直接失敗，免得送錯字元而不自知。
+type biosKeys struct {
+	shift bool
+}
+
+var biosNamed = map[uint8]string{
+	0x01: "Esc", 0x1C: "Return", 0x39: "Space",
+	0x48: "Up", 0x4B: "Left", 0x4D: "Right", 0x50: "Down",
+}
+
+var biosLetters = map[uint8]byte{
+	0x10: 'Q', 0x11: 'W', 0x12: 'E', 0x13: 'R', 0x14: 'T',
+	0x15: 'Y', 0x16: 'U', 0x17: 'I', 0x18: 'O', 0x19: 'P',
+	0x1E: 'A', 0x1F: 'S', 0x20: 'D', 0x21: 'F', 0x22: 'G',
+	0x23: 'H', 0x24: 'J', 0x25: 'K', 0x26: 'L',
+	0x2C: 'Z', 0x2D: 'X', 0x2E: 'C', 0x2F: 'V', 0x30: 'B',
+	0x31: 'N', 0x32: 'M',
+}
+
+var biosDigits = map[uint8]byte{
+	0x02: '1', 0x03: '2', 0x04: '3', 0x05: '4', 0x06: '5',
+	0x07: '6', 0x08: '7', 0x09: '8', 0x0A: '9', 0x0B: '0',
+}
+
+// key 處理一個掃描碼：Shift（2Ah、36h）只改狀態；其他按下碼放進 BIOS 緩衝；放開碼不產生字元。
+func (b *biosKeys) key(o *oracle.Oracle, scan uint8, up bool) {
+	if scan == 0x2A || scan == 0x36 {
+		b.shift = !up
+		return
 	}
-	name, ok := names[scan]
-	if !ok {
-		panic(fmt.Sprintf("掃描碼 %02X 沒有 BIOS 具名鍵對照", scan))
+	if up {
+		return
 	}
-	return name
+	if name, ok := biosNamed[scan]; ok {
+		if err := o.SendKeys(name); err != nil {
+			panic(err)
+		}
+		return
+	}
+	var ch byte
+	if c, ok := biosLetters[scan]; ok {
+		ch = c
+		if !b.shift {
+			ch = c - 'A' + 'a'
+		}
+	} else if c, ok := biosDigits[scan]; ok && !b.shift {
+		ch = c
+	} else {
+		panic(fmt.Sprintf("掃描碼 %02X（Shift %v）沒有 BIOS 字元對照", scan, b.shift))
+	}
+	if err := o.TypeKeys(string(rune(ch))); err != nil {
+		panic(err)
+	}
 }
 
 // keyAction 是輸入腳本的一列：第 hit 次記錄同步點 site 之後按下或放開 scan。
@@ -302,6 +346,7 @@ func main() {
 	}
 	stopHit := ""
 	hits := map[uint32]int{}
+	var bios biosKeys
 
 	// hook 在指令執行前觸發。若那一步改送 IRQ0／IRQ1，指令沒有執行，IRET 回到同一位址時
 	// hook 會再觸發一次。觸發後的下一步以 step guard 比較中斷計數來分辨：
@@ -415,11 +460,7 @@ func main() {
 					// INT 9 仍是 BIOS：dosgolem 不送 IRQ1，按下碼直接以 BIOS 的字元放進
 					// 0040:001Eh 環形緩衝，放開碼不產生字元。
 					target = "bios"
-					if !a.up {
-						if err := o.SendKeys(biosKeyName(a.scan)); err != nil {
-							panic(err)
-						}
-					}
+					bios.key(o, a.scan, a.up)
 				} else {
 					if a.up {
 						o.KeyUp(a.scan)

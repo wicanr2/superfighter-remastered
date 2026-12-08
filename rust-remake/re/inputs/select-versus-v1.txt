@@ -1,0 +1,29 @@
+sf-rust-input/1
+# 雙打選角：標題選單按右進雙打（ds:18h=1），Enter 進選角。
+# P1：左（0→7），右四次（7→8→9→10→0），再右（→1），Enter 選 1 號。
+# 第 8–10 格超出原版 8 項格框表，用來核對越界的框與肖像。
+# P2：游標留在 1；左兩次（1→0→7），Enter 選 7 號。
+# 每列：同步點 第幾次 down|up 掃描碼（十六進位）。1110Bh 是選角每輪的回掃同步點。
+102D5 10 down 4D
+102D5 12 up   4D
+102D5 20 down 1C
+1110B 1  up   1C
+1110B 5  down 4B
+1110B 7  up   4B
+1110B 10 down 4D
+1110B 12 up   4D
+1110B 15 down 4D
+1110B 17 up   4D
+1110B 20 down 4D
+1110B 22 up   4D
+1110B 25 down 4D
+1110B 27 up   4D
+1110B 30 down 4D
+1110B 32 up   4D
+1110B 35 down 1C
+1110B 37 up   1C
+1110B 40 down 4B
+1110B 42 up   4B
+1110B 45 down 4B
+1110B 47 up   4B
+1110B 50 down 1C

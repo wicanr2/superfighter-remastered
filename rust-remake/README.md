@@ -57,7 +57,7 @@ rust-remake/tools/oracle/run.sh trace_rec trace-title-keys-v2 -stop-at 106B8,107
   -input /project/rust-remake/re/inputs/title-menu-v1.txt
 ```
 
-`SF_ORIG` 也讓 `cargo.sh test --workspace` 跑 `lockstep` 測試，重播 `workplace/rust-remake/oracle/` 下的 trace-boot-v2、trace-title-idle-v1、trace-title-keys-v2，缺檔的略過。出現不符時，兩端在同一序號存下比較域再比對：
+`SF_ORIG` 也讓 `cargo.sh test --workspace` 跑 `lockstep` 測試，重播 `workplace/rust-remake/oracle/` 下的 trace（清單見 `crates/sf-trace/tests/lockstep.rs`），缺檔的略過。出現不符時，兩端在同一序號存下比較域再比對：
 
 ```sh
 rust-remake/tools/oracle/run.sh trace_rec trace-boot-v2-dump48 -dump-at 48
@@ -70,4 +70,4 @@ rust-remake/tools/py.sh rust-remake/tools/diff_dump.py workplace/rust-remake/ora
 
 ## 現況
 
-R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 進行中：標題選單的閒置逾時與鍵盤選擇兩份 trace 逐點相同，分派到各模式入口為止；滑鼠路徑與選角以後尚未翻譯。
+R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 進行中：標題選單（閒置逾時、鍵盤選擇）與選角（雙打、單打電腦對手、密技、展示）六份 trace 逐點相同，停在對戰迴圈入口 15D16h；滑鼠路徑與對戰以後尚未翻譯。

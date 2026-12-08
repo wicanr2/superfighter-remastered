@@ -1,6 +1,6 @@
 //! 進入點與開機：記憶體配置、洗牌、CPU 校準、音效與滑鼠初始化、主迴圈分派。
 
-use crate::{audio, ds, files, gfx, launcher, mouse, title, Game};
+use crate::{audio, ds, files, gfx, launcher, modes, mouse, title, Game};
 use sf_machine::{Flow, Halt, ReadKind, DATA_SEG, PSP};
 
 /// 10793h：SF.EXE 進入點。
@@ -21,20 +21,20 @@ pub fn start(g: &mut Game) -> Flow<()> {
         // 107C0h
         flush_keyboard(g)?;
         g.set_ds16(ds::FRAME_COUNTER, 0);
-        g.set_ds16(0x12AC, 0);
-        g.set_ds16(0x12AE, 0);
+        g.set_ds16(ds::FIGHTER_P1, 0);
+        g.set_ds16(ds::FIGHTER_P2, 0);
         files::load_music(g, 1)?;
         files::play_loaded_music(g)?;
         files::load_sample(g, 3, 0)?;
         title::title(g)?;
         match g.ds16(ds::TOP_MODE) {
-            0 => unported_mode(g, 0x106B8)?,
-            1 => unported_mode(g, 0x1072B)?,
+            0 => modes::single(g)?,
+            1 => modes::versus(g)?,
             2 => {
                 mouse::hide_cursor(g);
                 unported_mode(g, 0x10D42)?
             }
-            4 => unported_mode(g, 0x10752)?,
+            4 => modes::demo(g)?,
             3 => return Err(Halt::Unported(0x10826)),
             _ => {}
         }

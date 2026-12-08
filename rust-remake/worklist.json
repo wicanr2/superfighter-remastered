@@ -26,8 +26,8 @@
    "id": "r1-mouse-injection",
    "layer": "platform",
    "title": "錄製器不能注入滑鼠",
-   "body": "標題選單的滑鼠路徑未經對拍：10418h 游標落點改選、104D1h 游標重畫（INT 33h 回呼）、按鍵選定。現有 trace 滑鼠固定在 (0,0) 無按鍵。dosgolem 的滑鼠回呼是遠呼叫，不計入錄製器用來分辨中斷搶先的 IRQ0／IRQ1 計數。",
-   "acceptance": "輸入腳本可在同步點移動滑鼠與按鍵，INT 33h 回呼在 Rust 版以同步點事件執行；標題選單以滑鼠落點改選並點選的 trace 逐同步點相同。",
+   "body": "標題選單與選角的滑鼠路徑未經對拍：10418h、10DF6h 游標落點改選，104D1h 游標重畫（INT 33h 回呼），按鍵選定。現有 trace 滑鼠固定在 (0,0) 無按鍵。dosgolem 的滑鼠回呼是遠呼叫，不計入錄製器用來分辨中斷搶先的 IRQ0／IRQ1 計數。",
+   "acceptance": "輸入腳本可在同步點移動滑鼠與按鍵，INT 33h 回呼在 Rust 版以同步點事件執行；標題選單與選角各有一份以滑鼠落點改選並點選的 trace 逐同步點相同。",
    "verify": {
     "kind": "absent",
     "paths": [
@@ -37,29 +37,18 @@
    }
   },
   {
-   "id": "r3-versus-select",
-   "layer": "port",
-   "title": "雙打流程（選角）未翻譯",
-   "body": "標題選單選定後依 ds:18h 分派；ds:18h=1 進 1072Bh，目前是檢查點加 Unported。trace-title-keys-v2 停在這個入口。",
-   "acceptance": "正常按鍵從標題選單進雙打選角，選定兩名角色到對戰迴圈 15D16h 入口，逐同步點與 dosgolem trace 相同。",
-   "verify": {
-    "kind": "present",
-    "paths": [
-     "rust-remake/crates/sf-game/src"
-    ],
-    "pattern": "unported_mode\\(g, 0x1072B\\)"
-   }
-  },
-  {
    "id": "r3-battle",
    "layer": "port",
    "title": "對戰未翻譯",
    "acceptance": "正常選角進一場雙打到勝負，逐同步點相同。",
    "verify": {
-    "kind": "manual",
-    "note": "R2 完成後改綁對戰主迴圈函式名"
+    "kind": "present",
+    "paths": [
+     "rust-remake/crates/sf-game/src"
+    ],
+    "pattern": "Unported\\(0x15D16\\)"
    },
-   "body": "對戰迴圈 15D16h 在正常啟動鏈下已由 SF.COM 改成每 BIOS tick 一格，見規格 052；招式比對經 INT 62h。對戰開始時 1522Ah 把 INT 9 換成 1524Ch，結束時 15370h 寫回；Rust 版以 Machine::int9 記錄，Game::sync 目前遇到 1524Ch 回 Unported。1524Ch 與 15296h、15303h 已讀過，尚未翻譯。"
+   "body": "對戰迴圈 15D16h 在正常啟動鏈下已由 SF.COM 改成每 BIOS tick 一格，見規格 052；招式比對經 INT 62h。入口已是檢查點，四份選角 trace 都停在這裡（雙打、單打、密技、展示）。對戰開始時 1522Ah 把 INT 9 換成 1524Ch，結束時 15370h 寫回；Rust 版以 Machine::int9 記錄，Game::sync 目前遇到 1524Ch 回 Unported。1524Ch 與 15296h、15303h 已讀過，尚未翻譯。單打的 160AAh、1070Ah、17538h 與雙打的 160AAh 也在對戰之後，一併處理。"
   },
   {
    "id": "r4-full-flow",

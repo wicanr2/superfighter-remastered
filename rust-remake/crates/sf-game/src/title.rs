@@ -4,8 +4,8 @@ use crate::{audio, ds, files, gfx, mouse, Game};
 use sf_machine::{Flow, ReadKind, DATA_SEG, VRAM_SEG};
 
 /// 讀檔名表第 `si` 項到 ds:0Eh，解碼到 ds:0Ch:0000，色盤寫 ds:48h。
-/// 對應 10634h 內兩段相同的序列（10634h–1065Ah、10684h–106AAh）。
-fn load_picture(g: &mut Game, si: u16) -> Flow<()> {
+/// 對應 10634h 內兩段相同的序列（10634h–1065Ah、10684h–106AAh）與 11440h–11466h。
+pub(crate) fn load_picture(g: &mut Game, si: u16) -> Flow<()> {
     let load = g.ds16(ds::LOAD_BUF_SEG);
     files::load_file(g, si, load)?;
     let screen = g.ds16(ds::SCREEN_BUF_SEG);
@@ -81,17 +81,23 @@ fn redraw_selection(g: &mut Game) {
     g.set_ds16(ds::MOUSE_CURSOR_ON, 1);
 }
 
-/// 102D5h–10357h：選項框色號 33h 依 ds:1Ch 閃爍，色號 7–14 輪轉一格。
-fn animate_colours(g: &mut Game) {
+/// 色號 `colour` 依 ds:1Ch 閃爍：取 ds:820h 色表第 (ds:1Ch & ~1) × 2 byte 起的 RGB 寫進 DAC，
+/// ds:1Ch 加 1，到 10h 歸零。標題選單（102D5h，色號 33h）與選角（1110Bh，色號 F1h）共用。
+pub(crate) fn blink(g: &mut Game, colour: u8) {
     let step = g.ds16(ds::MENU_BLINK_STEP);
     let si = ds::MENU_BLINK_COLOURS.wrapping_add((step & 0xFFFE) << 1);
-    g.out8(0x3C8, 0x33);
+    g.out8(0x3C8, colour);
     for k in 0..3 {
         let v = g.ds8(si.wrapping_add(k));
         g.out8(0x3C9, v);
     }
     let step = step.wrapping_add(1);
     g.set_ds16(ds::MENU_BLINK_STEP, if step < 0x10 { step } else { 0 });
+}
+
+/// 102D5h–10357h：選項框色號 33h 閃爍，色號 7–14 輪轉一格。
+fn animate_colours(g: &mut Game) {
+    blink(g, 0x33);
 
     // 色盤 ds:48h 的色號 7 在 +15h。先存下色號 7，把 8–14 往前搬一格（ds:60h → ds:5Dh，
     // 15h byte），再把存下的色號 7 放到色號 14（+2Ah），然後把色號 7–14 寫進 DAC。

@@ -1,0 +1,41 @@
+sf-rust-input/1
+# 雙打選角密技：標題選單按右進雙打，Enter 進選角。
+# P1：按住左 Shift 輸入 SUPER FIGHT（逐字比對 ds:12C0h），放開 Shift，按 1 直接選 8 號。
+# P2：按 3 直接選 10 號。
+# 每列：同步點 第幾次 down|up 掃描碼（十六進位）。1110Bh 是選角每輪的回掃同步點。
+102D5 10 down 4D
+102D5 12 up   4D
+102D5 20 down 1C
+1110B 1  up   1C
+1110B 3  down 2A
+# S U P E R
+1110B 4  down 1F
+1110B 5  up   1F
+1110B 6  down 16
+1110B 7  up   16
+1110B 8  down 19
+1110B 9  up   19
+1110B 10 down 12
+1110B 11 up   12
+1110B 12 down 13
+1110B 13 up   13
+# 空白
+1110B 14 down 39
+1110B 15 up   39
+# F I G H T
+1110B 16 down 21
+1110B 17 up   21
+1110B 18 down 17
+1110B 19 up   17
+1110B 20 down 22
+1110B 21 up   22
+1110B 22 down 23
+1110B 23 up   23
+1110B 24 down 14
+1110B 25 up   14
+1110B 26 up   2A
+# 1：P1 選 8 號
+1110B 30 down 02
+1110B 31 up   02
+# 3：P2 選 10 號
+1110B 35 down 04

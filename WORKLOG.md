@@ -1225,3 +1225,15 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 未涵蓋：滑鼠在 dosgolem 固定 (0,0) 無按鍵，10418h 的落點改選與 104D1h 未執行到，列為 worklist `r1-mouse-injection`。dosgolem 重設滑鼠不移動游標；真實驅動程式的重設位置未查證，記於規格 051 已知差異。
 - 文件：規格 051 更新執行模型、K 格式、輸入腳本、R3 收據與已知差異；位址索引補 8 個 DS 欄位與 9 個程式位址；worklist 移除 `r1-key-injection`、`r3-title-menu`，新增 `r1-mouse-injection`、`r3-versus-select`。`tools/re/dump_func.py` 加 `--grep`。
 - 環境：錄製、建置、測試都在容器內，sites.json 也在容器內產生。主機上用 python3 改寫過 sf-machine 的兩個原始檔、讀過一次清單 JSON 的頂層欄位；其餘原始碼與文件用 perl、sed 做文字替換。本輪提交並推送。
+
+## 2026-12-08（續三）：選角通過對拍
+
+- 提交 `a6736be` 並推送 `origin/main`。
+- 結構：三個模式入口 106B8h（單打）、1072Bh（雙打）、10752h（展示）都呼叫選角 113E4h，再進對戰迴圈 15D16h。選角迴圈 110E0h 以尾跳回自身換 P2：P1 選定後設 ds:1Ah=8000h、ds:12B4h=1395h。控制方式為 4 的玩家由 1102Dh 送模擬按鍵，展示由 10F9Dh 代選。11388h 比對密技字串 "SUPER FIGHT"，之後按 1、2、3 選 8、9、10 號。11319h 是沒有呼叫端的另一版密技。
+- 錄製器：BIOS 路徑加上 Shift 追蹤與字母、數字鍵，字母依 Shift 決定大小寫。sites.json 加 1110Bh 回掃、15D16h 檢查點，以及 113E8h、1167Fh 的 BIOS tick 與兩組鍵盤、滑鼠讀取點。
+- Rust：新增 select.rs（113E4h 與 11 個子函式）、rng.rs（1167Bh）、modes.rs（三個模式入口）、battle.rs（15D16h 檢查點）。title.rs 抽出共用的閃爍 `blink` 與 `load_picture`。
+- 第一次重播雙打 trace 在第 250 點 VRAM 不同。兩端存比較域比對，差異在 P1 肖像：點陣起點應為 +300h（第二個 `lodsb` 迴圈已讓 si 前進 60h，再加 2A0h），我寫成 +2A0h。修正後全部相符。
+- 結果：雙打、單打、密技、展示四份 trace 全部相符（302、188、257、889 個同步點），停在 15D16h。在該點讀 DS 核對路徑：雙打 P1=1、P2=7；單打 P2=4 由電腦選；密技 P1=8、P2=10；展示 P1=2、P2=7。雙打腳本錄兩次逐 byte 相同；改展示 trace 的種子讀值，第 907 點報 program 不同。`cargo test --workspace` 全過，lockstep 七項。
+- 更正：ds:1230h 的值是 02h、03h（雙打兩邊都不是電腦），不是先前從 FIGHT.CFG 第 20h byte 推測的 3、3。FIGHT.CFG 是否寫入 ds:1230h 尚未查證。
+- 文件：規格 051 加選角收據與 Shift 差異；位址索引加 19 個 DS 欄位、15 個函式；worklist 移除 `r3-versus-select`，`r3-battle` 改綁 `Unported(0x15D16)`。
+- 環境：錄製、建置、測試、JSON 改寫都在容器內。主機只用 perl、sed 改原始碼與文件。本輪本機提交，推送待確認。

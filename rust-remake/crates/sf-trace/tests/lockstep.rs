@@ -46,3 +46,27 @@ fn title_idles_into_demo() {
 fn title_keys_select_versus() {
     lockstep("trace-title-keys-v2");
 }
+
+/// 雙打選角：P1 經越界的第 8–10 格繞回選 1 號，P2 選 7 號，到對戰迴圈入口。
+#[test]
+fn select_versus() {
+    lockstep("trace-select-versus-v1");
+}
+
+/// 單打選角：P1 選 1 號，P2 由電腦（1102Dh）代選，到對戰迴圈入口。
+#[test]
+fn select_single_cpu_opponent() {
+    lockstep("trace-select-single-v1");
+}
+
+/// 雙打選角密技：Shift＋SUPER FIGHT 之後按 1、3 直接選 8、10 號。
+#[test]
+fn select_cheat_bosses() {
+    lockstep("trace-select-cheat-v1");
+}
+
+/// 標題閒置進展示，電腦代為選角（10F9Dh），到對戰迴圈入口。
+#[test]
+fn select_demo() {
+    lockstep("trace-select-demo-v1");
+}
