@@ -23,22 +23,11 @@
    "id": "r5-real-machines",
    "layer": "frontend",
    "title": "桌面版沒有 Windows、macOS 真機收據，聲音沒有人耳抽聽",
-   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。",
+   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。真機驗收可用 dist-all/v.2.0.0-20261209 的 full-local 包（規格 053 F）。",
    "acceptance": "Windows 與 macOS（Intel、Apple Silicon）真機從啟動、展示對戰到離開，原版目錄雜湊不變；各平台抽聽標題音樂、對戰音樂與語音；記錄系統、硬體與結果。",
    "verify": {
     "kind": "manual",
     "note": "要在使用者的機器上進行"
-   }
-  },
-  {
-   "id": "phase2-release",
-   "layer": "frontend",
-   "title": "第二期：Rust 版沒有三平台封包",
-   "body": "規格 036 的封包規則：公開包不含原版，本機完整包；版號、SHA-256、封包內啟動測試。",
-   "acceptance": "dist-all 依規則產出三平台封包並通過封包內啟動測試。",
-   "verify": {
-    "kind": "manual",
-    "note": "其他第二期條目完成後進行"
    }
   },
   {

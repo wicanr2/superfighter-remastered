@@ -331,10 +331,17 @@ except NoticeDone:
 except Exception as e:
     result["ok"] = False
     result["error"] = repr(e)
-    if game and game.poll() is not None:
-        o, er = game.communicate()
+    if game and game.poll() is None:
+        # 還在執行（例如視窗沒出現）：結束它並收下到目前為止的輸出。
+        game.kill()
+        result["game_killed"] = True
+    if game:
+        try:
+            o, er = game.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            o = er = ""
         result["game_exit"] = game.returncode
-        result["game_output"] = (o + er)[-2000:]
+        result["game_output"] = ((o or "") + (er or ""))[-2000:]
         print(result["game_exit"], result["game_output"], flush=True)
     raise
 finally:

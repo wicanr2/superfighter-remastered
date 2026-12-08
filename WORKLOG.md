@@ -1419,3 +1419,16 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 選取框單元測試的期望值一度寫錯：10479h 的上緣寫 x1 − x0 + 1 點後 di 停在右上角外一點，右緣從那點往下寫。改照 `title.rs` 的 `draw_frame` 推算，程式本身沒錯。
 - worklist：`phase2-hd-screens` 由 `pub mod screens;` 判定完成並移出。剩 `r4-ending-paths`、`r5-real-machines`、`phase2-release`、`phase2-gamepad-device`。
 - 未移植：HD 選角縮圖的滑鼠點選（Go 版 `selectionPortraitAt`）。GUI 煙霧測試在陰影、介面與整張畫面之前跑過，尚未重跑。
+
+## 2026-12-09（續八）：Rust 版三平台封包（F）
+
+- E3 本機提交 49d14fa（未推送）。sf-desktop 完整測試 84 項通過（hd 9 項，240 秒）。
+- 版號 `v.2.0.0-20261209` 放 `rust-remake/VERSION`，主版號 2 表示 Rust 原生核心，與 Go 版 v.1.x 分開。`--version` 與視窗標題帶版號，`gui_smoke.py` 的標題比對改讀 VERSION。
+- 原版資料：啟動前以 Go 版匯入同一份 125 檔清單逐檔核對大小與 SHA-256。本機 `workplace/orig` 與清單完全相同，另有 `.jsdos/` 兩檔。找不到或不符時開說明畫面（Windows 發行版沒有主控台），Esc 後以 2 結束。原版目錄另找 `.app` 的 `Contents/Resources` 與存檔目錄的 `original/`；後者是為了 macOS 未簽章 app 的 App Translocation。
+- `dist` 編譯設定（不帶除錯資訊、剝符號）。macOS 不剝符號，因 arm64 臨時簽章在連結時寫入。
+- `tools/release/`：建置收據、crate 授權收集（159 個，43 個沒有附檔，以 Cargo.toml 資訊加標準全文補上）、封包與稽核、包內啟動、macOS 結構檢查。輸出 `dist-all/v.2.0.0-20261209/`，雜湊見規格 053 F。
+- 修正：Windows 二進位另匯入 `rpcrt4.dll` 與 `api-ms-win-core-winrt-error-l1-1-0.dll`，都是系統 DLL，加入允許清單。macOS 檢查一度要求 x86_64 也有 LC_CODE_SIGNATURE，ld64 只替 arm64 自動簽章，改成只要求 arm64。第一輪包內啟動的說明畫面中 Wine 長路徑不斷行、超出畫面，改成在分隔符後斷行、過長段逐字斷開，從新提交 6764747 重建全部輸出。
+- 包內啟動：engine 包（Linux、Wine）出現說明畫面並以 2 結束；full-local 包不帶路徑參數走完正常路徑與 HD 切換，Linux 錄到實際音樂（標題 RMS 0.103、展示對戰 0.096、削波 0）；macOS 兩包結構檢查通過。
+- Wine full-local 第一次跑時視窗在等待時間內沒出現、程式被終止，沒有收到輸出；當時 sf-desktop 完整測試容器同時在跑。無其他負載時單獨重跑通過。原因未查明；`gui_smoke.py` 改為終止時也收下程式輸出。失敗紀錄在 `smoke/full-local-windows-x86_64-fail-1/`。
+- worklist：`phase2-release` 依驗收條件完成並移出。剩 `r4-ending-paths`、`r5-real-machines`、`phase2-gamepad-device`。沒有 tag 或 GitHub Release，發布需使用者另行同意。
+- 失誤：在主機帶出 `python3 -c 1`（混在 jq 指令前，沒有作用）；之後主機只跑 docker／git／檔案編輯。
