@@ -1248,3 +1248,15 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 測試：lockstep 加四個對戰案例，共 11 個。`Cargo.toml` 加 `[profile.test] opt-level = 2`，保留溢位檢查；全部 lockstep 約 2 分鐘，未最佳化時雙打一份就要約 8 分鐘。
 - 文件：規格 051 加對戰收據並改 R3 狀態；位址索引新增 42 個 DS 欄位與 70 個程式位址，改寫 2 個 DS 欄位與 3 個程式位址的說明（169Ah 改名 `ko_flags`）；worklist 移除 `r3-battle`，新增 `r3-battle-gaps`（Esc 暫停 15DF0h、搖桿 117A3h／11827h、平手與展示中止的 trace），`r4-full-flow` 記下對戰後的接續點 106ECh、1074Eh。
 - 環境：錄製、建置、測試、雜湊與 JSON 產生都在容器內。本輪前段在主機執行過一次 `python3 --version`，未讀寫專案檔；其餘主機操作只有 perl、sed 與 cp 改文件和原始碼。原版、trace 與試驗輸出只在 `workplace/rust-remake/`。
+
+## 2026-12-08（續五）：結果報紙、接關與排行榜通過對拍
+
+- 翻譯：新增 result.rs（160AAh 結果報紙與接關選單、15ED8h／15F49h 貼圖、15F7Bh 色盤、15F98h 選項框、15FE8h 游標判斷、16058h、1070Ah）與 hiscore.rs（17538h 排行榜：讀 SFSIGN.RSC 與 FIGHT.CFG、名次、祝賀文字、名字輸入、寫回、顯示排行榜，以及 178C6h–17C71h 的輔助函式）。modes.rs 的單打改為選角、對戰、結果的迴圈，結束時以總分呼叫排行榜；雙打在結果之後回標題。排行榜的字型、游標閃爍與覆蓋模式是程式段變數（cs:17534h 起），照原位址寫入程式比較域。
+- 機器層：讀值新增 `dos_time`（INT 21h AH=2Ch 的 CX、DX）；VGA 模型記下 INT 10h AX=1001h 的邊框色（不在比較域）；音效呼叫層記下 19873h 的 PCM 請求。`replay()` 要求寫入層一開始是空的，避免讀到上次寫回的 FIGHT.CFG。
+- sites.json：同步點 54 個增為 61 個，讀取點 26 個增為 38 個。結果報紙等待（16323h）、接關選單回掃（163DCh）、名字輸入迴圈（1774Bh）與排行榜等待前（178AFh）是按鍵交付點。
+- 錄製器與產生器：BIOS 鍵表加倒退鍵（0Eh，dosgolem 的 `Backspace`）。`gen_battle_input.py` 加第四個參數截止格，只保留對戰最後一格以內的事件；不給時輸出與舊三份腳本逐 byte 相同。
+- 結果：四份 trace 第一次重播即全部相符，錄製器都以結束碼 0 結束。雙打結果到回標題 60815 同步點；單打落敗選再戰到第二場入口 8654；選放棄、未進榜到回標題 8743；放棄後進榜輸入名字到回標題 17878 同步點、255675 讀取。dosgolem 寫回的 FIGHT.CFG 第 3 筆是「SK」3401 分。收據、雜湊與未涵蓋分支見規格 051「R4 收據」。
+- 決定性：雙打、續關、放棄三份先以未截止腳本錄過，續關另錄過多一列放開的版本；除 meta 雜湊行與結尾位置外逐 byte 相同。
+- 測試：lockstep 加四個案例，共 15 個，連同單元測試全部通過，約 4.5 分鐘。完整輸出在 `workplace/rust-remake/exp/test-r4.log`。
+- 文件：規格 051 加 R4 收據、改狀態列與 R4 列、補 DOS 時間與 FIGHT.CFG 寫回兩項環境差異；位址索引新增 15 個 DS 欄位與 24 個程式位址，改寫 1 個 DS 欄位與 5 個程式位址（計分畫面相關項目原寫「尚無 trace 走到」，已由 trace-battle-single-rush-v1 走過）；worklist 的 `r4-full-flow` 改列剩下四項並以 `Unported` 檢查；README、CONTEXT、WORKLIST、AGENTS 同步。
+- 環境：錄製、建置、測試、雜湊、JSON 與文件改寫都在容器內。本輪在主機誤執行兩次 Python：一次 `python3 -` 讀空輸入（R4 開頭查 sites.json 時），一次 `python3 --version`；都沒有讀寫專案檔。原版、trace、scratch 寫回與試驗輸出只在 `workplace/rust-remake/`。

@@ -25,6 +25,8 @@ pub enum ReadKind {
     SoundMidi,
     /// driver 偵測數位音效裝置的結果 → [AL]
     SoundDigital,
+    /// INT 21h AH=2Ch → [CX 時:分, DX 秒:百分之一秒]
+    DosTime,
 }
 
 impl ReadKind {
@@ -38,6 +40,7 @@ impl ReadKind {
             ReadKind::PcmBusy => "pcm_busy",
             ReadKind::SoundMidi => "sound_midi",
             ReadKind::SoundDigital => "sound_digital",
+            ReadKind::DosTime => "dos_time",
         }
     }
 }

@@ -53,12 +53,15 @@
   {
    "id": "r4-full-flow",
    "layer": "port",
-   "title": "單打、接關、結局等全流程未翻譯",
+   "title": "結局、標題選單其餘兩項與單打贏整場的路徑未完成",
    "acceptance": "re/functions.json 中所有遊戲函式為 CONFORMED 或標明不需翻譯。",
-   "body": "對戰結束後的流程從 modes.rs 的 Unported(0x106EC)（單打：結果、接關、下一場）與 Unported(0x1074E)（雙打）接續；單打的 160AAh、1070Ah、17538h 與雙打的 160AAh 都在這之後。",
+   "body": "已對拍：雙打結果報紙到回標題、單打落敗後接關的再戰與放棄、排行榜的未進榜與進榜輸入名字，見規格 051「R4 收據」。剩下四項。(1) 單打贏下整場時 160AAh 從名單劃掉對手（16376h），回到選角打下一位；Rust 已翻譯，缺 trace，需要能贏兩回合的打法。(2) 打完全部對手的結局 174FEh，result.rs 的 single_finished 回報 Unported(0x174FE)。(3) 標題選單第 2 項（boot.rs 的 unported_mode(g, 0x10D42)）與第 3 項（Unported(0x10826)）。(4) 排行榜寫回 FIGHT.CFG 開檔失敗時，原版以錯誤碼當 handle 寫入，hiscore.rs 回報 Unported(0x1779A)。",
    "verify": {
-    "kind": "manual",
-    "note": "R2 後改綁 functions.json 的狀態統計"
+    "kind": "present",
+    "paths": [
+     "rust-remake/crates/sf-game/src"
+    ],
+    "pattern": "Unported\\(0x(174FE|10826|1779A)\\)|unported_mode\\(g, 0x10D42\\)"
    }
   },
   {

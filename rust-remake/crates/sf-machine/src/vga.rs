@@ -37,6 +37,8 @@ pub struct Vga {
     gc_index: u8,
     /// 遊戲透過 INT 10h AX=1200h／1201h 切換的畫面更新（BL=36h）。
     pub refresh_enabled: bool,
+    /// INT 10h AX=1001h 設定的邊框色（屬性控制器 11h）。不在對拍比較域。
+    pub overscan: u8,
 }
 
 impl Default for Vga {
@@ -71,6 +73,7 @@ impl Vga {
             gc,
             gc_index: 0,
             refresh_enabled: true,
+            overscan: 0,
         }
     }
 

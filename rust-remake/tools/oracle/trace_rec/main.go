@@ -184,7 +184,7 @@ type biosKeys struct {
 }
 
 var biosNamed = map[uint8]string{
-	0x01: "Esc", 0x1C: "Return", 0x39: "Space",
+	0x01: "Esc", 0x0E: "Backspace", 0x1C: "Return", 0x39: "Space",
 	0x48: "Up", 0x4B: "Left", 0x4D: "Right", 0x50: "Down",
 }
 

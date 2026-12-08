@@ -67,6 +67,17 @@ rust-remake/tools/oracle/run.sh trace_rec trace-battle-versus-v1 -stop-at 114B5 
 
 錄製器每秒約 280 萬指令，一場兩回合的雙打約 14 分鐘；Rust 重播同一份 trace 約一到兩分鐘。
 
+對戰之後的結果畫面接在對戰腳本後面。第四個參數是截止格，丟掉晚於對戰最後一格的事件，對戰不變，錄製器也能確認腳本每一列都用上：
+
+```sh
+rust-remake/tools/py.sh rust-remake/tools/gen_battle_input.py 15000 single mix 360 > rust-remake/re/inputs/result-single-giveup-v1.txt
+# 再接上結果報紙、接關選單與排行榜的按鍵（見該檔註解）
+rust-remake/tools/oracle/run.sh trace_rec trace-result-single-giveup-v1 -stop-at 102CA:2 -budget 12000000000 \
+  -input /project/rust-remake/re/inputs/result-single-giveup-v1.txt
+```
+
+排行榜會寫回 FIGHT.CFG：dosgolem 寫進該次錄製的 scratch 目錄，Rust 寫進重播的寫入層，原版目錄都不動。
+
 `SF_ORIG` 也讓 `cargo.sh test --workspace` 跑 `lockstep` 測試，重播 `workplace/rust-remake/oracle/` 下的 trace（清單見 `crates/sf-trace/tests/lockstep.rs`），缺檔的略過。出現不符時，兩端在同一序號存下比較域再比對：
 
 ```sh
@@ -80,4 +91,4 @@ rust-remake/tools/py.sh rust-remake/tools/diff_dump.py workplace/rust-remake/ora
 
 ## 現況
 
-R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 的完成條件已達：標題選單（閒置逾時、鍵盤選擇）、選角（雙打、單打電腦對手、密技、展示），以及雙打、單打（輸與贏回合後的計分畫面）、展示四場對戰到整場結束，共十份 trace 逐點相同。尚未翻譯：滑鼠路徑、對戰中的 Esc 暫停與搖桿、對戰結束之後的流程。
+R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 的完成條件已達：標題選單（閒置逾時、鍵盤選擇）、選角（雙打、單打電腦對手、密技、展示），以及雙打、單打（輸與贏回合後的計分畫面）、展示四場對戰到整場結束，共十份 trace 逐點相同。R4 進行中：雙打結果報紙到回標題、單打落敗後的接關（再戰、放棄）與排行榜（未進榜、進榜輸入名字），四份 trace 逐點相同。尚未完成：單打贏下整場後打下一位的 trace、結局、標題選單第 2、3 項、滑鼠路徑、對戰中的 Esc 暫停與搖桿。

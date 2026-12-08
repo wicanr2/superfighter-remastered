@@ -21,6 +21,8 @@ pub enum Command {
     StopMusic,
     /// 1981Eh：播放 PCM 音效，參數見 [`play_sample`]。
     PlaySample { ax: u16, bx: u16, cx: u16 },
+    /// 19873h：播放 `seg:off` 的 PCM 資料，參數見 [`play_buffer`]。
+    PlayBuffer { seg: u16, off: u16, bx: u16, cx: u16 },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -81,4 +83,10 @@ pub fn play_sample(g: &mut Game, ax: u16, bx: u16, cx: u16) {
 /// 101F3h：以 bx = 0、cx = 1 播放 `ax` 號音效。
 pub fn play_effect(g: &mut Game, ax: u16) {
     play_sample(g, ax, 0, 1);
+}
+
+/// 19873h（far）：播放 `es:di` 的 PCM 資料。數位音效裝置類別為 0 時直接返回；否則以
+/// dx = 1F40h、`bx`、`cx` 呼叫裝置函式（cs:19862h 表）。呼叫層只記錄請求。
+pub fn play_buffer(g: &mut Game, seg: u16, off: u16, bx: u16, cx: u16) {
+    g.audio.log.push(Command::PlayBuffer { seg, off, bx, cx });
 }

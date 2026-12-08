@@ -8,8 +8,11 @@
 第三個參數為 rush 時，P1 從第 1 格起按住右、每 6 格按一次拳，不用上面的動作組。這個打法
 在單打贏得一回合，走到計分畫面 13A40h；動作組的打法每回合都輸給電腦。
 
-用法：tools/py.sh rust-remake/tools/gen_battle_input.py [總格數] [versus|single] [mix|rush]
-  > re/inputs/battle-<模式>-v1.txt（rush 輸出到 battle-single-rush-v1.txt）|single] > re/inputs/battle-<模式>-v1.txt
+第四個參數為截止格時，只保留這一格以內的事件。對戰在截止格結束時，之後的事件原版不會送出；
+截掉它們讓錄製器可以確認腳本每一列都用上，對戰本身不變。
+
+用法：tools/py.sh rust-remake/tools/gen_battle_input.py [總格數] [versus|single] [mix|rush] [截止格]
+  > re/inputs/battle-<模式>-v1.txt（rush 輸出到 battle-single-rush-v1.txt）
 """
 
 import sys
@@ -65,6 +68,7 @@ def main():
     mode = sys.argv[2] if len(sys.argv) > 2 else "versus"
     p2 = mode == "versus"
     rush = len(sys.argv) > 3 and sys.argv[3] == "rush"
+    cut = int(sys.argv[4]) if len(sys.argv) > 4 else None
     with open(f"/project/rust-remake/re/inputs/select-{mode}-v1.txt", encoding="utf-8") as f:
         select = [ln.rstrip("\n") for ln in f if ln.strip() and not ln.startswith("sf-rust-input") and not ln.startswith("#")]
     if rush:
@@ -78,6 +82,9 @@ def main():
         head = [f"# 由 tools/gen_battle_input.py {total} single 產生。選角同 select-single-v1（P1 選 1 號，電腦代選 P2）。",
                 "# 對戰以 15D9Fh 計格：開頭 P1 走近，之後每 48 格一組拳、腳、蹲踢或跳擊、走近、",
                 "# 方向序列加拳；P2 由電腦控制。"]
+    if cut is not None:
+        style = "rush" if rush else "mix"
+        head.append(f"# 截止格 {cut}（參數 {total} {mode} {style} {cut}）：只保留第 {cut} 格以內的事件。")
     out = ["sf-rust-input/1"] + head
     out += select
     ev = [(1, "down", P1["right"]), (25, "up", P1["right"])]
@@ -94,6 +101,8 @@ def main():
             break
         ev += [(base + at, act, code) for at, act, code in cycle(k, p2)]
         k += 1
+    if cut is not None:
+        ev = [e for e in ev if e[0] <= cut]
     ev.sort(key=lambda e: e[0])
     for at, act, code in ev:
         out.append(f"{SITE} {at} {act:<4} {code:02X}")

@@ -1,6 +1,6 @@
 # 快打至尊 Remastered：目前狀態
 
-2026-12-08 重新開工：使用者決定以純 Rust 重寫 SF.EXE 核心，脫離 dosgolem 執行路徑，用於文化保存。決定與被取代的舊契約見 [ADR 0001](docs/adr/0001-rust-native-core.md)，架構與對拍契約見 [規格 051](docs/spec/051-rust-native-core.md)（DRAFT），程式在 [rust-remake/](rust-remake/README.md)。dosgolem 改作對拍基準；Go 版 v.1.0.3 交付保持不變。目前完成 R1 與 R2：Rust 從進入點跑到標題選單，52 個同步點的程式區、配置區、VRAM、DAC 與顯示參數都與 dosgolem trace 相同（收據見規格 051）。正常啟動鏈的 `SF.COM` 會改寫 SF.EXE 64 byte 程式碼並提供 INT 62h，效果與 Rust 作法見[規格 052](docs/spec/052-launcher-chain.md)。R3 的完成條件已達：標題選單、選角，以及雙打、單打（含贏回合後的計分畫面）、展示四場對戰從正常啟動到整場結束，共十份 trace 逐點相同（收據見規格 051）。按鍵依當下 INT 9 擁有者交給 BIOS 或遊戲 ISR。尚未完成：對戰中的 Esc 暫停與搖桿、對戰結束之後的流程（R4）、滑鼠路徑、函式分類。
+2026-12-08 重新開工：使用者決定以純 Rust 重寫 SF.EXE 核心，脫離 dosgolem 執行路徑，用於文化保存。決定與被取代的舊契約見 [ADR 0001](docs/adr/0001-rust-native-core.md)，架構與對拍契約見 [規格 051](docs/spec/051-rust-native-core.md)（DRAFT），程式在 [rust-remake/](rust-remake/README.md)。dosgolem 改作對拍基準；Go 版 v.1.0.3 交付保持不變。目前完成 R1 與 R2：Rust 從進入點跑到標題選單，52 個同步點的程式區、配置區、VRAM、DAC 與顯示參數都與 dosgolem trace 相同（收據見規格 051）。正常啟動鏈的 `SF.COM` 會改寫 SF.EXE 64 byte 程式碼並提供 INT 62h，效果與 Rust 作法見[規格 052](docs/spec/052-launcher-chain.md)。R3 的完成條件已達：標題選單、選角，以及雙打、單打（含贏回合後的計分畫面）、展示四場對戰從正常啟動到整場結束，共十份 trace 逐點相同（收據見規格 051）。按鍵依當下 INT 9 擁有者交給 BIOS 或遊戲 ISR。R4 進行中：雙打結果報紙到回標題、單打落敗後的接關（再戰、放棄）與排行榜（未進榜、進榜輸入名字並寫回 FIGHT.CFG），共四份 trace 逐點相同。尚未完成：單打贏下整場後打下一位、結局、標題選單第 2、3 項、對戰中的 Esc 暫停與搖桿、滑鼠路徑、函式分類。
 
 2026-11-04 本機磁碟清理：專案由 20 GB 降到 11 GB。`dist-all` 保留 v.1.0.3 的封包、影片與驗收紀錄，舊版只留清單與文字驗收收據。歷史文字收據另壓入 `workplace/cold-evidence-20261104.tar.gz`，10-26 的封存檔仍在且可還原。紀錄與還原方式見 [磁碟清理](docs/disk-cleanup-20261104.md)。
 

@@ -271,6 +271,41 @@
    "site": "1814A",
    "what": "sub_1814A",
    "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "160AA",
+   "what": "result_entry",
+   "note": "結果報紙 160AAh 入口（檢查點）；單打與雙打在對戰之後呼叫"
+  },
+  {
+   "site": "16323",
+   "what": "result_wait",
+   "note": "結果報紙等待迴圈每 tick：1A292h 返回後、讀鍵盤之前（按鍵在此交付）"
+  },
+  {
+   "site": "163DC",
+   "what": "wait_retrace",
+   "note": "單打接關選單每輪等垂直回掃（163D7h 迴圈）之後"
+  },
+  {
+   "site": "174FE",
+   "what": "ending_entry",
+   "note": "單打打完全部對手後由 1070Ah 呼叫的 174FEh 入口（檢查點）"
+  },
+  {
+   "site": "17538",
+   "what": "score_entry",
+   "note": "單打結束時以 dx:ax = 總分呼叫的 17538h 入口（檢查點）"
+  },
+  {
+   "site": "1774B",
+   "what": "name_entry",
+   "note": "排行榜輸入名字的迴圈每輪：呼叫 17A23h 輪詢之前（按鍵在此交付）"
+  },
+  {
+   "site": "178AF",
+   "what": "table_wait",
+   "note": "排行榜顯示完、清空輸入之後，呼叫 17C71h 等 30 秒之前（按鍵在此交付）"
   }
  ],
  "reads": [
@@ -535,6 +570,136 @@
     "AX"
    ],
    "note": "17E88h：INT 16h AH=0"
+  },
+  {
+   "site": "16327",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "結果報紙等待：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16336",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "16338",
+   "values": [
+    "AX"
+   ],
+   "note": "結果報紙等待：INT 16h AH=0"
+  },
+  {
+   "site": "16343",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "16345",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "結果報紙等待：INT 33h AX=3"
+  },
+  {
+   "site": "1641E",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "單打接關選單：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "1642D",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "1642F",
+   "values": [
+    "AX"
+   ],
+   "note": "單打接關選單：INT 16h AH=0"
+  },
+  {
+   "site": "16439",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "1643B",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "單打接關選單：INT 33h AX=3"
+  },
+  {
+   "site": "17A11",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "17A0Fh：INT 16h AH=1 查鍵（ZF 即頭尾相等）"
+  },
+  {
+   "site": "17A1A",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "17A1C",
+   "values": [
+    "AX"
+   ],
+   "note": "17A0Fh：INT 16h AH=0"
+  },
+  {
+   "site": "17A36",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "17A38",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "17A23h：INT 33h AX=3（畫面按鍵）"
+  },
+  {
+   "site": "17C8A",
+   "kind": "dos_time",
+   "capture": "after",
+   "after": "17C8C",
+   "values": [
+    "CX",
+    "DX"
+   ],
+   "note": "17C71h：INT 21h AH=2Ch 起點時間"
+  },
+  {
+   "site": "17CBE",
+   "kind": "dos_time",
+   "capture": "after",
+   "after": "17CC0",
+   "values": [
+    "CX",
+    "DX"
+   ],
+   "note": "17C71h 等待迴圈：INT 21h AH=2Ch"
+  },
+  {
+   "site": "17CD9",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "17CDB",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "17C71h 等待迴圈：INT 33h AX=3"
   }
  ]
 }

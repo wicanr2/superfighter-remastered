@@ -260,6 +260,12 @@ pub struct Report {
 
 /// 從進入點以 trace 重播。`write_dir` 是遊戲寫檔的可寫目錄。
 pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>) -> Result<Report, String> {
+    // 原版從未改過的檔案起跑；寫入層留有上次寫回的檔案（例如 FIGHT.CFG 的排行榜）會改變讀到的內容。
+    if let Ok(mut entries) = std::fs::read_dir(write_dir) {
+        if entries.next().is_some() {
+            return Err(format!("寫入目錄 {} 不是空的", write_dir.display()));
+        }
+    }
     let mut m = Machine::new(orig, write_dir)?;
     let launcher = sf_game::launcher::SfCom::load(orig)?;
     for (lin, bytes) in &trace.initial {

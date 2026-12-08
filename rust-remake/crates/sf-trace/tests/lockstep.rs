@@ -95,3 +95,30 @@ fn battle_single_round_win_tally() {
 fn battle_demo() {
     lockstep("trace-battle-demo-v1");
 }
+
+/// 雙打結果：P1 按住右連打拳、P2 不按鍵打完整場，結果報紙（160AAh）不按鍵等滿 360 tick，
+/// 回到標題選單。
+#[test]
+fn result_versus_to_title() {
+    lockstep("trace-result-versus-v1");
+}
+
+/// 單打落敗：對戰同 battle_single_cpu，結果報紙按 Enter，接關選單選再戰，回到選角，
+/// 選定後進第二場對戰入口（15D16h）。
+#[test]
+fn result_single_continue() {
+    lockstep("trace-result-single-continue-v1");
+}
+
+/// 單打放棄：接關選單切到放棄，總分扣到未進榜，排行榜（17538h）按 Enter 略過等待，回到標題。
+#[test]
+fn result_single_giveup_table() {
+    lockstep("trace-result-single-giveup-v1");
+}
+
+/// 單打放棄並進榜：對戰同 battle_single_round_win_tally，放棄後打出祝賀文字、輸入名字
+/// （含倒退），寫回 FIGHT.CFG，排行榜按 Enter 略過等待，回到標題。
+#[test]
+fn result_single_name_entry() {
+    lockstep("trace-result-single-name-v1");
+}
