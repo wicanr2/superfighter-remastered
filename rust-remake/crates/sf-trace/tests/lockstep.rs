@@ -1,4 +1,4 @@
-//! Rust 版與 dosgolem trace 的 lockstep：每個同步點的比較域雜湊相同，讀取與按鍵逐筆對上。
+//! Rust 版與 dosgolem trace 的 lockstep：每個同步點的比較域雜湊相同，讀取、按鍵與滑鼠事件逐筆對上。
 //! 需要原版（SF_ORIG）與 $SF_WORK/oracle/<名稱>/trace.txt；缺一就略過該測試。
 //! 錄製命令見 rust-remake/README.md。
 
@@ -22,11 +22,15 @@ fn lockstep(name: &str) {
     let trace = Trace::parse(&text, Domain::standard().include.len()).expect("trace 格式");
     let syncs = trace.records.iter().filter(|r| matches!(r, Rec::Sync { .. })).count() as u32;
     let keys = trace.records.iter().filter(|r| matches!(r, Rec::Key { .. })).count() as u32;
+    let mouse = trace.records.iter().filter(|r| matches!(r, Rec::Mouse { .. })).count() as u32;
     let scratch = std::env::temp_dir().join(format!("sf-lockstep-{name}"));
+    // 寫入層必須從空的開始（排行榜會寫回 FIGHT.CFG）；這個目錄只屬於本測試。
+    let _ = std::fs::remove_dir_all(&scratch);
     let r = replay(&PathBuf::from(orig), &scratch, trace, None).expect("載入");
     assert_eq!(r.halt, Halt::TraceEnd, "停在 {:?}，已相符 {} 個同步點", r.halt, r.syncs_matched);
     assert_eq!(r.syncs_matched, syncs);
     assert_eq!(r.keys_delivered, keys);
+    assert_eq!(r.mouse_delivered, mouse);
 }
 
 /// 開機到標題選單入口。
@@ -63,6 +67,13 @@ fn select_single_cpu_opponent() {
 #[test]
 fn select_cheat_bosses() {
     lockstep("trace-select-cheat-v1");
+}
+
+/// 標題與單打選角都以滑鼠移到框外與各框改選（INT 33h 回呼 104D1h 重畫游標），按左鍵選定，
+/// 到對戰迴圈入口。
+#[test]
+fn title_select_mouse() {
+    lockstep("trace-title-select-mouse-v1");
 }
 
 /// 標題閒置進展示，電腦代為選角（10F9Dh），到對戰迴圈入口。
@@ -121,4 +132,29 @@ fn result_single_giveup_table() {
 #[test]
 fn result_single_name_entry() {
     lockstep("trace-result-single-name-v1");
+}
+
+/// 標題選單第 2 項操作設定：兩次搖桿校準以 Esc 放棄、兩種擠位、三種難度、方向鍵循環，
+/// 在離開框按 Enter；再進一次以 Esc 離開；最後選第 3 項離開程式。
+#[test]
+fn title_config_quit() {
+    lockstep("trace-title-config-quit-v1");
+}
+
+/// 對戰暫停：雙打第 100 格按 Esc，15DF0h 迴圈跑 4 輪（中間按放 P1 拳），再按 Esc 解除。
+#[test]
+fn battle_pause() {
+    lockstep("trace-battle-pause-v1");
+}
+
+/// 展示中止：展示對戰第 100 格按空白鍵，該格結束後整場結束，回到標題選單。
+#[test]
+fn battle_demo_abort() {
+    lockstep("trace-battle-demo-abort-v1");
+}
+
+/// 平手：雙打兩邊都不按鍵，時間到時血量相同，寫平手字樣後進第 2 回合。
+#[test]
+fn battle_draw() {
+    lockstep("trace-battle-draw-v1");
 }

@@ -31,6 +31,7 @@ pub const ERR_INVALID_HANDLE: DosError = DosError(6);
 pub const ERR_INSUFFICIENT_MEMORY: DosError = DosError(8);
 pub const ERR_INVALID_BLOCK: DosError = DosError(9);
 
+#[derive(Clone)]
 struct OpenFile {
     name: String,
     data: Vec<u8>,
@@ -39,6 +40,7 @@ struct OpenFile {
     dirty: bool,
 }
 
+#[derive(Clone)]
 pub struct Dos {
     blocks: Vec<Block>,
     original_dir: PathBuf,
@@ -196,7 +198,8 @@ impl Dos {
             2 => f.data.len() as i64,
             _ => return Err(DosError(1)),
         };
-        let pos = base + offset as i64;
+        // 從檔頭起算時 CX:DX 是無號位置；其餘兩種是有號位移。
+        let pos = if whence == 0 { offset as u32 as i64 } else { base + offset as i64 };
         if pos < 0 {
             return Err(DosError(0x19));
         }

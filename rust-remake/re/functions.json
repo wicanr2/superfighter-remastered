@@ -1,0 +1,5877 @@
+{
+ "schema": "sf-rust-functions/1",
+ "inventory": {
+  "name": "inventory-v4.json",
+  "sha256": "7c5c1af56d244098cd12c37ebf497d6664c19b49710ca380fdfbdabadf360b0b",
+  "function_count": 327
+ },
+ "stages": [
+  "boot",
+  "title",
+  "config",
+  "select",
+  "battle",
+  "result",
+  "hiscore",
+  "ending",
+  "quit"
+ ],
+ "stage_markers": {
+  "102CA": "title",
+  "106B8": "select",
+  "1072B": "select",
+  "10752": "select",
+  "10793": "boot",
+  "10847": "quit",
+  "10D42": "config",
+  "1110B": "select",
+  "15D16": "battle",
+  "160AA": "result",
+  "174FE": "ending",
+  "17538": "hiscore"
+ },
+ "coverage_runs": [
+  {
+   "run": "cov-battle-demo",
+   "lockstep_trace": "trace-battle-demo-v1",
+   "end": "837300000 stop-at 114B5",
+   "hit": 122
+  },
+  {
+   "run": "cov-battle-demo-abort",
+   "lockstep_trace": "trace-battle-demo-abort-v1",
+   "end": "587600000 stop-at 102CA:2",
+   "hit": 120
+  },
+  {
+   "run": "cov-battle-draw",
+   "lockstep_trace": "trace-battle-draw-v1",
+   "end": "1271800000 stop-at 15D9F:1700",
+   "hit": 104
+  },
+  {
+   "run": "cov-battle-pause",
+   "lockstep_trace": "trace-battle-pause-v1",
+   "end": "273100000 stop-at 15D9F:161",
+   "hit": 115
+  },
+  {
+   "run": "cov-battle-single-rush",
+   "lockstep_trace": "trace-battle-single-rush-v1",
+   "end": "856400000 stop-at 114B5",
+   "hit": 133
+  },
+  {
+   "run": "cov-result-single-continue",
+   "lockstep_trace": "trace-result-single-continue-v1",
+   "end": "526400000 stop-at 15D16:2",
+   "hit": 139
+  },
+  {
+   "run": "cov-result-single-name",
+   "lockstep_trace": "trace-result-single-name-v1",
+   "end": "968000000 stop-at 102CA:2",
+   "hit": 158
+  },
+  {
+   "run": "cov-result-versus",
+   "lockstep_trace": "trace-result-versus-v1",
+   "end": "2499700000 stop-at 102CA:2",
+   "hit": 122
+  },
+  {
+   "run": "cov-select-cheat",
+   "lockstep_trace": "trace-select-cheat-v1",
+   "end": "107200000 stop-at 15D16",
+   "hit": 42
+  },
+  {
+   "run": "cov-title-config-quit",
+   "lockstep_trace": "trace-title-config-quit-v1",
+   "end": "556144298 error: 程式呼叫 int 21h AH=4Ch 離開，回傳碼 0",
+   "hit": 48
+  },
+  {
+   "run": "cov-title-select-mouse",
+   "lockstep_trace": "trace-title-select-mouse-v1",
+   "end": "113500000 stop-at 15D16",
+   "hit": 42
+  }
+ ],
+ "rules": [
+  "translation：已翻譯＝sf-game／sf-machine 以位址註記函式起點；呼叫層＝seg001 音效 driver 只翻譯遊戲呼叫的介面；部分翻譯＝只有函式範圍內的其他位址被註記；未翻譯＝見 note",
+  "first_stage：覆蓋率錄製第一次命中時，trace 中最後一個階段標記同步點的階段；多份取流程最早者",
+  "verified：覆蓋率錄製命中、且該錄製對應的 lockstep trace 通過"
+ ],
+ "functions": [
+  {
+   "start": "10010",
+   "end": "10050",
+   "segment": "seg000",
+   "ida_name": "sub_10010",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10050",
+   "end": "100B9",
+   "segment": "seg000",
+   "ida_name": "sub_10050",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "name": "calibrate_10050",
+   "level": "已證實",
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "100B9",
+   "end": "100DD",
+   "segment": "seg000",
+   "ida_name": "sub_100B9",
+   "subsystem": "files",
+   "translation": "已翻譯",
+   "rust": [
+    "battle",
+    "files"
+   ],
+   "callers": [
+    "100DE",
+    "10181",
+    "15D16"
+   ],
+   "name": "fatal_error_100b9",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "100DD",
+   "end": "100DE",
+   "segment": "seg000",
+   "ida_name": "nullsub_3",
+   "subsystem": "files",
+   "translation": "已翻譯",
+   "rust": [
+    "files"
+   ],
+   "callers": [],
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "100DE",
+   "end": "1012C",
+   "segment": "seg000",
+   "ida_name": "sub_100DE",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending",
+    "files",
+    "title"
+   ],
+   "callers": [
+    "10152",
+    "101D6",
+    "10634",
+    "10D42",
+    "113E4",
+    "11631",
+    "160AA",
+    "1814A"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1012C",
+   "end": "1013A",
+   "segment": "seg000",
+   "ida_name": "sub_1012C",
+   "subsystem": "gfx",
+   "translation": "已翻譯",
+   "rust": [
+    "gfx"
+   ],
+   "callers": [
+    "10634",
+    "10793",
+    "10D42",
+    "113E4",
+    "11631",
+    "15D16",
+    "160AA",
+    "1668B",
+    "168B5",
+    "169FE",
+    "16B1F",
+    "16CB4",
+    "16E30",
+    "16FC4",
+    "17135",
+    "1720E",
+    "17251",
+    "17294",
+    "17538",
+    "1814A"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1013A",
+   "end": "10152",
+   "segment": "seg000",
+   "ida_name": "sub_1013A",
+   "subsystem": "gfx",
+   "translation": "已翻譯",
+   "rust": [
+    "gfx"
+   ],
+   "callers": [
+    "10050",
+    "10634",
+    "10A66",
+    "10B1F",
+    "10C89",
+    "10D42",
+    "113E4",
+    "160AA"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10152",
+   "end": "10181",
+   "segment": "seg000",
+   "ida_name": "sub_10152",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10181",
+   "end": "101C9",
+   "segment": "seg000",
+   "ida_name": "sub_10181",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending",
+    "files"
+   ],
+   "callers": [
+    "10793",
+    "113E4",
+    "15D16",
+    "160AA",
+    "17294",
+    "173FF",
+    "17494"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "101C9",
+   "end": "101D6",
+   "segment": "seg000",
+   "ida_name": "sub_101C9",
+   "subsystem": "files",
+   "translation": "已翻譯",
+   "rust": [
+    "files"
+   ],
+   "callers": [
+    "10793",
+    "113E4",
+    "15D16",
+    "160AA",
+    "17294",
+    "173FF",
+    "17494"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "101D6",
+   "end": "101F3",
+   "segment": "seg000",
+   "ida_name": "sub_101D6",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending",
+    "files"
+   ],
+   "callers": [
+    "10793",
+    "113E4",
+    "11C14",
+    "137A3",
+    "13883",
+    "15D16",
+    "160AA",
+    "1668B",
+    "16FC4"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "101F3",
+   "end": "101FF",
+   "segment": "seg000",
+   "ida_name": "sub_101F3",
+   "subsystem": "audio",
+   "translation": "已翻譯",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "102CA",
+    "10B1F",
+    "110E0",
+    "11388",
+    "12202",
+    "148A7",
+    "15198",
+    "151CF",
+    "1538C",
+    "15D16",
+    "160AA",
+    "1668B"
+   ],
+   "name": "play_effect_101f3",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "101FF",
+   "end": "1026C",
+   "segment": "seg000",
+   "ida_name": "sub_101FF",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1026C",
+   "end": "102A0",
+   "segment": "seg000",
+   "ida_name": "sub_1026C",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10D42"
+   ],
+   "name": "detect_joystick_1026c",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "102A0",
+   "end": "102CA",
+   "segment": "seg000",
+   "ida_name": "sub_102A0",
+   "subsystem": "gfx",
+   "translation": "已翻譯",
+   "rust": [
+    "gfx"
+   ],
+   "callers": [
+    "102CA",
+    "10418",
+    "10634"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "102CA",
+   "end": "10418",
+   "segment": "seg000",
+   "ida_name": "sub_102CA",
+   "subsystem": "title",
+   "translation": "已翻譯",
+   "rust": [
+    "title"
+   ],
+   "callers": [
+    "10634"
+   ],
+   "name": "title_menu_102ca",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10418",
+   "end": "10479",
+   "segment": "seg000",
+   "ida_name": "sub_10418",
+   "subsystem": "title",
+   "translation": "已翻譯",
+   "rust": [
+    "title"
+   ],
+   "callers": [
+    "102CA"
+   ],
+   "name": "menu_hover_10418",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10479",
+   "end": "104D1",
+   "segment": "seg000",
+   "ida_name": "sub_10479",
+   "subsystem": "title",
+   "translation": "已翻譯",
+   "rust": [
+    "title"
+   ],
+   "callers": [
+    "102CA",
+    "10418"
+   ],
+   "name": "draw_menu_box_10479",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "104D1",
+   "end": "105A4",
+   "segment": "seg000",
+   "ida_name": "sub_104D1",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot",
+    "mouse"
+   ],
+   "callers": [
+    "10418",
+    "10B1F",
+    "10C89",
+    "10DF6",
+    "15FE8",
+    "17538",
+    "17AE8"
+   ],
+   "name": "draw_cursor_104d1",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-title-select-mouse",
+   "verified": true
+  },
+  {
+   "start": "105A4",
+   "end": "105DA",
+   "segment": "seg000",
+   "ida_name": "sub_105A4",
+   "subsystem": "mouse",
+   "translation": "已翻譯",
+   "rust": [
+    "mouse"
+   ],
+   "callers": [
+    "102CA",
+    "10418",
+    "106B8",
+    "1072B",
+    "10752",
+    "10793",
+    "1084C",
+    "108F1",
+    "10A66",
+    "10B1F",
+    "10C89",
+    "10D42",
+    "10DF6",
+    "110AB",
+    "110E0",
+    "113E4",
+    "15FE8",
+    "160AA",
+    "17538",
+    "17AE8"
+   ],
+   "name": "hide_cursor_105a4",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "105DA",
+   "end": "10609",
+   "segment": "seg000",
+   "ida_name": "sub_105DA",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10609",
+   "end": "1060F",
+   "segment": "seg000",
+   "ida_name": "sub_10609",
+   "subsystem": "mouse",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "重設滑鼠（INT 33h AX=0）後返回。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "1060F",
+   "end": "10634",
+   "segment": "seg000",
+   "ida_name": "sub_1060F",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "name": "print_banner_1060f",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10634",
+   "end": "106B8",
+   "segment": "seg000",
+   "ida_name": "sub_10634",
+   "subsystem": "title",
+   "translation": "已翻譯",
+   "rust": [
+    "title"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "106B8",
+   "end": "1070A",
+   "segment": "seg000",
+   "ida_name": "sub_106B8",
+   "subsystem": "modes",
+   "translation": "已翻譯",
+   "rust": [
+    "modes",
+    "score"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "name": "single_mode_106b8",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "1070A",
+   "end": "1072B",
+   "segment": "seg000",
+   "ida_name": "sub_1070A",
+   "subsystem": "modes",
+   "translation": "已翻譯",
+   "rust": [
+    "modes",
+    "result"
+   ],
+   "callers": [
+    "106B8"
+   ],
+   "name": "single_finished_1070a",
+   "level": "強推論",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "1072B",
+   "end": "10752",
+   "segment": "seg000",
+   "ida_name": "sub_1072B",
+   "subsystem": "modes",
+   "translation": "已翻譯",
+   "rust": [
+    "modes"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "name": "versus_mode_1072b",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "10752",
+   "end": "10793",
+   "segment": "seg000",
+   "ida_name": "sub_10752",
+   "subsystem": "modes",
+   "translation": "已翻譯",
+   "rust": [
+    "modes"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "name": "demo_mode_10752",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10793",
+   "end": "1084B",
+   "segment": "seg000",
+   "ida_name": "start",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot"
+   ],
+   "callers": [],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1084C",
+   "end": "108F1",
+   "segment": "seg000",
+   "ida_name": "sub_1084C",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10A66"
+   ],
+   "name": "calibrate_joystick_a_1084c",
+   "level": "強推論",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "108F1",
+   "end": "10996",
+   "segment": "seg000",
+   "ida_name": "sub_108F1",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10A66"
+   ],
+   "name": "calibrate_joystick_b_108f1",
+   "level": "強推論",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10996",
+   "end": "109AF",
+   "segment": "seg000",
+   "ida_name": "sub_10996",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "1084C",
+    "108F1"
+   ],
+   "name": "show_joystick_prompt_10996",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "109AF",
+   "end": "109C2",
+   "segment": "seg000",
+   "ida_name": "sub_109AF",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "1084C",
+    "108F1"
+   ],
+   "name": "hide_joystick_prompt_109af",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "109C2",
+   "end": "109F2",
+   "segment": "seg000",
+   "ida_name": "sub_109C2",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "109F2"
+   ],
+   "name": "tint_rect_109c2",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "109F2",
+   "end": "10A16",
+   "segment": "seg000",
+   "ida_name": "sub_109F2",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10A16",
+    "10A3E"
+   ],
+   "name": "tint_box_109f2",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10A16",
+   "end": "10A3E",
+   "segment": "seg000",
+   "ida_name": "sub_10A16",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10A66",
+    "10D42"
+   ],
+   "name": "mark_config_10a16",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10A3E",
+   "end": "10A66",
+   "segment": "seg000",
+   "ida_name": "sub_10A3E",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10A66"
+   ],
+   "name": "unmark_config_10a3e",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10A66",
+   "end": "10B1F",
+   "segment": "seg000",
+   "ida_name": "sub_10A66",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10B1F"
+   ],
+   "name": "config_select_10a66",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10B1F",
+   "end": "10C89",
+   "segment": "seg000",
+   "ida_name": "sub_10B1F",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10D42"
+   ],
+   "name": "config_menu_10b1f",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10C89",
+   "end": "10CEA",
+   "segment": "seg000",
+   "ida_name": "sub_10C89",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10B1F"
+   ],
+   "name": "config_hit_test_10c89",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10CEA",
+   "end": "10D42",
+   "segment": "seg000",
+   "ida_name": "sub_10CEA",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config",
+    "title"
+   ],
+   "callers": [
+    "10A66",
+    "10B1F",
+    "10C89"
+   ],
+   "name": "config_draw_box_10cea",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10D42",
+   "end": "10DA5",
+   "segment": "seg000",
+   "ida_name": "sub_10D42",
+   "subsystem": "config",
+   "translation": "已翻譯",
+   "rust": [
+    "config"
+   ],
+   "callers": [
+    "10793"
+   ],
+   "name": "config_10d42",
+   "level": "已證實",
+   "first_stage": "config",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "10DA6",
+   "end": "10DF6",
+   "segment": "seg000",
+   "ida_name": "sub_10DA6",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "10DF6",
+    "110E0",
+    "113E4"
+   ],
+   "name": "draw_select_box_10da6",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10DF6",
+   "end": "10E86",
+   "segment": "seg000",
+   "ida_name": "sub_10DF6",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "110E0"
+   ],
+   "name": "select_hover_10df6",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10E86",
+   "end": "10F50",
+   "segment": "seg000",
+   "ida_name": "sub_10E86",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "10DF6",
+    "110AB",
+    "110E0"
+   ],
+   "name": "draw_portrait_10e86",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10F50",
+   "end": "10F9D",
+   "segment": "seg000",
+   "ida_name": "sub_10F50",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "113E4"
+   ],
+   "name": "grey_unavailable_10f50",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "10F9D",
+   "end": "1102D",
+   "segment": "seg000",
+   "ida_name": "sub_10F9D",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "110E0"
+   ],
+   "name": "demo_select_move_10f9d",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1102D",
+   "end": "110AB",
+   "segment": "seg000",
+   "ida_name": "sub_1102D",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "110E0"
+   ],
+   "name": "cpu_select_move_1102d",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "110AB",
+   "end": "110E0",
+   "segment": "seg000",
+   "ida_name": "sub_110AB",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "110E0",
+    "11319",
+    "11388"
+   ],
+   "name": "assign_fighter_110ab",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "110E0",
+   "end": "11319",
+   "segment": "seg000",
+   "ida_name": "sub_110E0",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "113E4"
+   ],
+   "name": "select_loop_110e0",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11319",
+   "end": "11388",
+   "segment": "seg000",
+   "ida_name": "sub_11319",
+   "subsystem": "select",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "name": "cheat_unused_11319",
+   "level": "已證實",
+   "note": "以第二、三組密技比對位置比對輸入（ds.rs 的密技欄位說明）。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "11388",
+   "end": "113E4",
+   "segment": "seg000",
+   "ida_name": "sub_11388",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "110E0"
+   ],
+   "name": "cheat_key_11388",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "113E4",
+   "end": "1149C",
+   "segment": "seg000",
+   "ida_name": "sub_113E4",
+   "subsystem": "select",
+   "translation": "已翻譯",
+   "rust": [
+    "select"
+   ],
+   "callers": [
+    "106B8",
+    "1072B",
+    "10752"
+   ],
+   "name": "select_113e4",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1149C",
+   "end": "114B5",
+   "segment": "seg000",
+   "ida_name": "sub_1149C",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "set_display_1149c",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "114B5",
+   "end": "114EE",
+   "segment": "seg000",
+   "ida_name": "sub_114B5",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "restore_display_114b5",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo-abort",
+   "verified": true
+  },
+  {
+   "start": "114EE",
+   "end": "11540",
+   "segment": "seg000",
+   "ida_name": "sub_114EE",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "place_fighters_114ee",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11540",
+   "end": "11581",
+   "segment": "seg000",
+   "ida_name": "sub_11540",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "114EE"
+   ],
+   "name": "load_hit_table_11540",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11581",
+   "end": "115A4",
+   "segment": "seg000",
+   "ida_name": "sub_11581",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "12515",
+    "148A7"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "115A4",
+   "end": "115C7",
+   "segment": "seg000",
+   "ida_name": "sub_115A4",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "125BA",
+    "148A7"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "115C7",
+   "end": "11631",
+   "segment": "seg000",
+   "ida_name": "sub_115C7",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "reset_round_115c7",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11631",
+   "end": "1167B",
+   "segment": "seg000",
+   "ida_name": "sub_11631",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "loading_screen_11631",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1167B",
+   "end": "116C1",
+   "segment": "seg000",
+   "ida_name": "sub_1167B",
+   "subsystem": "rng",
+   "translation": "已翻譯",
+   "rust": [
+    "rng"
+   ],
+   "callers": [
+    "110E0",
+    "15D16",
+    "1814A"
+   ],
+   "name": "rng_step_1167b",
+   "level": "已證實",
+   "first_stage": "select",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "116C1",
+   "end": "11749",
+   "segment": "seg000",
+   "ida_name": "sub_116C1",
+   "subsystem": "score",
+   "translation": "已翻譯",
+   "rust": [
+    "score"
+   ],
+   "callers": [
+    "13A40"
+   ],
+   "name": "dim_palette_116c1",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "11749",
+   "end": "117A3",
+   "segment": "seg000",
+   "ida_name": "sub_11749",
+   "subsystem": "input",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "等 201h 低 4 位元歸零後以 3 觸發數兩軸，與 117A3h 前段相同；只有自身迴圈跳回入口。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "117A3",
+   "end": "11827",
+   "segment": "seg000",
+   "ida_name": "sub_117A3",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "11962"
+   ],
+   "name": "read_joystick_a_117a3",
+   "level": "強推論",
+   "note": "dosgolem 201h 回 FFh，搖桿路徑走不到",
+   "verified": false
+  },
+  {
+   "start": "11827",
+   "end": "118B0",
+   "segment": "seg000",
+   "ida_name": "sub_11827",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "11962"
+   ],
+   "name": "read_joystick_b_11827",
+   "level": "強推論",
+   "note": "dosgolem 201h 回 FFh，搖桿路徑走不到",
+   "verified": false
+  },
+  {
+   "start": "118B0",
+   "end": "118B7",
+   "segment": "seg000",
+   "ida_name": "sub_118B0",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "11962"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "118B7",
+   "end": "118BE",
+   "segment": "seg000",
+   "ida_name": "sub_118B7",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "11962"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "118BE",
+   "end": "11962",
+   "segment": "seg000",
+   "ida_name": "sub_118BE",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "13A40",
+    "15D16"
+   ],
+   "name": "read_controls_118be",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11962",
+   "end": "11988",
+   "segment": "seg000",
+   "ida_name": "sub_11962",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input",
+    "kbd"
+   ],
+   "callers": [
+    "118BE"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "11988",
+   "end": "11A73",
+   "segment": "seg000",
+   "ida_name": "sub_11988",
+   "subsystem": "ai",
+   "translation": "已翻譯",
+   "rust": [
+    "ai"
+   ],
+   "callers": [
+    "118BE"
+   ],
+   "name": "cpu_input_p1_11988",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11A73",
+   "end": "11AD2",
+   "segment": "seg000",
+   "ida_name": "sub_11A73",
+   "subsystem": "ai",
+   "translation": "已翻譯",
+   "rust": [
+    "ai"
+   ],
+   "callers": [
+    "11988"
+   ],
+   "name": "cpu_script_p1_11a73",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11AD2",
+   "end": "11BBD",
+   "segment": "seg000",
+   "ida_name": "sub_11AD2",
+   "subsystem": "ai",
+   "translation": "已翻譯",
+   "rust": [
+    "ai"
+   ],
+   "callers": [
+    "118BE"
+   ],
+   "name": "cpu_input_p2_11ad2",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11BBD",
+   "end": "11C14",
+   "segment": "seg000",
+   "ida_name": "sub_11BBD",
+   "subsystem": "ai",
+   "translation": "已翻譯",
+   "rust": [
+    "ai"
+   ],
+   "callers": [
+    "11AD2"
+   ],
+   "name": "cpu_script_p2_11bbd",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11C14",
+   "end": "11C38",
+   "segment": "seg000",
+   "ida_name": "sub_11C14",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "load_voices_11c14",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11C38",
+   "end": "11C93",
+   "segment": "seg000",
+   "ida_name": "sub_11C38",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "118BE"
+   ],
+   "name": "record_history_p1_11c38",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11C93",
+   "end": "11CA8",
+   "segment": "seg000",
+   "ida_name": "sub_11C93",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "11C38"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11CA8",
+   "end": "11D03",
+   "segment": "seg000",
+   "ida_name": "sub_11CA8",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "118BE"
+   ],
+   "name": "record_history_p2_11ca8",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11D03",
+   "end": "11D18",
+   "segment": "seg000",
+   "ida_name": "sub_11D03",
+   "subsystem": "input",
+   "translation": "已翻譯",
+   "rust": [
+    "input"
+   ],
+   "callers": [
+    "11CA8"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11D18",
+   "end": "11E83",
+   "segment": "seg000",
+   "ida_name": "sub_11D18",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "148A7",
+    "15D16"
+   ],
+   "name": "choose_action_p1_11d18",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11E83",
+   "end": "11FEE",
+   "segment": "seg000",
+   "ida_name": "sub_11E83",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "148A7",
+    "15D16"
+   ],
+   "name": "choose_action_p2_11e83",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "11FEE",
+   "end": "120A3",
+   "segment": "seg000",
+   "ida_name": "sub_11FEE",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "draw_effects_11fee",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "120A3",
+   "end": "120CC",
+   "segment": "seg000",
+   "ida_name": "sub_120A3",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "11FEE"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "120CD",
+   "end": "12179",
+   "segment": "seg000",
+   "ida_name": "sub_120CD",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "11FEE"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "12179",
+   "end": "12202",
+   "segment": "seg000",
+   "ida_name": "sub_12179",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "11FEE"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "12202",
+   "end": "124E5",
+   "segment": "seg000",
+   "ida_name": "sub_12202",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "special_moves_12202",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "124E5",
+   "end": "124FD",
+   "segment": "seg000",
+   "ida_name": "sub_124E5",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202",
+    "1538C"
+   ],
+   "name": "set_action_p1_124e5",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "124FD",
+   "end": "12515",
+   "segment": "seg000",
+   "ida_name": "sub_124FD",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202",
+    "1538C"
+   ],
+   "name": "set_action_p2_124fd",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "12515",
+   "end": "125BA",
+   "segment": "seg000",
+   "ida_name": "sub_12515",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "12202",
+    "148A7"
+   ],
+   "name": "alt_frame_p1_12515",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "125BA",
+   "end": "1265F",
+   "segment": "seg000",
+   "ida_name": "sub_125BA",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "12202",
+    "148A7"
+   ],
+   "name": "alt_frame_p2_125ba",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1265F",
+   "end": "12796",
+   "segment": "seg000",
+   "ida_name": "sub_1265F",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202"
+   ],
+   "name": "grab_p1_1265f",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "12796",
+   "end": "128CD",
+   "segment": "seg000",
+   "ida_name": "sub_12796",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202"
+   ],
+   "name": "grab_p2_12796",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "128CD",
+   "end": "1294B",
+   "segment": "seg000",
+   "ida_name": "sub_128CD",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202"
+   ],
+   "name": "move_match_128cd",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1294B",
+   "end": "129C9",
+   "segment": "seg000",
+   "ida_name": "sub_1294B",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202"
+   ],
+   "name": "move_match_1294b",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "129C9",
+   "end": "13034",
+   "segment": "seg000",
+   "ida_name": "sub_129C9",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw",
+    "physics"
+   ],
+   "callers": [
+    "15CFD",
+    "15D16"
+   ],
+   "name": "resolve_bodies_129c9",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13034",
+   "end": "13096",
+   "segment": "seg000",
+   "ida_name": "sub_13034",
+   "subsystem": "physics",
+   "translation": "已翻譯",
+   "rust": [
+    "physics"
+   ],
+   "callers": [
+    "129C9"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13096",
+   "end": "130F8",
+   "segment": "seg000",
+   "ida_name": "sub_13096",
+   "subsystem": "physics",
+   "translation": "已翻譯",
+   "rust": [
+    "physics"
+   ],
+   "callers": [
+    "129C9"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "130F8",
+   "end": "13277",
+   "segment": "seg000",
+   "ida_name": "sub_130F8",
+   "subsystem": "physics",
+   "translation": "已翻譯",
+   "rust": [
+    "physics"
+   ],
+   "callers": [
+    "13034",
+    "13096"
+   ],
+   "name": "attach_130f8",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13277",
+   "end": "13284",
+   "segment": "seg000",
+   "ida_name": "sub_13277",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "set_banks_13277",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13284",
+   "end": "13377",
+   "segment": "seg000",
+   "ida_name": "sub_13284",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "load_stage_13284",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13377",
+   "end": "133C5",
+   "segment": "seg000",
+   "ida_name": "sub_13377",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "load_ai_13377",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "133C5",
+   "end": "133F4",
+   "segment": "seg000",
+   "ida_name": "sub_133C5",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "load_shadow_133c5",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "133F4",
+   "end": "134E7",
+   "segment": "seg000",
+   "ida_name": "sub_133F4",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "draw_names_133f4",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "134E7",
+   "end": "13570",
+   "segment": "seg000",
+   "ida_name": "sub_134E7",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "draw",
+    "load"
+   ],
+   "callers": [
+    "133F4"
+   ],
+   "name": "build_banner_134e7",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13570",
+   "end": "13635",
+   "segment": "seg000",
+   "ida_name": "sub_13570",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15CFD"
+   ],
+   "name": "round_banner_13570",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13635",
+   "end": "13667",
+   "segment": "seg000",
+   "ida_name": "sub_13635",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "13570"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13667",
+   "end": "13685",
+   "segment": "seg000",
+   "ida_name": "sub_13667",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "133F4"
+   ],
+   "name": "draw_image_13667",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13685",
+   "end": "136AF",
+   "segment": "seg000",
+   "ida_name": "sub_13685",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "13963",
+    "13A40"
+   ],
+   "name": "draw_glyph_13685",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "136AF",
+   "end": "137A3",
+   "segment": "seg000",
+   "ida_name": "sub_136AF",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle",
+    "kbd"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "outro_136af",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "137A3",
+   "end": "13883",
+   "segment": "seg000",
+   "ida_name": "sub_137A3",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "136AF"
+   ],
+   "name": "load_victory_p1_137a3",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "13883",
+   "end": "13963",
+   "segment": "seg000",
+   "ida_name": "sub_13883",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "136AF"
+   ],
+   "name": "load_victory_p2_13883",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "13963",
+   "end": "13A40",
+   "segment": "seg000",
+   "ida_name": "sub_13963",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "announce_13963",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-draw",
+   "verified": true
+  },
+  {
+   "start": "13A40",
+   "end": "13B83",
+   "segment": "seg000",
+   "ida_name": "sub_13A40",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle",
+    "score"
+   ],
+   "callers": [
+    "13963"
+   ],
+   "name": "score_tally_13a40",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "13B83",
+   "end": "13BAE",
+   "segment": "seg000",
+   "ida_name": "sub_13B83",
+   "subsystem": "score",
+   "translation": "已翻譯",
+   "rust": [
+    "score"
+   ],
+   "callers": [
+    "13A40"
+   ],
+   "name": "show_totals_13b83",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "13BAE",
+   "end": "13C0E",
+   "segment": "seg000",
+   "ida_name": "sub_13BAE",
+   "subsystem": "score",
+   "translation": "已翻譯",
+   "rust": [
+    "score"
+   ],
+   "callers": [
+    "13A40",
+    "13B83"
+   ],
+   "name": "draw_number_13bae",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "13C0E",
+   "end": "13C38",
+   "segment": "seg000",
+   "ida_name": "sub_13C0E",
+   "subsystem": "score",
+   "translation": "已翻譯",
+   "rust": [
+    "score"
+   ],
+   "callers": [
+    "13A40",
+    "13B83"
+   ],
+   "name": "split_digits_13c0e",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-single-rush",
+   "verified": true
+  },
+  {
+   "start": "13C38",
+   "end": "13DCE",
+   "segment": "seg000",
+   "ida_name": "sub_13C38",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "load_fighters_13c38",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13DCE",
+   "end": "13DE4",
+   "segment": "seg000",
+   "ida_name": "sub_13DCE",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "11631",
+    "15D16"
+   ],
+   "name": "set_dac_13dce",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13DE4",
+   "end": "13E09",
+   "segment": "seg000",
+   "ida_name": "sub_13DE4",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "copy_background_full_13de4",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13E09",
+   "end": "13E44",
+   "segment": "seg000",
+   "ida_name": "sub_13E09",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15CFD"
+   ],
+   "name": "copy_background_13e09",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13E44",
+   "end": "13E5C",
+   "segment": "seg000",
+   "ida_name": "sub_13E44",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "11631"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13E5C",
+   "end": "13E9E",
+   "segment": "seg000",
+   "ida_name": "sub_13E5C",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "13A40",
+    "15CFD",
+    "15D16"
+   ],
+   "name": "present_13e5c",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13E9E",
+   "end": "13F1A",
+   "segment": "seg000",
+   "ida_name": "sub_13E9E",
+   "subsystem": "draw",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "等垂直回掃後以 ds:1334h、132Eh 設 CRTC 顯示起點。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "13F1A",
+   "end": "13F29",
+   "segment": "seg000",
+   "ida_name": "sub_13F1A",
+   "subsystem": "draw",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "A000h 整段填 0Fh。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "13F29",
+   "end": "13FAA",
+   "segment": "seg000",
+   "ida_name": "sub_13F29",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "round_timer_13f29",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13FAA",
+   "end": "13FEC",
+   "segment": "seg000",
+   "ida_name": "sub_13FAA",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15CFD",
+    "15D16"
+   ],
+   "name": "draw_board_13faa",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "13FEC",
+   "end": "1409B",
+   "segment": "seg000",
+   "ida_name": "sub_13FEC",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "drain_health_13fec",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1409B",
+   "end": "140BD",
+   "segment": "seg000",
+   "ida_name": "sub_1409B",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "13FEC"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "140BD",
+   "end": "140DD",
+   "segment": "seg000",
+   "ida_name": "sub_140BD",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "13FEC"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "140DD",
+   "end": "1411E",
+   "segment": "seg000",
+   "ida_name": "sub_140DD",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "refill_marks_140dd",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-pause",
+   "verified": true
+  },
+  {
+   "start": "1411E",
+   "end": "14167",
+   "segment": "seg000",
+   "ida_name": "sub_1411E",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15CFD",
+    "15D16"
+   ],
+   "name": "draw_shadows_1411e",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "14167",
+   "end": "141E0",
+   "segment": "seg000",
+   "ida_name": "sub_14167",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "1411E"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "141E0",
+   "end": "141FA",
+   "segment": "seg000",
+   "ida_name": "sub_141E0",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "15CFD",
+    "15D16"
+   ],
+   "name": "draw_fighters_141e0",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "141FA",
+   "end": "142C0",
+   "segment": "seg000",
+   "ida_name": "sub_141FA",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141E0"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "142C0",
+   "end": "1439B",
+   "segment": "seg000",
+   "ida_name": "sub_142C0",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141FA"
+   ],
+   "note": "附帶圖：角色發射參數第 4 項非 0、且目前姿態旗標位元 3 設起時才由 141FAh 呼叫；現有 trace 的招式沒有走到",
+   "verified": false
+  },
+  {
+   "start": "1439B",
+   "end": "14461",
+   "segment": "seg000",
+   "ida_name": "sub_1439B",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141E0"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "14461",
+   "end": "1453C",
+   "segment": "seg000",
+   "ida_name": "sub_14461",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "1439B"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1453C",
+   "end": "14665",
+   "segment": "seg000",
+   "ida_name": "sub_1453C",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141E0"
+   ],
+   "name": "draw_projectiles_1453c",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "14665",
+   "end": "146E8",
+   "segment": "seg000",
+   "ida_name": "sub_14665",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141FA",
+    "142C0",
+    "1439B",
+    "14461",
+    "1453C"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "146E8",
+   "end": "1477E",
+   "segment": "seg000",
+   "ida_name": "sub_146E8",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141FA",
+    "142C0",
+    "1439B",
+    "14461",
+    "1453C"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1477E",
+   "end": "1480A",
+   "segment": "seg000",
+   "ida_name": "sub_1477E",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141FA",
+    "142C0",
+    "1439B",
+    "14461",
+    "1453C"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-pause",
+   "verified": true
+  },
+  {
+   "start": "1480A",
+   "end": "148A7",
+   "segment": "seg000",
+   "ida_name": "sub_1480A",
+   "subsystem": "draw",
+   "translation": "已翻譯",
+   "rust": [
+    "draw"
+   ],
+   "callers": [
+    "141FA",
+    "142C0",
+    "1439B",
+    "14461",
+    "1453C"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "148A7",
+   "end": "1500A",
+   "segment": "seg000",
+   "ida_name": "sub_148A7",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "114EE",
+    "15CFD",
+    "15D16"
+   ],
+   "name": "advance_148a7",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1500A",
+   "end": "150D1",
+   "segment": "seg000",
+   "ida_name": "sub_1500A",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "148A7"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "150D1",
+   "end": "15198",
+   "segment": "seg000",
+   "ida_name": "sub_150D1",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "148A7"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15198",
+   "end": "151CF",
+   "segment": "seg000",
+   "ida_name": "sub_15198",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "148A7"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "151CF",
+   "end": "15206",
+   "segment": "seg000",
+   "ida_name": "sub_151CF",
+   "subsystem": "fighter",
+   "translation": "已翻譯",
+   "rust": [
+    "fighter"
+   ],
+   "callers": [
+    "148A7"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15206",
+   "end": "1522A",
+   "segment": "seg000",
+   "ida_name": "sub_15206",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle",
+    "load"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "reset_match_15206",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1522A",
+   "end": "1524C",
+   "segment": "seg000",
+   "ida_name": "sub_1522A",
+   "subsystem": "kbd",
+   "translation": "已翻譯",
+   "rust": [
+    "kbd",
+    "lib"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "install_kbd_isr_1522a",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1524C",
+   "end": "15296",
+   "segment": "seg000",
+   "ida_name": "sub_1524C",
+   "subsystem": "kbd",
+   "translation": "已翻譯",
+   "rust": [
+    "kbd",
+    "lib"
+   ],
+   "callers": [],
+   "name": "keyboard_isr_1524c",
+   "level": "已證實",
+   "entered_by": "INT 9",
+   "first_stage": "battle",
+   "note": "經 INT 9 進入，入口 hook 計不到；對戰開始時由 1522Ah 安裝，結束時由 15370h 還原",
+   "verified": false
+  },
+  {
+   "start": "15296",
+   "end": "15303",
+   "segment": "seg000",
+   "ida_name": "sub_15296",
+   "subsystem": "kbd",
+   "translation": "已翻譯",
+   "rust": [
+    "kbd"
+   ],
+   "callers": [
+    "1524C"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo-abort",
+   "verified": true
+  },
+  {
+   "start": "15303",
+   "end": "15370",
+   "segment": "seg000",
+   "ida_name": "sub_15303",
+   "subsystem": "kbd",
+   "translation": "已翻譯",
+   "rust": [
+    "kbd"
+   ],
+   "callers": [
+    "1524C"
+   ],
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo-abort",
+   "verified": true
+  },
+  {
+   "start": "15370",
+   "end": "1538C",
+   "segment": "seg000",
+   "ida_name": "sub_15370",
+   "subsystem": "kbd",
+   "translation": "已翻譯",
+   "rust": [
+    "kbd",
+    "lib"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "restore_kbd_isr_15370",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1538C",
+   "end": "15ADB",
+   "segment": "seg000",
+   "ida_name": "sub_1538C",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "resolve_hits_1538c",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15ADB",
+   "end": "15BD8",
+   "segment": "seg000",
+   "ida_name": "sub_15ADB",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "1265F",
+    "12796",
+    "1538C"
+   ],
+   "name": "reaction_15adb",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15BD8",
+   "end": "15C51",
+   "segment": "seg000",
+   "ida_name": "sub_15BD8",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202",
+    "1538C"
+   ],
+   "name": "damage_p2_15bd8",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15C51",
+   "end": "15CCA",
+   "segment": "seg000",
+   "ida_name": "sub_15C51",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat"
+   ],
+   "callers": [
+    "12202",
+    "1538C"
+   ],
+   "name": "damage_p1_15c51",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15CCA",
+   "end": "15CFD",
+   "segment": "seg000",
+   "ida_name": "sub_15CCA",
+   "subsystem": "combat",
+   "translation": "已翻譯",
+   "rust": [
+    "combat",
+    "kbd"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "hit_pause_15cca",
+   "level": "強推論",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15CFD",
+   "end": "15D16",
+   "segment": "seg000",
+   "ida_name": "sub_15CFD",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle"
+   ],
+   "callers": [
+    "15D16"
+   ],
+   "name": "intro_step_15cfd",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15D16",
+   "end": "15ED7",
+   "segment": "seg000",
+   "ida_name": "sub_15D16",
+   "subsystem": "battle",
+   "translation": "已翻譯",
+   "rust": [
+    "battle",
+    "load"
+   ],
+   "callers": [
+    "106B8",
+    "1072B",
+    "10752"
+   ],
+   "name": "round_loop_15d16",
+   "level": "已證實",
+   "first_stage": "battle",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15ED8",
+   "end": "15F06",
+   "segment": "seg000",
+   "ida_name": "sub_15ED8",
+   "subsystem": "result",
+   "translation": "已翻譯",
+   "rust": [
+    "result"
+   ],
+   "callers": [
+    "160AA"
+   ],
+   "name": "blit_15ed8",
+   "level": "已證實",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "15F06",
+   "end": "15F23",
+   "segment": "seg000",
+   "ida_name": "sub_15F06",
+   "subsystem": "boot",
+   "translation": "已翻譯",
+   "rust": [
+    "boot",
+    "ending"
+   ],
+   "callers": [
+    "10793",
+    "113E4",
+    "160AA"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "15F23",
+   "end": "15F49",
+   "segment": "seg000",
+   "ida_name": "sub_15F23",
+   "subsystem": "gfx",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "以堆疊參數逐列複製矩形，與 16596h 同形。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "15F49",
+   "end": "15F7B",
+   "segment": "seg000",
+   "ida_name": "sub_15F49",
+   "subsystem": "result",
+   "translation": "已翻譯",
+   "rust": [
+    "result"
+   ],
+   "callers": [
+    "160AA"
+   ],
+   "name": "blit_mirror_15f49",
+   "level": "已證實",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "15F7B",
+   "end": "15F98",
+   "segment": "seg000",
+   "ida_name": "sub_15F7B",
+   "subsystem": "result",
+   "translation": "已翻譯",
+   "rust": [
+    "result"
+   ],
+   "callers": [
+    "160AA"
+   ],
+   "name": "copy_palette_15f7b",
+   "level": "已證實",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "15F98",
+   "end": "15FE8",
+   "segment": "seg000",
+   "ida_name": "sub_15F98",
+   "subsystem": "result",
+   "translation": "已翻譯",
+   "rust": [
+    "result"
+   ],
+   "callers": [
+    "15FE8",
+    "160AA"
+   ],
+   "name": "draw_box_15f98",
+   "level": "已證實",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "15FE8",
+   "end": "16058",
+   "segment": "seg000",
+   "ida_name": "sub_15FE8",
+   "subsystem": "result",
+   "translation": "已翻譯",
+   "rust": [
+    "result"
+   ],
+   "callers": [
+    "160AA"
+   ],
+   "name": "hover_box_15fe8",
+   "level": "已證實",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "16058",
+   "end": "16069",
+   "segment": "seg000",
+   "ida_name": "sub_16058",
+   "subsystem": "result",
+   "translation": "已翻譯",
+   "rust": [
+    "result"
+   ],
+   "callers": [
+    "160AA"
+   ],
+   "name": "p1_lost_16058",
+   "level": "已證實",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "16069",
+   "end": "1607B",
+   "segment": "seg000",
+   "ida_name": "sub_16069",
+   "subsystem": "gfx",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "A000h 前 7D00h 字填 F0F0h。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "1607B",
+   "end": "160AA",
+   "segment": "seg000",
+   "ida_name": "sub_1607B",
+   "subsystem": "result",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "把 es:0、es:2 存到 ds:422Ah、422Ch。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "160AA",
+   "end": "164D0",
+   "segment": "seg000",
+   "ida_name": "sub_160AA",
+   "subsystem": "modes",
+   "translation": "已翻譯",
+   "rust": [
+    "modes",
+    "result"
+   ],
+   "callers": [
+    "106B8",
+    "1072B"
+   ],
+   "name": "result_160aa",
+   "level": "強推論",
+   "first_stage": "result",
+   "first_run": "cov-result-single-continue",
+   "verified": true
+  },
+  {
+   "start": "164D0",
+   "end": "16519",
+   "segment": "seg000",
+   "ida_name": "sub_164D0",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B",
+    "168B5",
+    "169FE",
+    "16B1F",
+    "16CB4",
+    "16E30",
+    "16FC4",
+    "17135",
+    "171E9",
+    "17326"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16519",
+   "end": "16531",
+   "segment": "seg000",
+   "ida_name": "sub_16519",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1720E",
+    "17251",
+    "17294",
+    "172E5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16531",
+   "end": "1654E",
+   "segment": "seg000",
+   "ida_name": "sub_16531",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B",
+    "168B5",
+    "169FE",
+    "16B1F",
+    "16CB4",
+    "16E30",
+    "16FC4",
+    "17135",
+    "1720E",
+    "17251",
+    "17294",
+    "172E5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1654E",
+   "end": "1656B",
+   "segment": "seg000",
+   "ida_name": "sub_1654E",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B",
+    "168B5",
+    "169FE",
+    "16B1F",
+    "16CB4",
+    "16E30",
+    "16FC4",
+    "17135"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1656B",
+   "end": "1657C",
+   "segment": "seg000",
+   "ida_name": "sub_1656B",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B",
+    "168B5",
+    "169FE",
+    "16B1F",
+    "16CB4",
+    "16E30",
+    "16FC4",
+    "17135",
+    "172E5",
+    "173FF"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1657C",
+   "end": "16596",
+   "segment": "seg000",
+   "ida_name": "sub_1657C",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "172E5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16596",
+   "end": "165BC",
+   "segment": "seg000",
+   "ida_name": "sub_16596",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "165BC",
+    "165E1",
+    "16606",
+    "1662B",
+    "16653",
+    "16833",
+    "16858",
+    "1687D",
+    "1697F",
+    "169A4",
+    "169C9",
+    "16AB2",
+    "16AE7",
+    "16C0D",
+    "16C32",
+    "16C57",
+    "16C7C",
+    "16DB1",
+    "16DD6",
+    "16DFB",
+    "16F42",
+    "16F67",
+    "16F8C",
+    "170B6",
+    "170DB",
+    "17100",
+    "17326"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "165BC",
+   "end": "165E1",
+   "segment": "seg000",
+   "ida_name": "sub_165BC",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "165E1",
+   "end": "16606",
+   "segment": "seg000",
+   "ida_name": "sub_165E1",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16606",
+   "end": "1662B",
+   "segment": "seg000",
+   "ida_name": "sub_16606",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1662B",
+   "end": "16653",
+   "segment": "seg000",
+   "ida_name": "sub_1662B",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16653",
+   "end": "1668B",
+   "segment": "seg000",
+   "ida_name": "sub_16653",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1668B"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1668B",
+   "end": "167E8",
+   "segment": "seg000",
+   "ida_name": "sub_1668B",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "167E8",
+   "end": "1680A",
+   "segment": "seg000",
+   "ida_name": "sub_167E8",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1680A"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1680A",
+   "end": "16833",
+   "segment": "seg000",
+   "ida_name": "sub_1680A",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "168B5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16833",
+   "end": "16858",
+   "segment": "seg000",
+   "ida_name": "sub_16833",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "168B5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16858",
+   "end": "1687D",
+   "segment": "seg000",
+   "ida_name": "sub_16858",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "168B5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1687D",
+   "end": "168B5",
+   "segment": "seg000",
+   "ida_name": "sub_1687D",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "168B5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "168B5",
+   "end": "1697F",
+   "segment": "seg000",
+   "ida_name": "sub_168B5",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1697F",
+   "end": "169A4",
+   "segment": "seg000",
+   "ida_name": "sub_1697F",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "169FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "169A4",
+   "end": "169C9",
+   "segment": "seg000",
+   "ida_name": "sub_169A4",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "169FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "169C9",
+   "end": "169FE",
+   "segment": "seg000",
+   "ida_name": "sub_169C9",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "169FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "169FE",
+   "end": "16AB2",
+   "segment": "seg000",
+   "ida_name": "sub_169FE",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16AB2",
+   "end": "16AE7",
+   "segment": "seg000",
+   "ida_name": "sub_16AB2",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16B1F"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16AE7",
+   "end": "16B1F",
+   "segment": "seg000",
+   "ida_name": "sub_16AE7",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16B1F"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16B1F",
+   "end": "16BC2",
+   "segment": "seg000",
+   "ida_name": "sub_16B1F",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16BC2",
+   "end": "16BE4",
+   "segment": "seg000",
+   "ida_name": "sub_16BC2",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16BE4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16BE4",
+   "end": "16C0D",
+   "segment": "seg000",
+   "ida_name": "sub_16BE4",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16CB4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16C0D",
+   "end": "16C32",
+   "segment": "seg000",
+   "ida_name": "sub_16C0D",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16CB4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16C32",
+   "end": "16C57",
+   "segment": "seg000",
+   "ida_name": "sub_16C32",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16CB4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16C57",
+   "end": "16C7C",
+   "segment": "seg000",
+   "ida_name": "sub_16C57",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16CB4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16C7C",
+   "end": "16CB4",
+   "segment": "seg000",
+   "ida_name": "sub_16C7C",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16CB4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16CB4",
+   "end": "16DB1",
+   "segment": "seg000",
+   "ida_name": "sub_16CB4",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16DB1",
+   "end": "16DD6",
+   "segment": "seg000",
+   "ida_name": "sub_16DB1",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16E30"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16DD6",
+   "end": "16DFB",
+   "segment": "seg000",
+   "ida_name": "sub_16DD6",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16E30"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16DFB",
+   "end": "16E30",
+   "segment": "seg000",
+   "ida_name": "sub_16DFB",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16E30"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16E30",
+   "end": "16EE4",
+   "segment": "seg000",
+   "ida_name": "sub_16E30",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16EE4",
+   "end": "16F06",
+   "segment": "seg000",
+   "ida_name": "sub_16EE4",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16F06"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16F06",
+   "end": "16F42",
+   "segment": "seg000",
+   "ida_name": "sub_16F06",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16FC4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16F42",
+   "end": "16F67",
+   "segment": "seg000",
+   "ida_name": "sub_16F42",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16FC4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16F67",
+   "end": "16F8C",
+   "segment": "seg000",
+   "ida_name": "sub_16F67",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16FC4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16F8C",
+   "end": "16FC4",
+   "segment": "seg000",
+   "ida_name": "sub_16F8C",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "16FC4"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "16FC4",
+   "end": "170B6",
+   "segment": "seg000",
+   "ida_name": "sub_16FC4",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "170B6",
+   "end": "170DB",
+   "segment": "seg000",
+   "ida_name": "sub_170B6",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17135"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "170DB",
+   "end": "17100",
+   "segment": "seg000",
+   "ida_name": "sub_170DB",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17135"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17100",
+   "end": "17135",
+   "segment": "seg000",
+   "ida_name": "sub_17100",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17135"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17135",
+   "end": "171E9",
+   "segment": "seg000",
+   "ida_name": "sub_17135",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "17494"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "171E9",
+   "end": "1720E",
+   "segment": "seg000",
+   "ida_name": "sub_171E9",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "1720E",
+    "17251",
+    "17294",
+    "172E5"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "1720E",
+   "end": "17251",
+   "segment": "seg000",
+   "ida_name": "sub_1720E",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "174FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17251",
+   "end": "17294",
+   "segment": "seg000",
+   "ida_name": "sub_17251",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "174FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17294",
+   "end": "172E5",
+   "segment": "seg000",
+   "ida_name": "sub_17294",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "174FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "172E5",
+   "end": "17326",
+   "segment": "seg000",
+   "ida_name": "sub_172E5",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "174FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17326",
+   "end": "173FF",
+   "segment": "seg000",
+   "ida_name": "sub_17326",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "173FF"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "173FF",
+   "end": "17494",
+   "segment": "seg000",
+   "ida_name": "sub_173FF",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "174FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17494",
+   "end": "174FE",
+   "segment": "seg000",
+   "ida_name": "sub_17494",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending"
+   ],
+   "callers": [
+    "174FE"
+   ],
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "174FE",
+   "end": "17533",
+   "segment": "seg000",
+   "ida_name": "sub_174FE",
+   "subsystem": "ending",
+   "translation": "已翻譯",
+   "rust": [
+    "ending",
+    "modes",
+    "result"
+   ],
+   "callers": [
+    "1070A"
+   ],
+   "name": "ending_174fe",
+   "level": "強推論",
+   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "verified": false
+  },
+  {
+   "start": "17538",
+   "end": "178C6",
+   "segment": "seg000",
+   "ida_name": "sub_17538",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore",
+    "modes"
+   ],
+   "callers": [
+    "106B8"
+   ],
+   "name": "hiscore_17538",
+   "level": "強推論",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "178C6",
+   "end": "178CF",
+   "segment": "seg000",
+   "ida_name": "sub_178C6",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538"
+   ],
+   "name": "drain_input_178c6",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "178D0",
+   "end": "17A0F",
+   "segment": "seg000",
+   "ida_name": "sub_178D0",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538"
+   ],
+   "name": "type_key_178d0",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17A0F",
+   "end": "17A23",
+   "segment": "seg000",
+   "ida_name": "sub_17A0F",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17A23",
+    "17C71"
+   ],
+   "name": "get_key_17a0f",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17A23",
+   "end": "17A7F",
+   "segment": "seg000",
+   "ida_name": "sub_17A23",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538",
+    "178C6"
+   ],
+   "name": "poll_input_17a23",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17A7F",
+   "end": "17A8A",
+   "segment": "seg000",
+   "ida_name": "sub_17A7F",
+   "subsystem": "hiscore",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "以 INT 33h AX=3 等滑鼠鍵全部放開；只有自身迴圈跳回入口。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "17A8B",
+   "end": "17AE8",
+   "segment": "seg000",
+   "ida_name": "sub_17A8B",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538",
+    "178D0"
+   ],
+   "name": "draw_char_17a8b",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17AE8",
+   "end": "17B49",
+   "segment": "seg000",
+   "ida_name": "sub_17AE8",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "178D0"
+   ],
+   "name": "scroll_text_17ae8",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17B49",
+   "end": "17B4F",
+   "segment": "seg000",
+   "ida_name": "sub_17B49",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538",
+    "17D2C"
+   ],
+   "name": "set_overscan_17b49",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17B50",
+   "end": "17BA0",
+   "segment": "seg000",
+   "ida_name": "sub_17B50",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "178D0"
+   ],
+   "name": "highlight_key_17b50",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17BA0",
+   "end": "17BC5",
+   "segment": "seg000",
+   "ida_name": "sub_17BA0",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "178D0"
+   ],
+   "name": "click_17ba0",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17BC5",
+   "end": "17BD9",
+   "segment": "seg000",
+   "ida_name": "sub_17BC5",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538",
+    "17D2C"
+   ],
+   "name": "clear_screen_17bc5",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17BD9",
+   "end": "17BF1",
+   "segment": "seg000",
+   "ida_name": "sub_17BD9",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538",
+    "17D2C"
+   ],
+   "name": "open_or_exit_17bd9",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17BF1",
+   "end": "17C71",
+   "segment": "seg000",
+   "ida_name": "sub_17BF1",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538"
+   ],
+   "name": "ltoa_17bf1",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17C71",
+   "end": "17D0B",
+   "segment": "seg000",
+   "ida_name": "sub_17C71",
+   "subsystem": "hiscore",
+   "translation": "已翻譯",
+   "rust": [
+    "hiscore"
+   ],
+   "callers": [
+    "17538",
+    "17BA0",
+    "17D2C"
+   ],
+   "name": "wait_seconds_17c71",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "17D0B",
+   "end": "17D2C",
+   "segment": "seg000",
+   "ida_name": "sub_17D0B",
+   "subsystem": "hiscore",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "17D2C"
+   ],
+   "note": "等垂直回掃後送 256 色；只由 17D2Ch 呼叫",
+   "verified": false
+  },
+  {
+   "start": "17D2C",
+   "end": "17E88",
+   "segment": "seg000",
+   "ida_name": "sub_17D2C",
+   "subsystem": "hiscore",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "呼叫 17BD9h、17C71h 等排行榜輔助與 198ADh。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "17E88",
+   "end": "17EA5",
+   "segment": "seg000",
+   "ida_name": "sub_17E88",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18059"
+   ],
+   "note": "清空 BIOS 鍵盤緩衝；只由 18059h 呼叫，屬 1814Ah 路徑",
+   "verified": false
+  },
+  {
+   "start": "17EA5",
+   "end": "17EC2",
+   "segment": "seg000",
+   "ida_name": "sub_17EA5",
+   "subsystem": "gfx",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "以堆疊參數把字組複製到 ds:48h 起的色盤。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "17EC2",
+   "end": "17ED4",
+   "segment": "seg000",
+   "ida_name": "sub_17EC2",
+   "subsystem": "gfx",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "A000h 前 7D00h 字填 F0F0h。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "17ED4",
+   "end": "17EEC",
+   "segment": "seg000",
+   "ida_name": "sub_17ED4",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助",
+   "verified": false
+  },
+  {
+   "start": "17EEC",
+   "end": "17F1A",
+   "segment": "seg000",
+   "ida_name": "sub_17EEC",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "17F34",
+    "17F66",
+    "17F94",
+    "17FC3"
+   ],
+   "note": "1814Ah 的輔助（經 17F34h 等呼叫）",
+   "verified": false
+  },
+  {
+   "start": "17F1A",
+   "end": "17F34",
+   "segment": "seg000",
+   "ida_name": "sub_17F1A",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "送色號 61h 起 8 色。IDA 沒有程式碼呼叫者，各份覆蓋率錄製都沒有走到",
+   "verified": false
+  },
+  {
+   "start": "17F34",
+   "end": "17F66",
+   "segment": "seg000",
+   "ida_name": "sub_17F34",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助",
+   "verified": false
+  },
+  {
+   "start": "17F66",
+   "end": "17F94",
+   "segment": "seg000",
+   "ida_name": "sub_17F66",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助",
+   "verified": false
+  },
+  {
+   "start": "17F94",
+   "end": "17FC3",
+   "segment": "seg000",
+   "ida_name": "sub_17F94",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助",
+   "verified": false
+  },
+  {
+   "start": "17FC3",
+   "end": "17FF2",
+   "segment": "seg000",
+   "ida_name": "sub_17FC3",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18059",
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助",
+   "verified": false
+  },
+  {
+   "start": "17FF2",
+   "end": "18059",
+   "segment": "seg000",
+   "ida_name": "sub_17FF2",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助",
+   "verified": false
+  },
+  {
+   "start": "18059",
+   "end": "18135",
+   "segment": "seg000",
+   "ida_name": "sub_18059",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助：讀鍵盤",
+   "verified": false
+  },
+  {
+   "start": "18135",
+   "end": "1814A",
+   "segment": "seg000",
+   "ida_name": "sub_18135",
+   "subsystem": "protect",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1814A"
+   ],
+   "note": "1814Ah 的輔助：ds:45EFh 起填 1–9",
+   "verified": false
+  },
+  {
+   "start": "1814A",
+   "end": "1829A",
+   "segment": "seg000",
+   "ida_name": "sub_1814A",
+   "subsystem": "load",
+   "translation": "已翻譯",
+   "rust": [
+    "load"
+   ],
+   "callers": [
+    "11631"
+   ],
+   "note": "ds:650h 為 0 時才由 11631h 呼叫；正常啟動鏈下不成立（規格 052）",
+   "verified": false
+  },
+  {
+   "start": "1829E",
+   "end": "182B4",
+   "segment": "seg001",
+   "ida_name": "sub_1829E",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "182B4",
+   "end": "182CF",
+   "segment": "seg001",
+   "ida_name": "sub_182B4",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "182CF",
+   "end": "182FD",
+   "segment": "seg001",
+   "ida_name": "sub_182CF",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "182B4"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "182FD",
+   "end": "18318",
+   "segment": "seg001",
+   "ida_name": "sub_182FD",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "101C9"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "18318",
+   "end": "18343",
+   "segment": "seg001",
+   "ida_name": "sub_18318",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "17538",
+    "182FD"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "18343",
+   "end": "18381",
+   "segment": "seg001",
+   "ida_name": "sub_18343",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18381",
+   "end": "1839E",
+   "segment": "seg001",
+   "ida_name": "sub_18381",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "113E4",
+    "15D16",
+    "160AA",
+    "17294",
+    "173FF",
+    "17494",
+    "18318",
+    "184AD"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1839E",
+   "end": "183B7",
+   "segment": "seg001",
+   "ida_name": "sub_1839E",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "10152"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "183B7",
+   "end": "184A3",
+   "segment": "seg001",
+   "ida_name": "sub_183B7",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "1839E"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "184AD",
+   "end": "1850F",
+   "segment": "seg001",
+   "ida_name": "sub_184AD",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio",
+    "boot",
+    "files"
+   ],
+   "callers": [
+    "100B9",
+    "10793",
+    "1814A"
+   ],
+   "name": "driver_shutdown_184ad",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-title-config-quit",
+   "verified": true
+  },
+  {
+   "start": "185DC",
+   "end": "18637",
+   "segment": "seg001",
+   "ida_name": "sub_185DC",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "entered_by": "INT 8",
+   "note": "經 INT 8 進入，入口 hook 計不到；音效 driver 啟動時才安裝；dosgolem 沒有音效裝置，driver 不啟動。音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18637",
+   "end": "1864E",
+   "segment": "seg001",
+   "ida_name": "sub_18637",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1864E",
+   "end": "186D9",
+   "segment": "seg001",
+   "ida_name": "sub_1864E",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "185DC"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "186D9",
+   "end": "18726",
+   "segment": "seg001",
+   "ida_name": "sub_186D9",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1864E"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18726",
+   "end": "18775",
+   "segment": "seg001",
+   "ida_name": "sub_18726",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "entered_by": "INT 61h",
+   "note": "經 INT 61h 進入，入口 hook 計不到；音效 driver 啟動時才安裝；dosgolem 沒有音效裝置，driver 不啟動。音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18775",
+   "end": "187AF",
+   "segment": "seg001",
+   "ida_name": "sub_18775",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18726",
+    "18843"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "187AF",
+   "end": "18843",
+   "segment": "seg001",
+   "ida_name": "sub_187AF",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18726"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18843",
+   "end": "1886B",
+   "segment": "seg001",
+   "ida_name": "sub_18843",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18726"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1886B",
+   "end": "188BE",
+   "segment": "seg001",
+   "ida_name": "sub_1886B",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "187AF"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "188BE",
+   "end": "188D4",
+   "segment": "seg001",
+   "ida_name": "sub_188BE",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1886B"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "188D4",
+   "end": "188F6",
+   "segment": "seg001",
+   "ida_name": "sub_188D4",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "187AF"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "188F6",
+   "end": "18922",
+   "segment": "seg001",
+   "ida_name": "sub_188F6",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "186D9",
+    "188D4"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18922",
+   "end": "18945",
+   "segment": "seg001",
+   "ida_name": "sub_18922",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "188F6",
+    "18945"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18945",
+   "end": "189AD",
+   "segment": "seg001",
+   "ida_name": "sub_18945",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "186D9",
+    "188BE"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "189AD",
+   "end": "189AF",
+   "segment": "seg001",
+   "ida_name": "sub_189AD",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18A6A",
+   "end": "18A88",
+   "segment": "seg001",
+   "ida_name": "sub_18A6A",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18A88",
+   "end": "18A92",
+   "segment": "seg001",
+   "ida_name": "sub_18A88",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18A92",
+   "end": "18A99",
+   "segment": "seg001",
+   "ida_name": "sub_18A92",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18A88"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "18A99",
+   "end": "18AA0",
+   "segment": "seg001",
+   "ida_name": "sub_18A99",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "18A6A"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1937C",
+   "end": "19389",
+   "segment": "seg001",
+   "ida_name": "sub_1937C",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19389"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19389",
+   "end": "193C6",
+   "segment": "seg001",
+   "ida_name": "sub_19389",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "193C6",
+    "193E6",
+    "194FC",
+    "19575",
+    "195B4"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "193C6",
+   "end": "193E6",
+   "segment": "seg001",
+   "ida_name": "sub_193C6",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "193E6",
+   "end": "19465",
+   "segment": "seg001",
+   "ida_name": "sub_193E6",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "194FC"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19465",
+   "end": "1948F",
+   "segment": "seg001",
+   "ida_name": "sub_19465",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1948F",
+   "end": "194FC",
+   "segment": "seg001",
+   "ida_name": "sub_1948F",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "194FC",
+   "end": "1955D",
+   "segment": "seg001",
+   "ida_name": "sub_194FC",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19465",
+    "1948F"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1955D",
+   "end": "19574",
+   "segment": "seg001",
+   "ida_name": "sub_1955D",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1948F"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19575",
+   "end": "195B4",
+   "segment": "seg001",
+   "ida_name": "sub_19575",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1948F"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "195B4",
+   "end": "195FA",
+   "segment": "seg001",
+   "ida_name": "sub_195B4",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19575"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19733",
+   "end": "19741",
+   "segment": "seg001",
+   "ida_name": "sub_19733",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "183B7"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19741",
+   "end": "19742",
+   "segment": "seg001",
+   "ida_name": "nullsub_1",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "183B7"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19742",
+   "end": "19757",
+   "segment": "seg001",
+   "ida_name": "sub_19742",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19757",
+   "end": "19783",
+   "segment": "seg001",
+   "ida_name": "sub_19757",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19733"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19783",
+   "end": "1979C",
+   "segment": "seg001",
+   "ida_name": "sub_19783",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "197CE",
+   "end": "1980A",
+   "segment": "seg001",
+   "ida_name": "sub_197CE",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "10152"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "19816",
+   "end": "19817",
+   "segment": "seg001",
+   "ida_name": "nullsub_2",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "197CE"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19817",
+   "end": "1981E",
+   "segment": "seg001",
+   "ida_name": "sub_19817",
+   "subsystem": "files",
+   "translation": "呼叫層",
+   "rust": [
+    "files"
+   ],
+   "callers": [
+    "101D6"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1981E",
+   "end": "19873",
+   "segment": "seg001",
+   "ida_name": "sub_1981E",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "101F3",
+    "12202",
+    "13570",
+    "137A3",
+    "13883",
+    "13A40",
+    "1668B",
+    "16F06"
+   ],
+   "name": "play_sample_1981e",
+   "level": "已證實",
+   "first_stage": "title",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "19873",
+   "end": "198A7",
+   "segment": "seg001",
+   "ida_name": "sub_19873",
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
+   "callers": [
+    "17BA0",
+    "17D2C"
+   ],
+   "name": "play_buffer_19873",
+   "level": "已證實",
+   "first_stage": "hiscore",
+   "first_run": "cov-result-single-name",
+   "verified": true
+  },
+  {
+   "start": "198AD",
+   "end": "198C3",
+   "segment": "seg001",
+   "ida_name": "sub_198AD",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "17D2C",
+    "199A8",
+    "19EF6"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "198C3",
+   "end": "198CC",
+   "segment": "seg001",
+   "ida_name": "sub_198C3",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "199A8",
+    "19EF6"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "198CC",
+   "end": "199A8",
+   "segment": "seg001",
+   "ida_name": "sub_198CC",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "199A8",
+   "end": "19AB6",
+   "segment": "seg001",
+   "ida_name": "sub_199A8",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1981E",
+    "19873"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19AB6",
+   "end": "19ADE",
+   "segment": "seg001",
+   "ida_name": "sub_19AB6",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19ADE",
+    "19B4B",
+    "19C14",
+    "19DA7"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19ADE",
+   "end": "19B40",
+   "segment": "seg001",
+   "ida_name": "sub_19ADE",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19B40",
+   "end": "19B4B",
+   "segment": "seg001",
+   "ida_name": "sub_19B40",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19B4B"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19B4B",
+   "end": "19BB4",
+   "segment": "seg001",
+   "ida_name": "sub_19B4B",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19BD3"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19BB4",
+   "end": "19BCA",
+   "segment": "seg001",
+   "ida_name": "sub_19BB4",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19C14"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19BCA",
+   "end": "19BD3",
+   "segment": "seg001",
+   "ida_name": "sub_19BCA",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19C14"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19BD3",
+   "end": "19C14",
+   "segment": "seg001",
+   "ida_name": "sub_19BD3",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "183B7",
+    "197CE"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19C14",
+   "end": "19DA7",
+   "segment": "seg001",
+   "ida_name": "sub_19C14",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1981E",
+    "19873"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19DA7",
+   "end": "19E8E",
+   "segment": "seg001",
+   "ida_name": "sub_19DA7",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "19E90",
+   "end": "19EF6",
+   "segment": "seg001",
+   "ida_name": "sub_19E90",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "183B7",
+    "197CE"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "note": "數位音效裝置偵測：依序以 220h、240h、210h 等埠為基底呼叫 1A0D2h。Rust 版不翻譯偵測程序，結果由 Host 的 sound_digital 讀取提供（audio.rs）",
+   "verified": false
+  },
+  {
+   "start": "19EF6",
+   "end": "19FFD",
+   "segment": "seg001",
+   "ida_name": "sub_19EF6",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1981E",
+    "19873"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1A0D2",
+   "end": "1A0FC",
+   "segment": "seg001",
+   "ida_name": "sub_1A0D2",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19E90"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "note": "偵測的一步：基底＋6 寫 1 再寫 0，經 1A0FCh 讀回應。結果由 Host 提供",
+   "verified": false
+  },
+  {
+   "start": "1A0FC",
+   "end": "1A11E",
+   "segment": "seg001",
+   "ida_name": "sub_1A0FC",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "1A0D2"
+   ],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "note": "偵測的一步：等基底＋0Eh 位元 7 設起後讀基底＋0Ah，逾時回 CF。結果由 Host 提供",
+   "verified": false
+  },
+  {
+   "start": "1A11E",
+   "end": "1A13E",
+   "segment": "seg001",
+   "ida_name": "sub_1A11E",
+   "subsystem": "audio_driver",
+   "translation": "未翻譯",
+   "rust": [],
+   "callers": [
+    "19E90"
+   ],
+   "note": "音效 driver 內部。dosgolem 沒有音效裝置，driver 偵測回 0 不啟動；依規格 051 只對齊呼叫層",
+   "verified": false
+  },
+  {
+   "start": "1A2A4",
+   "end": "1A2E9",
+   "segment": "seg001",
+   "ida_name": "sub_1A2A4",
+   "subsystem": "gfx",
+   "translation": "已翻譯",
+   "rust": [
+    "gfx"
+   ],
+   "callers": [],
+   "first_stage": "boot",
+   "first_run": "cov-battle-demo",
+   "verified": true
+  },
+  {
+   "start": "1A2EA",
+   "end": "1A410",
+   "segment": "seg001",
+   "ida_name": "sub_1A2EA",
+   "subsystem": "debug",
+   "translation": "部分翻譯",
+   "rust": [
+    "gfx"
+   ],
+   "callers": [],
+   "note": "開頭以 INT 21h AH=2 印 AX 的十六進位。IDA 把 1A34Ch（色盤全黑）、1A35Eh（淡入淡出）併入此函式，這兩段已翻譯",
+   "verified": false
+  }
+ ]
+}

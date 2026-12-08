@@ -1260,3 +1260,32 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 測試：lockstep 加四個案例，共 15 個，連同單元測試全部通過，約 4.5 分鐘。完整輸出在 `workplace/rust-remake/exp/test-r4.log`。
 - 文件：規格 051 加 R4 收據、改狀態列與 R4 列、補 DOS 時間與 FIGHT.CFG 寫回兩項環境差異；位址索引新增 15 個 DS 欄位與 24 個程式位址，改寫 1 個 DS 欄位與 5 個程式位址（計分畫面相關項目原寫「尚無 trace 走到」，已由 trace-battle-single-rush-v1 走過）；worklist 的 `r4-full-flow` 改列剩下四項並以 `Unported` 檢查；README、CONTEXT、WORKLIST、AGENTS 同步。
 - 環境：錄製、建置、測試、雜湊、JSON 與文件改寫都在容器內。本輪在主機誤執行兩次 Python：一次 `python3 -` 讀空輸入（R4 開頭查 sites.json 時），一次 `python3 --version`；都沒有讀寫專案檔。原版、trace、scratch 寫回與試驗輸出只在 `workplace/rust-remake/`。
+
+## 2026-12-08（續六）：操作設定、離開、暫停、展示中止與平手通過對拍
+
+- 提交 `12352e5`（續五）並推送 `origin/main`。
+- 翻譯：新增 config.rs（標題選單第 2 項 10D42h、搖桿偵測 1026Ch、校準 1084Ch／108F1h、選單迴圈與選定 10A66h–10CEAh）；boot.rs 加離開程式 10826h、1083Dh、1060Fh；audio.rs 加 driver 關閉 184ADh。battle.rs 的 `fight` 翻譯暫停迴圈 15DF0h，並在 ds:3EF1h 位元 7 設起時結束整場；input.rs 翻譯搖桿讀取 117A3h、11827h。
+- sites.json：同步點 61 個增為 68 個（設定畫面 10B2Ah、10BC5h、10BD0h，校準等待 1085Ah、108FFh，離開前 10847h，暫停 15DF0h）；讀取點 38 個增為 60 個，新增種類 `game_port`。最後加的 6 個是對戰中的搖桿讀值，目前沒有 trace 走到。
+- 結果：四份新 trace 第一次重播即全部相符，錄製器都以結束碼 0 結束。操作設定與離開 1388 同步點；暫停 3939；展示中止 3571；平手 32550。平手在 13963h 核對兩邊血量都是 124。收據、雜湊與未涵蓋分支見規格 051「R3 收據：暫停、展示中止與平手」與「R4 收據：操作設定與離開」。
+- 搖桿：dosgolem 的 201h 埠回 FFh，開機偵測判定沒有搖桿，校準只能放棄，搖桿對戰讀值錄不到。翻譯依 IDA，證據等級維持強推論；記為規格 051 的環境差異。
+- 排行榜寫回開檔失敗（1779Ah）：錯誤碼會被當成 handle，碼 2–4 是 DOS 標準裝置。只有執行中 FIGHT.CFG 消失才會走到，不翻譯，理由寫在 hiscore.rs。
+- 測試：lockstep 加四個案例，共 19 個，連同單元測試全部通過（`workplace/rust-remake/exp/test-r3-gaps.log`）。
+- 單打通關：固定按鍵贏不了電腦，新增 `sf-trace::explore` 與 `sf-explore`。Machine、Dos、Vga、Memory、SfCom 加 `Clone`，以便從 trace 走到的快照分岔試動作。`--check-clock` 對既有 trace 檢查 BIOS tick 推算：回合之內全部相符；回合第一格多 14 到 17 tick，114F2h 多 1 到 11 tick。第一版迴圈把每回合錄到第一格就搜尋，第一格的 tick 推算差 15，第 2 回合的擊倒在 dosgolem 沒有發生，錄製器以腳本未用完失敗。改成錄到第二格再搜尋後，第一場兩回合都在 dosgolem 擊倒。第二場贏下後，第三場的選角在電腦選完對手時就結束，迴圈替 P1 安排的 Enter 沒用到：贏下一場後選角沿用 P1 的角色。迴圈改為只送結果報紙的 Enter 與選角第 1 輪的放開，重錄該份後繼續。迴圈腳本與中間 trace 只在 `workplace/rust-remake/clear/`。
+- 工具：`tools/oracle/run.sh` 的容器內時限改由 `SF_ORACLE_TIMEOUT` 指定，預設 1800 秒。
+- 文件：規格 051 改狀態列與 R3、R4 列，加兩份收據、單打通關探索與遊戲埠環境差異；位址索引新增 9 個 DS 欄位與 21 個程式位址；worklist 移除 `r3-battle-gaps`，`r4-full-flow` 只剩單打贏整場與結局，改以 `Unported(0x174FE)` 檢查；README、CONTEXT、WORKLIST、AGENTS 同步。
+- 環境：錄製、建置、測試、探索與 JSON、文件改寫都在容器內。主機只用 sed、cp、cat 改文件與迴圈腳本。
+
+## 2026-12-08（續七）：滑鼠注入、結局翻譯、函式分類與桌面版
+
+- 滑鼠注入：錄製器的輸入腳本加 `move X Y`、`press N`、`release N`，trace 加 `M` 記錄（事件遮罩與座標）。dosgolem 的滑鼠回呼是遠呼叫，不計入 IRQ0／IRQ1；錄製器改以堆疊頂的回呼返回位址 0080:0410h 辨認搶先，同步點在回呼後於原位址續行，讀取點遇到回呼即報錯。Rust 的 `Event::Mouse(mask)` 在同步點交付，處理常式為 104D1h 時重畫游標。新增 `trace-title-select-mouse-v1`：標題與單打選角都以滑鼠移出框外、移入各框改選、按左鍵選定，260 同步點、172 讀取、11 個滑鼠事件逐點相同，lockstep 加一個案例。
+- 結局：ending.rs 翻譯 174FEh 與三種難度的分支、製作群 173FFh／17326h、結尾圖 1720Eh／17251h／17294h／172E5h、八段角色結局 1668Bh–17135h 與其輔助。sites.json 同步點 68 個增為 84 個、讀取點 60 個增為 98 個（結局的等待迴圈）。17494h 以 `ds:[4263h + 角色號]` 取字當曲號，高位元組來自下一項，照原指令翻譯。難度 0 由通關 trace 對拍，難度 1、2 與角色結局只依 IDA，等級為強推論。
+- DOS：INT 21h AH=42h 從檔頭起算（AL=0）時 CX:DX 是無號位置，原先當有號位移；結局檔的讀取因此修正。
+- 覆蓋率：`trace_rec -coverage` 在每個清單函式入口掛 hook，寫 `coverage.json`，trace 內容不變。以既有輸入腳本重跑 11 份。title-config-quit 第一次用了預設停止點 102CAh，在腳本用完前停下；刪除後以 `-stop-at 10847:2` 重錄，原版以 AH=4Ch 正常離開。錄製器附在 `end` 的原版主控台文字由分類工具截掉，不進 Git。
+- R0 函式分類：新增 `tools/re/classify_functions.py` 與 `re/functions.json`。327 個函式中已翻譯 235（174 個覆蓋率命中）、呼叫層 10、部分翻譯 1、未翻譯 81；verified 184。未翻譯與未命中的都寫明原因：音效 driver 內部、1814Ah 路徑、沒有程式碼呼叫者的死碼、對拍環境沒有搖桿、通關 trace 未錄完。worklist 移除 `r0-function-classification` 與 `r1-mouse-injection`。
+- R5 桌面版：新增 `crates/sf-desktop`。`Desktop<P: Platform>` 實作 `Host`，依 sites.json 的 `what` 等回掃、等 tick、等 tick 不等於 ds:22h，或讓出 1 ms；讀值由實際時間、BIOS 鍵盤（IBM PC/AT 鍵值表與 15 鍵緩衝）、INT 33h 滑鼠狀態提供，音效裝置回報沒有。鍵盤以掃描碼第 1 組送出，含 E0 前綴與 500 ms／每秒 10.9 次的自動重複；不送灰色鍵的假 Shift。畫面依 `Vga::geometry` 掃出，4:3 置中。視窗用 winit 0.30.13 與 softbuffer 0.4.8（有網路的容器取依賴，Cargo.lock 隨之更新）。`Halt` 加 `Quit` 表示宿主要求停止。
+- 速度模型實測：虛擬時鐘從進入點跑 90 秒，展示對戰相鄰兩格隔一個 BIOS tick 的有 437／468，其餘為打擊停頓的 3、5 tick，畫面送出 6308 次等於 90 秒的回掃次數。
+- 建置與 GUI：新增 `tools/docker/desktop.Dockerfile`（`sf-rust-desktop:1.99.1-bookworm-r1`）與 `wine.Dockerfile`（`sf-rust-wine:noble-r1`）。bookworm 的 Wine 8.0 沒有 bcryptprimitives.dll，Rust 標準庫的 Windows 版載入失敗，改用 noble 的 Wine 9.0。`tools/desktop/gui_smoke.sh` 在 Xvfb 以 XTest 鍵盤事件走：視窗出現、標題、閒置進展示對戰（以 1P 生命條判斷）、按鍵中止、左鍵選離開、Enter 以 0 結束、原版目錄雜湊不變。Linux 原生與 Windows（Wine）兩份都通過，截圖與 result.json 在 `workplace/rust-remake/desktop-smoke/`。Wine 不代替 Windows 真機；音訊與 macOS 拆為 `r5-audio`、`r5-macos`。
+- 位址索引：新增結局的 23 個程式位址與 6 個 DS 欄位。過程中誤以 `git checkout` 還原 addresses.json，連同續六尚未提交的 30 筆一起退回；以最後一次合併輸出 `workplace/rust-remake/exp/addresses.json`（151／108 筆，與當時工作樹相同）還原後再加入，現為 174／114 筆。
+- 單打通關迴圈：已贏下五場（對手依序含 7、8、9 號），第六場對 6 號進行中，名單 FC74h。
+- 文件：規格 051 狀態列、R0 與 R5 表列與兩節、速度模型實測、已知差異的五項 R5 定案（初始記憶體殘值、DOS 時間、遊戲埠、畫面更新關閉、滑鼠初值）與鍵盤假 Shift；README、AGENTS、CONTEXT、WORKLIST 同步。
+- 環境：建置、測試、錄製、GUI 與 JSON、文件改寫都在容器內；兩個新映像只為本專案建立。主機只用 cp、sed、cat 與 git。

@@ -9,72 +9,42 @@
  },
  "items": [
   {
-   "id": "r0-function-classification",
-   "layer": "inventory",
-   "title": "327 個函式尚未分子系統與階段",
-   "body": "清單 v4 已有全部函式與指令；動態覆蓋率只量了開機與標題閒置。",
-   "acceptance": "re/functions.json 列出每個函式的子系統、首次使用階段與翻譯狀態；未命中的函式標明原因。",
-   "verify": {
-    "kind": "json_len",
-    "path": "rust-remake/re/functions.json",
-    "field": "functions",
-    "max": 0,
-    "note": "檔案不存在或清單為空即未完成"
-   }
-  },
-  {
-   "id": "r1-mouse-injection",
-   "layer": "platform",
-   "title": "錄製器不能注入滑鼠",
-   "body": "標題選單與選角的滑鼠路徑未經對拍：10418h、10DF6h 游標落點改選，104D1h 游標重畫（INT 33h 回呼），按鍵選定。現有 trace 滑鼠固定在 (0,0) 無按鍵。dosgolem 的滑鼠回呼是遠呼叫，不計入錄製器用來分辨中斷搶先的 IRQ0／IRQ1 計數。",
-   "acceptance": "輸入腳本可在同步點移動滑鼠與按鍵，INT 33h 回呼在 Rust 版以同步點事件執行；標題選單與選角各有一份以滑鼠落點改選並點選的 trace 逐同步點相同。",
-   "verify": {
-    "kind": "absent",
-    "paths": [
-     "rust-remake/tools/oracle/trace_rec"
-    ],
-    "pattern": "MoveMouse"
-   }
-  },
-  {
-   "id": "r3-battle-gaps",
-   "layer": "port",
-   "title": "對戰中的暫停與搖桿未翻譯",
-   "acceptance": "Esc 暫停與恢復、展示中按鍵中止、平手各有一份 trace 逐同步點相同；搖桿控制方式 0、1 翻譯並以 trace 對拍，或在規格 051 記明桌面版不提供的理由。",
-   "verify": {
-    "kind": "present",
-    "paths": [
-     "rust-remake/crates/sf-game/src"
-    ],
-    "pattern": "Unported\\(0x(15DF0|117A3|11827)\\)"
-   },
-   "body": "對戰本身已由四份 trace 對拍，見規格 051「R3 收據：對戰」。對戰迴圈在 ds:3EF1h 位元 2（Esc 切換）時進 15DF0h，原地輪詢該位元，等鍵盤中斷在再按 Esc 時清除；Rust 版回報 Unported。這段迴圈沒有同步點，要先在 sites.json 加點，錄製器才能在暫停中送鍵。118BEh 的控制方式 0、1 讀搖桿（117A3h、11827h），dosgolem 的搖桿埠尚未查證。平手（13963h 寫 NAME.XBB 第 10h 項）與展示中止的路徑已翻譯，缺 trace。"
-  },
-  {
    "id": "r4-full-flow",
    "layer": "port",
-   "title": "結局、標題選單其餘兩項與單打贏整場的路徑未完成",
-   "acceptance": "re/functions.json 中所有遊戲函式為 CONFORMED 或標明不需翻譯。",
-   "body": "已對拍：雙打結果報紙到回標題、單打落敗後接關的再戰與放棄、排行榜的未進榜與進榜輸入名字，見規格 051「R4 收據」。剩下四項。(1) 單打贏下整場時 160AAh 從名單劃掉對手（16376h），回到選角打下一位；Rust 已翻譯，缺 trace，需要能贏兩回合的打法。(2) 打完全部對手的結局 174FEh，result.rs 的 single_finished 回報 Unported(0x174FE)。(3) 標題選單第 2 項（boot.rs 的 unported_mode(g, 0x10D42)）與第 3 項（Unported(0x10826)）。(4) 排行榜寫回 FIGHT.CFG 開檔失敗時，原版以錯誤碼當 handle 寫入，hiscore.rs 回報 Unported(0x1779A)。",
+   "title": "單打通關 trace 未完成",
+   "acceptance": "re/functions.json 的遊戲函式都已翻譯並對拍，或標明不翻譯與未對拍的原因。",
+   "body": "已對拍：雙打結果報紙到回標題、單打落敗後接關的再戰與放棄、排行榜的未進榜與進榜輸入名字、標題選單第 2 項操作設定與第 3 項離開，見規格 051「R4 收據」。剩下單打通關：贏下整場時 160AAh 從名單劃掉對手（16376h）回到選角打下一位，Rust 已翻譯，trace 由 sf-explore 逐回合產生中（規格 051「R4：單打通關探索」）；打完全部對手的結局 174FEh 已翻譯（ending.rs），難度 0 等通關 trace 走到結局後對拍。難度 1、2 與八段角色結局沒有 trace，只依 IDA 翻譯。排行榜寫回 FIGHT.CFG 開檔失敗（1779Ah）與 164D0h 開檔失敗都不翻譯，記在各自模組。",
    "verify": {
-    "kind": "present",
-    "paths": [
-     "rust-remake/crates/sf-game/src"
-    ],
-    "pattern": "Unported\\(0x(174FE|10826|1779A)\\)|unported_mode\\(g, 0x10D42\\)"
+    "kind": "manual",
+    "note": "單打通關 trace（trace-clear-easy-v1）錄到結局與排行榜後回標題，sf-replay 與 lockstep 測試相符即完成"
    }
   },
   {
-   "id": "r5-desktop",
+   "id": "r5-audio",
    "layer": "frontend",
-   "title": "原貌桌面前端未開始",
-   "acceptance": "Windows、macOS、Linux 原生視窗、鍵盤、原版音訊；速度模型依規格 051。",
+   "title": "桌面版沒有聲音",
+   "body": "sf-desktop 已有視窗、鍵盤、滑鼠與速度模型（規格 051「R5」）。桌面 Host 對音效裝置偵測回報沒有裝置，遊戲因此不發音樂與 PCM 請求；音效 driver 呼叫層的請求記在 sf_game::audio::Driver::log，桌面版尚未讀取。",
+   "acceptance": "依規格 050 播放原曲與原四位元 PCM：裝置偵測依設定回報，播放、停止、循環與 PCM 忙碌旗標由桌面 Host 依實際播放提供；暫停、失焦與關閉時停止。正常對戰實際播音，人耳抽聽另記。",
+   "verify": {
+    "kind": "present",
+    "paths": [
+     "rust-remake/crates/sf-desktop/src"
+    ],
+    "pattern": "音效裝置尚未接上"
+   }
+  },
+  {
+   "id": "r5-macos",
+   "layer": "frontend",
+   "title": "桌面版沒有 macOS 建置",
+   "body": "Linux 原生與 Windows（mingw 交叉編譯、Wine 9.0 煙霧測試）已建置，見 rust-remake/tools/desktop/gui_smoke.sh。macOS 依 osxcross 流程。",
+   "acceptance": "Docker 內以 osxcross 建出 x86_64 與 arm64 的 sf-desktop，合成 universal 檔，靜態核對 Mach-O 架構與動態依賴；真機啟動另記。",
    "verify": {
     "kind": "absent",
     "paths": [
-     "rust-remake/crates"
+     "rust-remake/tools/desktop"
     ],
-    "pattern": "name = \"sf-desktop\""
+    "pattern": "apple-darwin"
    }
   },
   {

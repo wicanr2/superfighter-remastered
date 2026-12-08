@@ -20,6 +20,7 @@ use crate::Game;
 pub const SF_COM_SHA256: &str = "f194ff7cce7975aabff3f8ec5f92a8b0ca2db0368c33ed29aba7bd7b70f6392e";
 
 /// `SF.COM` 常駐部分。
+#[derive(Clone)]
 pub struct SfCom {
     /// 解密後的 COM 映像；索引 0 是偏移 100h。
     image: Vec<u8>,

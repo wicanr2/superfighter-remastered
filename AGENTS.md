@@ -194,8 +194,11 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | [啟動鏈 052](docs/spec/052-launcher-chain.md)、[Rust 重現](rust-remake/crates/sf-game/src/launcher.rs) | NOKEY／SF.COM 對 SF.EXE 的可見效果、補丁表、INT 62h 與 Rust 版作法；開機到標題 CONFORMED |
 | [trace 錄製器](rust-remake/tools/oracle/trace_rec/main.go)、[同步點](rust-remake/re/sites.json)、[比較域](rust-remake/re/compare-domain.txt)、[輸入腳本](rust-remake/re/inputs/)、[對戰按鍵產生器](rust-remake/tools/gen_battle_input.py) | dosgolem 端 `sf-rust-trace/1` 錄製，與 Rust 共用的同步點、比較域與 `sf-rust-input/1` 按鍵腳本 |
 | [trace 重播](rust-remake/crates/sf-trace/src/lib.rs)、[sf-replay](rust-remake/crates/sf-trace/src/bin/sf-replay.rs)、[對拍測試](rust-remake/crates/sf-trace/tests/lockstep.rs)、[逐 byte 比對](rust-remake/tools/diff_dump.py) | Rust 端重播與第一個不符處定位 |
+| [對戰快照探索](rust-remake/crates/sf-trace/src/explore.rs)、[sf-explore](rust-remake/crates/sf-trace/src/bin/sf-explore.rs) | 從 trace 走到的對戰快照替 P1 搜尋按鍵、檢查 BIOS tick 推算；只挑輸入，產出仍要 dosgolem 錄製與對拍 |
 | [補丁寫入探針](rust-remake/tools/oracle/patch_probe/main.go)、[常駐記憶體存檔](rust-remake/tools/oracle/resident_dump/main.go)、[常駐碼反組譯](rust-remake/tools/ida/disasm_blob.py) | 啟動鏈證據蒐集；輸出只在 workplace |
 | [rust-remake/README.md](rust-remake/README.md)、[worklist.json](rust-remake/worklist.json)、[檢查工具](rust-remake/tools/worklist.py) | Rust workspace 入口、未完成項與 verify 檢查 |
+| [函式分類](rust-remake/re/functions.json)、[分類工具](rust-remake/tools/re/classify_functions.py) | 327 個函式的子系統、首次使用階段、翻譯與對拍狀態，由 IDA 清單、位址註記與覆蓋率錄製產生 |
+| [Rust 桌面版](rust-remake/crates/sf-desktop/src/lib.rs)、[桌面 Host](rust-remake/crates/sf-desktop/src/host.rs)、[GUI 煙霧測試](rust-remake/tools/desktop/gui_smoke.sh)、[建置映像](rust-remake/tools/docker/desktop.Dockerfile)、[Wine 映像](rust-remake/tools/docker/wine.Dockerfile) | 規格 051 R5：真實時間與回掃、BIOS 鍵盤、滑鼠、畫面掃描與 winit 視窗；Linux／Windows 建置與 Xvfb 正常路徑，Wine 不代替真機 |
 | [rust-remake/tools/ida/](rust-remake/tools/ida/seed_then_export.py)、[函式印出](rust-remake/tools/re/dump_func.py)、[位址索引](rust-remake/re/addresses.json) | IDA 補建入口與全量清單、含位址語意的函式印出 |
 | [開機探針](rust-remake/tools/oracle/boot_probe/main.go)、[覆蓋率探針](rust-remake/tools/oracle/coverage_probe/main.go)、[執行包裝](rust-remake/tools/oracle/run.sh) | dosgolem 端的進入點狀態、DOS 配置與函式覆蓋率；輸出只在 workplace |
 | [集中 HD 接入 049](docs/spec/049-hd-batch-integration.md) | 使用者恢復開發並要求一次正式接入、最後集中抽樣；統合多景與標題／選角／結果既有證據，保留原版操作及回退 |

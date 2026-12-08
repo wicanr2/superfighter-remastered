@@ -9,8 +9,10 @@ pub mod audio;
 pub mod battle;
 pub mod boot;
 pub mod combat;
+pub mod config;
 pub mod draw;
 pub mod ds;
+pub mod ending;
 pub mod fighter;
 pub mod files;
 pub mod gfx;
@@ -99,6 +101,11 @@ impl<'h> Game<'h> {
                     None => self.host.bios_key(code),
                     Some(kbd::ISR) => kbd::isr(self, code),
                     Some(isr) => return Err(Halt::Unported(isr)),
+                },
+                Event::Mouse(mask) => match self.m.mouse.handler {
+                    Some((want, 0x104D1)) if want & mask != 0 => mouse::draw_cursor(self)?,
+                    Some((want, handler)) if want & mask != 0 => return Err(Halt::Unported(handler)),
+                    _ => {}
                 },
             }
         }

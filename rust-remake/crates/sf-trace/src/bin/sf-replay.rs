@@ -38,8 +38,8 @@ fn main() -> ExitCode {
     match replay(&orig, &scratch, trace, dump_at) {
         Ok(r) => {
             println!(
-                "同步點相符 {}、讀取 {}、按鍵 {}（BIOS {}）、trace 記錄 {}",
-                r.syncs_matched, r.reads_served, r.keys_delivered, r.bios_keys, r.records
+                "同步點相符 {}、讀取 {}、按鍵 {}（BIOS {}）、滑鼠 {}、trace 記錄 {}",
+                r.syncs_matched, r.reads_served, r.keys_delivered, r.bios_keys, r.mouse_delivered, r.records
             );
             println!("停止：{:?}", r.halt);
             if let Some(dir) = dump_dir {

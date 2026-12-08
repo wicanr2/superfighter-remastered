@@ -1,0 +1,3 @@
+# Windows 版以 mingw-w64 交叉編譯（映像見 tools/docker/desktop.Dockerfile）。
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"

@@ -8,12 +8,15 @@
 //! | `S <序號> <site> <what> <指令數> <各區雜湊…> <DAC 雜湊> <顯示>` | 同步點 |
 //! | `R <序號> <site> <kind> <值…>` | 環境讀取，值為十六進位 |
 //! | `K <序號> <掃描碼> <bios\|int9>` | 前一個同步點快照之後送達的按鍵，十六進位，放開碼 bit 7 為 1；末欄是原版當時 INT 9 的擁有者 |
+//! | `M <序號> <事件遮罩> <x> <y>` | 前一個同步點快照之後的滑鼠事件：INT 33h 事件遮罩（十六進位，位置沒變的移動為 0）與事件後的游標座標（十進位像素） |
 //! | `END <指令數> <原因>` | 錄製結束 |
 //!
 //! 格式與比較域定義見 `docs/spec/051-rust-native-core.md` 與 `rust-remake/re/`。
 
 use std::collections::VecDeque;
 use std::path::Path;
+
+pub mod explore;
 
 use sf_game::Game;
 use sf_machine::domain::{Domain, Snapshot};
@@ -25,6 +28,7 @@ pub enum Rec {
     Read { seq: u32, site: u32, kind: String, values: Vec<u16> },
     /// `bios` 為真表示原版當時 INT 9 仍是 BIOS。
     Key { seq: u32, scancode: u8, bios: bool },
+    Mouse { seq: u32, mask: u16, x: u16, y: u16 },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -98,6 +102,12 @@ impl Trace {
                         _ => return Err(bad("按鍵目標")),
                     },
                 }),
+                Some("M") => t.records.push(Rec::Mouse {
+                    seq: f[1].parse().map_err(|_| bad("序號"))?,
+                    mask: hex16(f.get(2).ok_or_else(|| bad("欄位數"))?)?,
+                    x: f.get(3).and_then(|v| v.parse().ok()).ok_or_else(|| bad("x"))?,
+                    y: f.get(4).and_then(|v| v.parse().ok()).ok_or_else(|| bad("y"))?,
+                }),
                 Some("END") => t.end = Some((f[1].parse().map_err(|_| bad("指令數"))?, f[2..].join(" "))),
                 Some(other) => return Err(bad(&format!("未知記錄 {other}"))),
             }
@@ -115,6 +125,8 @@ pub struct Replay {
     pub reads_served: u32,
     /// 交給遊戲的 K 記錄數。
     pub keys_delivered: u32,
+    /// 交給遊戲的 M 記錄數。
+    pub mouse_delivered: u32,
     /// 其中送到 BIOS（INT 9 未被遊戲接管）的數目。
     pub bios_keys: u32,
     /// 原版送到 BIOS、Rust 尚未交給 [`Host::bios_key`] 的按鍵。
@@ -135,6 +147,7 @@ impl Replay {
             syncs_matched: 0,
             reads_served: 0,
             keys_delivered: 0,
+            mouse_delivered: 0,
             bios_keys: 0,
             bios_pending: VecDeque::new(),
             route_error: None,
@@ -148,6 +161,7 @@ impl Replay {
             Some(Rec::Sync { seq, site, what, .. }) => format!("trace 下一筆是 #{seq} 同步點 {site:05X} {what}"),
             Some(Rec::Read { seq, site, kind, .. }) => format!("trace 下一筆是 #{seq} 讀取 {site:05X} {kind}"),
             Some(Rec::Key { seq, .. }) => format!("trace 下一筆是 #{seq} 按鍵"),
+            Some(Rec::Mouse { seq, .. }) => format!("trace 下一筆是 #{seq} 滑鼠事件"),
             None => "trace 已無記錄".into(),
         }
     }
@@ -204,15 +218,25 @@ impl Host for Replay {
         }
         self.pos += 1;
         self.syncs_matched += 1;
-        // 錄製器在快照之後注入按鍵，原版的 INT 9 在執行同步點那條指令之前跑完。
+        // 錄製器在快照之後注入按鍵或滑鼠事件，原版的 INT 9 或滑鼠回呼在執行同步點那條指令
+        // 之前跑完。
         let mut events = Vec::new();
-        while let Some(Rec::Key { scancode, bios, .. }) = self.trace.records.get(self.pos) {
-            events.push(Event::Scancode(*scancode));
-            if *bios {
-                self.bios_pending.push_back(*scancode);
+        loop {
+            match self.trace.records.get(self.pos) {
+                Some(Rec::Key { scancode, bios, .. }) => {
+                    events.push(Event::Scancode(*scancode));
+                    if *bios {
+                        self.bios_pending.push_back(*scancode);
+                    }
+                    self.keys_delivered += 1;
+                }
+                Some(Rec::Mouse { mask, .. }) => {
+                    events.push(Event::Mouse(*mask));
+                    self.mouse_delivered += 1;
+                }
+                _ => break,
             }
             self.pos += 1;
-            self.keys_delivered += 1;
         }
         if self.at_end() {
             return Err(Halt::TraceEnd);
@@ -253,6 +277,7 @@ pub struct Report {
     pub syncs_matched: u32,
     pub reads_served: u32,
     pub keys_delivered: u32,
+    pub mouse_delivered: u32,
     pub bios_keys: u32,
     pub records: usize,
     pub dumped: Vec<(String, Vec<u8>)>,
@@ -288,6 +313,7 @@ pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>)
         syncs_matched: host.syncs_matched,
         reads_served: host.reads_served,
         keys_delivered: host.keys_delivered,
+        mouse_delivered: host.mouse_delivered,
         bios_keys: host.bios_keys,
         records,
         dumped: host.dumped,

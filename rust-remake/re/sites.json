@@ -306,6 +306,121 @@
    "site": "178AF",
    "what": "table_wait",
    "note": "排行榜顯示完、清空輸入之後，呼叫 17C71h 等 30 秒之前（按鍵在此交付）"
+  },
+  {
+   "site": "10B2A",
+   "what": "wait_retrace",
+   "note": "操作設定選單每輪等垂直回掃（10B25h 迴圈）之後"
+  },
+  {
+   "site": "10BC5",
+   "what": "wait_tick",
+   "note": "操作設定選單每輪第一次等 BIOS tick 改變（10BBEh 迴圈）之後"
+  },
+  {
+   "site": "10BD0",
+   "what": "wait_tick",
+   "note": "操作設定選單每輪第二次等 BIOS tick 改變（10BC9h 迴圈）之後"
+  },
+  {
+   "site": "1085A",
+   "what": "joystick_wait",
+   "note": "1084Ch 等搖桿 A 按鈕的忙碌迴圈每輪（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "108FF",
+   "what": "joystick_wait",
+   "note": "108F1h 等搖桿 B 按鈕的忙碌迴圈每輪（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "10847",
+   "what": "exit",
+   "note": "標題選單第 3 項：關閉音效 driver 之後、INT 21h AH=4Ch 之前"
+  },
+  {
+   "site": "15DF0",
+   "what": "pause_wait",
+   "note": "對戰暫停（ds:3EF1h 位元 2）的忙碌迴圈每輪：測試位元之前（按鍵在此交付；原版此處不等硬體）。位元 7 設起時也經過一次"
+  },
+  {
+   "site": "17359",
+   "what": "wait_retrace",
+   "note": "製作群每頁（17326h）等垂直回掃（17354h 迴圈）之後、設色號 0、1 之前"
+  },
+  {
+   "site": "1739F",
+   "what": "wait_retrace",
+   "note": "製作群每頁捲入的每一步等垂直回掃（1739Ah 迴圈）之後"
+  },
+  {
+   "site": "173DC",
+   "what": "wait_retrace",
+   "note": "製作群每頁捲回的每一步等垂直回掃（173D7h 迴圈）之後"
+  },
+  {
+   "site": "17228",
+   "what": "ending_wait",
+   "note": "1720Eh 結尾圖等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "167F0",
+   "what": "wait_retrace",
+   "note": "1680Ah 轉色盤後，167E8h 送色號 61h 起 8 色前等垂直回掃（167EBh 迴圈）之後"
+  },
+  {
+   "site": "16BCA",
+   "what": "wait_retrace",
+   "note": "16BE4h 轉色盤後，16BC2h 送色號 26h 起 2 色前等垂直回掃（16BC5h 迴圈）之後"
+  },
+  {
+   "site": "16EEC",
+   "what": "wait_retrace",
+   "note": "16F06h 轉色盤後，16EE4h 送色號 15h 起 4 色前等垂直回掃（16EE7h 迴圈）之後"
+  },
+  {
+   "site": "167BF",
+   "what": "ending_wait",
+   "note": "1668Bh 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "16956",
+   "what": "ending_wait",
+   "note": "168B5h 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "16A89",
+   "what": "ending_wait",
+   "note": "169FEh 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "16B99",
+   "what": "ending_wait",
+   "note": "16B1Fh 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "16EBB",
+   "what": "ending_wait",
+   "note": "16E30h 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "171C0",
+   "what": "ending_wait",
+   "note": "17135h 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "1726B",
+   "what": "ending_wait",
+   "note": "17251h 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "172BC",
+   "what": "ending_wait",
+   "note": "17294h 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
+  },
+  {
+   "site": "172FD",
+   "what": "ending_wait",
+   "note": "172E5h 等按鍵或滑鼠的忙碌迴圈每輪開頭（按鍵在此交付；原版此處不等硬體）"
   }
  ],
  "reads": [
@@ -700,6 +815,632 @@
     "DX"
    ],
    "note": "17C71h 等待迴圈：INT 33h AX=3"
+  },
+  {
+   "site": "10292",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "10293",
+   "values": [
+    "AL"
+   ],
+   "note": "1026Ch 偵測搖桿：IN AL, 201h"
+  },
+  {
+   "site": "1085E",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "1084Ch：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "1086D",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "1086F",
+   "values": [
+    "AX"
+   ],
+   "note": "1084Ch：INT 16h AH=0"
+  },
+  {
+   "site": "10882",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "10883",
+   "values": [
+    "AL"
+   ],
+   "note": "1084Ch 等搖桿 A 按鈕：IN AL, 201h"
+  },
+  {
+   "site": "10896",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "10897",
+   "values": [
+    "AL"
+   ],
+   "note": "1084Ch 等搖桿 A 軸歸零：IN AL, 201h"
+  },
+  {
+   "site": "108AE",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "108AF",
+   "values": [
+    "AL"
+   ],
+   "note": "1084Ch 量搖桿 A 軸：IN AL, 201h"
+  },
+  {
+   "site": "10903",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "108F1h：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "10912",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "10914",
+   "values": [
+    "AX"
+   ],
+   "note": "108F1h：INT 16h AH=0"
+  },
+  {
+   "site": "10927",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "10928",
+   "values": [
+    "AL"
+   ],
+   "note": "108F1h 等搖桿 B 按鈕：IN AL, 201h"
+  },
+  {
+   "site": "1093E",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "1093F",
+   "values": [
+    "AL"
+   ],
+   "note": "108F1h 等搖桿 B 軸歸零：IN AL, 201h"
+  },
+  {
+   "site": "10956",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "10957",
+   "values": [
+    "AL"
+   ],
+   "note": "108F1h 量搖桿 B 軸：IN AL, 201h"
+  },
+  {
+   "site": "10B6C",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "操作設定選單：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "10B7B",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "10B7D",
+   "values": [
+    "AX"
+   ],
+   "note": "操作設定選單：INT 16h AH=0"
+  },
+  {
+   "site": "10B87",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "10B89",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "操作設定選單：INT 33h AX=3"
+  },
+  {
+   "site": "10840",
+   "kind": "mouse_reset",
+   "capture": "after",
+   "after": "10842",
+   "values": [
+    "AX",
+    "BX"
+   ],
+   "note": "離開：INT 33h AX=0"
+  },
+  {
+   "site": "184BA",
+   "kind": "pcm_busy",
+   "capture": "before",
+   "values": [
+    "mem8:09E2:150C"
+   ],
+   "note": "184ADh 關閉 driver 前等 PCM 播完（cs:word_1979C 低位元組）"
+  },
+  {
+   "site": "117AE",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "117AF",
+   "values": [
+    "AL"
+   ],
+   "note": "117A3h 對戰讀搖桿 A：等四軸歸零"
+  },
+  {
+   "site": "117C9",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "117CA",
+   "values": [
+    "AL"
+   ],
+   "note": "117A3h 對戰讀搖桿 A：兩軸計數"
+  },
+  {
+   "site": "117E6",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "117E7",
+   "values": [
+    "AL"
+   ],
+   "note": "117A3h 對戰讀搖桿 A：按鈕"
+  },
+  {
+   "site": "11832",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "11833",
+   "values": [
+    "AL"
+   ],
+   "note": "11827h 對戰讀搖桿 B：等四軸歸零"
+  },
+  {
+   "site": "1184D",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "1184E",
+   "values": [
+    "AL"
+   ],
+   "note": "11827h 對戰讀搖桿 B：兩軸計數"
+  },
+  {
+   "site": "11867",
+   "kind": "game_port",
+   "capture": "after",
+   "after": "11868",
+   "values": [
+    "AL"
+   ],
+   "note": "11827h 對戰讀搖桿 B：按鈕"
+  },
+  {
+   "site": "16535",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "16531h 清鍵盤：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16544",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "16546",
+   "values": [
+    "AX"
+   ],
+   "note": "16531h 清鍵盤：INT 16h AH=0"
+  },
+  {
+   "site": "1722C",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "1720Eh 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "1723B",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "1723D",
+   "values": [
+    "AX"
+   ],
+   "note": "1720Eh 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "17247",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "17249",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "1720Eh 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "167C3",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "1668Bh 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "167D2",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "167D4",
+   "values": [
+    "AX"
+   ],
+   "note": "1668Bh 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "167DE",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "167E0",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "1668Bh 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "1695A",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "168B5h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16969",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "1696B",
+   "values": [
+    "AX"
+   ],
+   "note": "168B5h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "16975",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "16977",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "168B5h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "16A8D",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "169FEh 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16A9C",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "16A9E",
+   "values": [
+    "AX"
+   ],
+   "note": "169FEh 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "16AA8",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "16AAA",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "169FEh 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "16B9D",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "16B1Fh 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16BAC",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "16BAE",
+   "values": [
+    "AX"
+   ],
+   "note": "16B1Fh 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "16BB8",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "16BBA",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "16B1Fh 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "16D8C",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "16CB4h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16D9B",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "16D9D",
+   "values": [
+    "AX"
+   ],
+   "note": "16CB4h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "16DA7",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "16DA9",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "16CB4h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "16EBF",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "16E30h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "16ECE",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "16ED0",
+   "values": [
+    "AX"
+   ],
+   "note": "16E30h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "16EDA",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "16EDC",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "16E30h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "17091",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "16FC4h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "170A0",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "170A2",
+   "values": [
+    "AX"
+   ],
+   "note": "16FC4h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "170AC",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "170AE",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "16FC4h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "171C4",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "17135h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "171D3",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "171D5",
+   "values": [
+    "AX"
+   ],
+   "note": "17135h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "171DF",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "171E1",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "17135h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "1726F",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "17251h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "1727E",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "17280",
+   "values": [
+    "AX"
+   ],
+   "note": "17251h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "1728A",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "1728C",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "17251h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "172C0",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "17294h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "172CF",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "172D1",
+   "values": [
+    "AX"
+   ],
+   "note": "17294h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "172DB",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "172DD",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "17294h 等按鍵：INT 33h AX=3"
+  },
+  {
+   "site": "17301",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "172E5h 等按鍵：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "17310",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "17312",
+   "values": [
+    "AX"
+   ],
+   "note": "172E5h 等按鍵：INT 16h AH=0"
+  },
+  {
+   "site": "1731C",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "1731E",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "172E5h 等按鍵：INT 33h AX=3"
   }
  ]
 }

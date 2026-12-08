@@ -40,6 +40,7 @@ pub const SEG001: u16 = ida_para(0x1829);
 pub const STACK_SEG: u16 = ida_para(0x1EB2);
 pub const VRAM_SEG: u16 = 0xA000;
 
+#[derive(Clone)]
 pub struct Machine {
     pub mem: Memory,
     pub vga: vga::Vga,

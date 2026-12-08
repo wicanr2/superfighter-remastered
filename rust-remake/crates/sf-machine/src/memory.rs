@@ -13,6 +13,7 @@ pub fn linear(seg: u16, off: u16) -> u32 {
     ((seg as u32) << 4).wrapping_add(off as u32) & MASK
 }
 
+#[derive(Clone)]
 pub struct Memory {
     bytes: Box<[u8]>,
 }

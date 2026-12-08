@@ -1,6 +1,6 @@
 //! 進入點與開機：記憶體配置、洗牌、CPU 校準、音效與滑鼠初始化、主迴圈分派。
 
-use crate::{audio, ds, files, gfx, launcher, modes, mouse, title, Game};
+use crate::{audio, config, ds, files, gfx, launcher, modes, mouse, title, Game};
 use sf_machine::{Flow, Halt, ReadKind, DATA_SEG, PSP};
 
 /// 10793h：SF.EXE 進入點。
@@ -32,24 +32,43 @@ pub fn start(g: &mut Game) -> Flow<()> {
             1 => modes::versus(g)?,
             2 => {
                 mouse::hide_cursor(g);
-                unported_mode(g, 0x10D42)?
+                config::config(g)?
             }
             4 => modes::demo(g)?,
-            3 => return Err(Halt::Unported(0x10826)),
+            3 => return quit(g),
             _ => {}
         }
     }
 }
 
-/// 尚未翻譯的分派目標：入口是對拍檢查點。
-fn unported_mode(g: &mut Game, site: u32) -> Flow<()> {
-    g.sync(site)?;
-    Err(Halt::Unported(site))
+/// ds:854h：離開時印在文字模式第 0 列的 80 字版權字串，以 `$` 結尾。
+const MSG_BANNER: u16 = 0x0854;
+
+/// 10826h：標題選單第 3 項，離開。
+///
+/// 淡出、回文字模式、以 INT 21h AH=49h 釋放 ds:0Ch 的配置區塊（不檢查結果）、
+/// 1060Fh 以 INT 10h AH=2／AH=9 把 ds:854h 逐字印在第 0 列（屬性 1Fh）、INT 33h AX=0
+/// 重設滑鼠、184ADh 關閉音效 driver，再以 INT 21h AH=4Ch 結束。結束碼是 184ADh 返回時的
+/// AL：driver 已安裝時為 08h，否則是滑鼠重設回傳的 AL。
+///
+/// 文字模式的畫面記憶體不在比較域，Rust 不畫，字串放進 [`Halt::Exit`]。
+fn quit(g: &mut Game) -> Flow<()> {
+    gfx::fade(g, 1)?;
+    g.m.vga.set_mode(3);
+    let seg = g.ds16(ds::SCREEN_BUF_SEG);
+    let _ = g.m.dos.free(seg);
+    let banner = g.ds_dollar(MSG_BANNER);
+    exit_program(g, banner)
 }
 
-/// 1083Dh：重設滑鼠、關閉 driver、以 INT 21h AH=4Ch 結束。
+/// 1083Dh：INT 33h AX=0 重設滑鼠（登記的回呼一併清掉）、184ADh 關閉 driver、以
+/// INT 21h AH=4Ch 結束。記憶體配置失敗時從進入點直接跳來，這時 driver 還沒安裝。
+/// `message` 是結束前印在畫面上的字串。
 fn exit_program(g: &mut Game, message: String) -> Flow<()> {
-    audio::stop_music(g)?;
+    let ax = g.read(0x10840, ReadKind::MouseReset)?[0];
+    g.m.mouse.handler = None;
+    audio::shutdown(g, ax as u8)?;
+    g.sync(0x10847)?;
     Err(Halt::Exit(message))
 }
 

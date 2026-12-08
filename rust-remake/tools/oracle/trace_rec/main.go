@@ -11,6 +11,15 @@
 // typematic 重複碼，所以按住期間不會有腳本以外的掃描碼。INT 9 仍是 BIOS 時，按下碼直接
 // 以 BIOS 字元放進鍵盤緩衝（Shift 由錄製器追蹤，字母依 Shift 決定大小寫），放開碼與 Shift
 // 不產生字元。K 記錄註明 bios 或 int9。
+//
+// 腳本也可在同步點移動滑鼠（move X Y，dosgolem 的像素座標）或按下、放開滑鼠鍵（press N、
+// release N，0 左 1 右 2 中），寫出 M 記錄：序號、這次事件的 INT 33h 事件遮罩（位置沒變的
+// 移動為 0）、事件後的游標座標。遊戲以 AX=0Ch 登記的回呼由 dosgolem 排入佇列，在同步點那條指令之前
+// 以遠呼叫執行；同一次同步點的滑鼠與鍵盤動作不能混用，免得回呼與 IRQ1 的先後依實作而定。
+//
+// -coverage 指定 IDA 函式清單時，在每個函式入口計數，結束時另寫 coverage.json：每個命中函式的
+// 觸發次數、第一次命中時的 trace 序號與指令數。中斷、滑鼠回呼開始的那一步會連同處理常式的
+// 第一道指令一起執行，所以只經由中斷或回呼進入的函式不會被計到。輸出只有位址與計數。
 package main
 
 import (
@@ -233,17 +242,40 @@ func (b *biosKeys) key(o *oracle.Oracle, scan uint8, up bool) {
 	}
 }
 
-// keyAction 是輸入腳本的一列：第 hit 次記錄同步點 site 之後按下或放開 scan。
+// keyAction 是輸入腳本的一列：第 hit 次記錄同步點 site 之後按下或放開 scan，
+// 或是滑鼠動作（mouse 非空：move、press、release）。
 type keyAction struct {
-	site uint32
-	hit  int
-	up   bool
-	scan uint8
-	used bool
+	site  uint32
+	hit   int
+	up    bool
+	scan  uint8
+	mouse string
+	x, y  int
+	btn   int
+	used  bool
 }
 
-// parseInput 讀 sf-rust-input/1：首行為格式名，其餘每列「同步點 第幾次 down|up 掃描碼」，
-// 位址與掃描碼為十六進位，次數從 1 起算，# 之後為註解。同一同步點的多列依檔案順序送出。
+func (a keyAction) String() string {
+	switch a.mouse {
+	case "move":
+		return fmt.Sprintf("%05X 第 %d 次 move %d %d", a.site, a.hit, a.x, a.y)
+	case "press", "release":
+		return fmt.Sprintf("%05X 第 %d 次 %s %d", a.site, a.hit, a.mouse, a.btn)
+	}
+	return fmt.Sprintf("%05X 第 %d 次 %s %02X", a.site, a.hit, map[bool]string{true: "up", false: "down"}[a.up], a.scan)
+}
+
+// 滑鼠回呼返回哨兵（dosgolem machine.StubSeg:CallbackRetOff）。回呼開始的那一步會連同
+// 回呼第一道指令一起執行；本作的回呼 104D1h 第一道是 sti，不動堆疊，所以那一步之後
+// 堆疊頂端就是這個返回位址。
+const (
+	callbackRetSeg = 0x0080
+	callbackRetOff = 0x0410
+)
+
+// parseInput 讀 sf-rust-input/1：首行為格式名，其餘每列「同步點 第幾次 down|up 掃描碼」、
+// 「同步點 第幾次 move X Y」或「同步點 第幾次 press|release 鍵號」。位址與掃描碼為十六進位，
+// 座標與鍵號為十進位，次數從 1 起算，# 之後為註解。同一同步點的多列依檔案順序送出。
 func parseInput(path string) []keyAction {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -263,12 +295,38 @@ func parseInput(path string) []keyAction {
 			continue
 		}
 		bad := func(why string) { panic(fmt.Sprintf("輸入腳本第 %d 行：%s", n+2, why)) }
-		if len(f) != 4 {
+		if len(f) < 4 {
 			bad("欄位數")
 		}
 		hit, err := strconv.Atoi(f[1])
 		if err != nil || hit < 1 {
 			bad("次數")
+		}
+		switch f[2] {
+		case "move":
+			if len(f) != 5 {
+				bad("欄位數")
+			}
+			x, ex := strconv.Atoi(f[3])
+			y, ey := strconv.Atoi(f[4])
+			if ex != nil || ey != nil || x < 0 || y < 0 {
+				bad("座標")
+			}
+			out = append(out, keyAction{site: hexAddr(f[0]), hit: hit, mouse: "move", x: x, y: y})
+			continue
+		case "press", "release":
+			if len(f) != 4 {
+				bad("欄位數")
+			}
+			b, err := strconv.Atoi(f[3])
+			if err != nil || b < 0 || b > 2 {
+				bad("滑鼠鍵號")
+			}
+			out = append(out, keyAction{site: hexAddr(f[0]), hit: hit, mouse: f[2], btn: b})
+			continue
+		}
+		if len(f) != 4 {
+			bad("欄位數")
 		}
 		if f[2] != "down" && f[2] != "up" {
 			bad("動作")
@@ -300,6 +358,7 @@ func main() {
 	budget := flag.Uint64("budget", 400_000_000, "最多執行指令數")
 	dumpAt := flag.Int("dump-at", -1, "另存此序號同步點的完整比較域")
 	input := flag.String("input", "", "輸入腳本（sf-rust-input/1），在指定同步點按下或放開鍵")
+	coverage := flag.String("coverage", "", "IDA 函式清單 JSON；給定時記錄函式入口覆蓋率到 coverage.json")
 	flag.Parse()
 	if *out == "" || *scratch == "" {
 		panic("需要 -out 與 -scratch")
@@ -361,7 +420,8 @@ func main() {
 	// hook 會再觸發一次。觸發後的下一步以 step guard 比較中斷計數來分辨：
 	// 同步點保留第一次觸發（快照在中斷之前，與 Rust 版在同步點處理事件的順序相同），
 	// 略過 IRET 回來的那一次；讀取點丟掉被搶先的那次，以真正執行時的值為準。
-	// 本錄製器不送滑鼠事件，也沒有週期遠呼叫，所以非同步來源只有 IRQ0 與 IRQ1。
+	// 滑鼠回呼也會搶先：回呼開始時堆疊頂端是返回哨兵，回呼結束後回到同一位址，處理方式
+	// 與中斷相同。沒有週期遠呼叫，所以非同步來源只有 IRQ0、IRQ1 與滑鼠回呼。
 	type pendingHook struct {
 		lin        uint32
 		sync       bool
@@ -379,7 +439,12 @@ func main() {
 	guard = func(o *oracle.Oracle) error {
 		o.SetStepGuard(nil)
 		t, k := irqs(o)
-		if t != pend.irq0 || k != pend.irq1 {
+		r := o.Regs()
+		callback := o.Word(oracle.Far(r.SS, r.SP)) == callbackRetOff && o.Word(oracle.Far(r.SS, r.SP+2)) == callbackRetSeg
+		if callback && !pend.sync {
+			return fmt.Errorf("滑鼠回呼在讀取點 %05X 搶先", pend.lin+idaToLin)
+		}
+		if t != pend.irq0 || k != pend.irq1 || callback {
 			if pend.sync {
 				resume, resumeSet = pend.lin, true
 			}
@@ -457,12 +522,40 @@ func main() {
 				stop = true
 				return
 			}
+			kinds := map[bool]bool{}
 			for i := range script {
 				a := &script[i]
 				if a.used || a.site != site || a.hit != hits[site] {
 					continue
 				}
 				a.used = true
+				kinds[a.mouse != ""] = true
+				if len(kinds) > 1 {
+					panic(fmt.Sprintf("同步點 %05X 第 %d 次同時有滑鼠與鍵盤動作", site, hits[site]))
+				}
+				if a.mouse != "" {
+					var mask uint16
+					switch a.mouse {
+					case "move":
+						x0, y0 := o.Mouse()
+						if err := o.MoveMouse(a.x, a.y); err != nil {
+							panic(err)
+						}
+						if x1, y1 := o.Mouse(); x1 != x0 || y1 != y0 {
+							mask = 1
+						}
+					case "press":
+						o.PressButton(a.btn)
+						mask = 1 << (1 + 2*a.btn)
+					case "release":
+						o.ReleaseButton(a.btn)
+						mask = 1 << (2 + 2*a.btn)
+					}
+					x, y := o.Mouse()
+					fmt.Fprintf(w, "M %d %04X %d %d\n", seq, mask, x, y)
+					seq++
+					continue
+				}
 				code := a.scan
 				if a.up {
 					code |= 0x80
@@ -505,6 +598,44 @@ func main() {
 		})
 	}
 
+	// 覆蓋率 hook 掛在同步點之後，進入點 10793h 的 started 先由同步點設好。
+	type covHit struct {
+		Count     uint64 `json:"count"`
+		FirstSeq  int    `json:"first_seq"`
+		FirstStep uint64 `json:"first_step"`
+	}
+	cov := map[string]*covHit{}
+	covFunctions := 0
+	if *coverage != "" {
+		raw, err := os.ReadFile(*coverage)
+		if err != nil {
+			panic(err)
+		}
+		var inv struct {
+			Functions []struct {
+				Start uint32 `json:"start"`
+			} `json:"functions"`
+		}
+		if err := json.Unmarshal(raw, &inv); err != nil {
+			panic(err)
+		}
+		covFunctions = len(inv.Functions)
+		for _, fn := range inv.Functions {
+			key := fmt.Sprintf("%05X", fn.Start)
+			o.OnCall(at(fn.Start), func(o *oracle.Oracle) {
+				if !started || stop {
+					return
+				}
+				h := cov[key]
+				if h == nil {
+					h = &covHit{FirstSeq: seq, FirstStep: o.Steps()}
+					cov[key] = h
+				}
+				h.Count++
+			})
+		}
+	}
+
 	reason := "budget"
 	for done := uint64(0); done < *budget; done += 100_000 {
 		if err := o.Run(100_000); err != nil {
@@ -519,9 +650,22 @@ func main() {
 	fmt.Fprintf(w, "END %d %s\n", o.Steps(), reason)
 	w.Flush()
 	f.Close()
+	if *coverage != "" {
+		result := map[string]any{
+			"schema":           "sf-rust-coverage/2",
+			"inventory_sha256": fileSHA(*coverage),
+			"function_count":   covFunctions,
+			"end":              fmt.Sprintf("%d %s", o.Steps(), reason),
+			"hits":             cov,
+		}
+		b, _ := json.MarshalIndent(result, "", " ")
+		if err := os.WriteFile(filepath.Join(*out, "coverage.json"), append(b, '\n'), 0o644); err != nil {
+			panic(err)
+		}
+	}
 	for _, a := range script {
 		if !a.used {
-			fmt.Fprintf(os.Stderr, "輸入腳本未用到：%05X 第 %d 次 %s %02X\n", a.site, a.hit, map[bool]string{true: "up", false: "down"}[a.up], a.scan)
+			fmt.Fprintf(os.Stderr, "輸入腳本未用到：%s\n", a)
 			os.Exit(1)
 		}
 	}

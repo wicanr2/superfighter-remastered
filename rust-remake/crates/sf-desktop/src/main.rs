@@ -1,0 +1,260 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+//! 《快打至尊》Rust 重寫版的桌面程式（原貌）。
+//!
+//! 用法：`sf-desktop [原版目錄] [存檔目錄]`
+//!
+//! - 原版目錄：玩家自備、含 `SF.EXE` 等原檔的目錄，只讀。省略時依序找環境變數 `SF_ORIG`、
+//!   執行檔旁的 `original/`。
+//! - 存檔目錄：遊戲寫回的檔案（排行榜的 FIGHT.CFG）放這裡。省略時用作業系統的使用者資料目錄。
+//!
+//! F11 切換全螢幕。關閉視窗即結束。
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::rc::Rc;
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use sf_desktop::real_platform::{FrameSlot, RealPlatform};
+use sf_desktop::screen::{self, Placement};
+use sf_desktop::{clock, keymap, run, Desktop, Input};
+use sf_machine::Halt;
+use softbuffer::{Context, Surface};
+use winit::application::ApplicationHandler;
+use winit::dpi::LogicalSize;
+use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::{Fullscreen, Window, WindowId};
+
+enum UserEvent {
+    /// 遊戲執行緒送出了新畫格。
+    Frame,
+    /// 遊戲執行緒結束。
+    Finished,
+}
+
+struct App {
+    window: Option<Rc<Window>>,
+    surface: Option<Surface<Rc<Window>, Rc<Window>>>,
+    slot: Arc<Mutex<FrameSlot>>,
+    inputs: Sender<Input>,
+    size: (u32, u32),
+}
+
+impl App {
+    fn send(&self, i: Input) {
+        let _ = self.inputs.send(i);
+    }
+
+    fn redraw(&mut self) {
+        let (Some(window), Some(surface)) = (self.window.as_ref(), self.surface.as_mut()) else { return };
+        let size = window.inner_size();
+        let (Some(w), Some(h)) = (std::num::NonZeroU32::new(size.width), std::num::NonZeroU32::new(size.height)) else {
+            return;
+        };
+        if (size.width, size.height) != self.size {
+            if surface.resize(w, h).is_err() {
+                return;
+            }
+            self.size = (size.width, size.height);
+        }
+        let Ok(mut buffer) = surface.buffer_mut() else { return };
+        {
+            let mut s = self.slot.lock().unwrap();
+            screen::blit(&s.frame, &mut buffer, size.width, size.height);
+            s.fresh = false;
+        }
+        let _ = buffer.present();
+    }
+}
+
+impl ApplicationHandler<UserEvent> for App {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let attrs = Window::default_attributes().with_title("快打至尊").with_inner_size(LogicalSize::new(960.0, 720.0));
+        let window = match event_loop.create_window(attrs) {
+            Ok(w) => Rc::new(w),
+            Err(e) => {
+                eprintln!("無法建立視窗：{e}");
+                event_loop.exit();
+                return;
+            }
+        };
+        // 遊戲自己畫游標。
+        window.set_cursor_visible(false);
+        let surface = Context::new(window.clone()).and_then(|c| Surface::new(&c, window.clone()));
+        match surface {
+            Ok(s) => self.surface = Some(s),
+            Err(e) => {
+                eprintln!("無法建立繪圖面：{e}");
+                event_loop.exit();
+                return;
+            }
+        }
+        self.window = Some(window);
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        match event {
+            UserEvent::Frame => {
+                if let Some(w) = &self.window {
+                    w.request_redraw();
+                }
+            }
+            UserEvent::Finished => event_loop.exit(),
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => {
+                self.send(Input::Quit);
+                event_loop.exit();
+            }
+            WindowEvent::RedrawRequested => self.redraw(),
+            WindowEvent::Resized(_) => {
+                if let Some(w) = &self.window {
+                    w.request_redraw();
+                }
+            }
+            WindowEvent::Focused(false) => self.send(Input::FocusLost),
+            WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
+                // 失焦時的合成事件不送：失焦由 FocusLost 放開全部按鍵。自動重複由宿主依鍵盤規格產生。
+                if is_synthetic || event.repeat {
+                    return;
+                }
+                let PhysicalKey::Code(code) = event.physical_key else { return };
+                let down = event.state == ElementState::Pressed;
+                if code == KeyCode::F11 {
+                    if down {
+                        if let Some(w) = &self.window {
+                            let full = w.fullscreen().is_some();
+                            w.set_fullscreen(if full { None } else { Some(Fullscreen::Borderless(None)) });
+                        }
+                    }
+                    return;
+                }
+                if let Some(scan) = keymap::scan(code) {
+                    self.send(if down { Input::KeyDown(scan) } else { Input::KeyUp(scan) });
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                let p = Placement::fit(self.size.0.max(1), self.size.1.max(1));
+                let (x, y) = p.to_frame(position.x, position.y);
+                self.send(Input::MouseMove { x, y });
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let n = match button {
+                    MouseButton::Left => 0,
+                    MouseButton::Right => 1,
+                    _ => return,
+                };
+                self.send(Input::MouseButton { button: n, down: state == ElementState::Pressed });
+            }
+            _ => {}
+        }
+    }
+}
+
+fn original_dir(arg: Option<String>) -> Option<PathBuf> {
+    if let Some(a) = arg {
+        return Some(PathBuf::from(a));
+    }
+    if let Ok(a) = std::env::var("SF_ORIG") {
+        return Some(PathBuf::from(a));
+    }
+    let exe = std::env::current_exe().ok()?;
+    let d = exe.parent()?.join("original");
+    d.is_dir().then_some(d)
+}
+
+/// 作業系統的使用者資料目錄下的 `superfighter-rust`。
+fn save_dir(arg: Option<String>) -> Option<PathBuf> {
+    if let Some(a) = arg {
+        return Some(PathBuf::from(a));
+    }
+    let base = if cfg!(windows) {
+        PathBuf::from(std::env::var_os("APPDATA")?)
+    } else if cfg!(target_os = "macos") {
+        PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support")
+    } else if let Some(x) = std::env::var_os("XDG_DATA_HOME") {
+        PathBuf::from(x)
+    } else {
+        PathBuf::from(std::env::var_os("HOME")?).join(".local/share")
+    };
+    Some(base.join("superfighter-rust"))
+}
+
+fn main() -> ExitCode {
+    let mut args = std::env::args().skip(1);
+    let Some(orig) = original_dir(args.next()) else {
+        eprintln!("找不到原版目錄：請以第一個參數或環境變數 SF_ORIG 指定含 SF.EXE 的目錄");
+        return ExitCode::from(2);
+    };
+    let Some(save) = save_dir(args.next()) else {
+        eprintln!("找不到使用者資料目錄：請以第二個參數指定存檔目錄");
+        return ExitCode::from(2);
+    };
+    if let Err(e) = std::fs::create_dir_all(&save) {
+        eprintln!("無法建立存檔目錄 {}：{e}", save.display());
+        return ExitCode::from(2);
+    }
+
+    let event_loop = match EventLoop::<UserEvent>::with_user_event().build() {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("無法啟動視窗系統：{e}");
+            return ExitCode::from(1);
+        }
+    };
+    let (tx, rx) = mpsc::channel();
+    let slot = Arc::new(Mutex::new(FrameSlot::default()));
+    let (done_tx, done_rx) = mpsc::channel();
+    let notify = event_loop.create_proxy();
+    let finished = event_loop.create_proxy();
+    let game_slot = slot.clone();
+    // DOS 時間從主機時刻起算（UTC；只影響亂數初值與相對等待）。
+    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let tick_base = clock::ticks_since_midnight(seconds);
+    std::thread::spawn(move || {
+        let platform = RealPlatform::new(rx, game_slot, Box::new(move || {
+            let _ = notify.send_event(UserEvent::Frame);
+        }));
+        let mut desktop = Desktop::new(platform, tick_base);
+        let result = run(&orig, &save, &mut desktop);
+        let _ = done_tx.send(result);
+        let _ = finished.send_event(UserEvent::Finished);
+    });
+
+    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0) };
+    if let Err(e) = event_loop.run_app(&mut app) {
+        eprintln!("視窗事件迴圈錯誤：{e}");
+    }
+    app.send(Input::Quit);
+    drop(app);
+    match done_rx.recv_timeout(Duration::from_secs(3)) {
+        Ok(Ok(Halt::Exit(msg))) => {
+            if !msg.is_empty() {
+                println!("{msg}");
+            }
+            ExitCode::SUCCESS
+        }
+        Ok(Ok(Halt::Quit)) => ExitCode::SUCCESS,
+        Ok(Ok(h)) => {
+            eprintln!("遊戲停止：{h:?}");
+            ExitCode::from(1)
+        }
+        Ok(Err(e)) => {
+            eprintln!("{e}");
+            ExitCode::from(2)
+        }
+        Err(_) => {
+            eprintln!("遊戲執行緒沒有在 3 秒內結束");
+            ExitCode::from(1)
+        }
+    }
+}

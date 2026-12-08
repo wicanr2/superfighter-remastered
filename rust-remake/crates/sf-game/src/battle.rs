@@ -5,7 +5,7 @@
 
 use crate::fighter::{self, P1, P2};
 use crate::{audio, combat, draw, ds, files, gfx, input, kbd, launcher, load, physics, rng, score, Game};
-use sf_machine::{Flow, Halt, ReadKind, VRAM_SEG};
+use sf_machine::{Flow, ReadKind, VRAM_SEG};
 
 /// 開場／收場進度（ds:131Ah），到 FFFFh 時迴圈結束。〔強推論〕
 pub const PHASE: u16 = 0x131A;
@@ -103,7 +103,7 @@ fn start_round(g: &mut Game) -> Flow<()> {
 }
 
 /// 15D9Fh–15E3Ch：每格一次，直到時間到或有人倒地（回傳真），展示被中止時回傳假。
-fn fight(g: &mut Game) -> Flow<bool> {
+pub fn fight(g: &mut Game) -> Flow<bool> {
     loop {
         // 15D9Fh 補丁為 `call 10059h`：記下 BIOS tick，格數加一。
         g.sync(0x15D9F)?;
@@ -132,9 +132,13 @@ fn fight(g: &mut Game) -> Flow<bool> {
         }
         let flags = g.ds8(kbd::BATTLE_FLAGS);
         if flags & 0x84 != 0 {
-            // 15DF0h：暫停中空轉，等 ISR 清掉位元 2。
-            if g.ds8(kbd::BATTLE_FLAGS) & 4 != 0 {
-                return Err(Halt::Unported(0x15DF0));
+            // 15DF0h：暫停中原地輪詢，等鍵盤中斷在再按 Esc 時清掉位元 2。原版只要位元 2 或 7
+            // 有一個設起就經過這裡一次。按鍵在同步點交付，ISR 在下一次檢查之前跑完。
+            loop {
+                g.sync(0x15DF0)?;
+                if g.ds8(kbd::BATTLE_FLAGS) & 4 == 0 {
+                    break;
+                }
             }
             if flags & 0x80 != 0 {
                 return Ok(false);

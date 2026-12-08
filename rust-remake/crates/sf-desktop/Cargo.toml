@@ -1,0 +1,13 @@
+[package]
+name = "sf-desktop"
+description = "《快打至尊》Rust 重寫版的桌面宿主：真實時間、BIOS 鍵盤、滑鼠與畫面掃描"
+edition.workspace = true
+version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+sf-machine = { path = "../sf-machine" }
+sf-game = { path = "../sf-game" }
+winit = "0.30.13"
+softbuffer = "0.4.8"

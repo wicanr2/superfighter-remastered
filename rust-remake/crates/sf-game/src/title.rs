@@ -42,14 +42,18 @@ fn loop_count(cx: u16) -> u32 {
     }
 }
 
-/// 10479h：以色號 33h 畫目前選項（ds:18h）的框。
-///
-/// 框座標取自 ds:800h + ds:18h × 8。上緣自左向右寫 x1 − x0 + 1 點；右緣從上緣終點的
-/// 下一點起往下寫 y1 − y0 − 1 點；再反向（std）寫下緣與左緣。ds:18h 為 4 時讀到
-/// 選項框表之後的 ds:820h，原版照樣畫，這裡也照樣算。
+/// 10479h：以色號 33h 畫目前選項（ds:18h）的框，框座標取自 ds:800h + ds:18h × 8。
+/// ds:18h 為 4 時讀到選項框表之後的 ds:820h，原版照樣畫，這裡也照樣算。
 fn draw_menu_box(g: &mut Game) {
+    draw_frame(g, ds::MENU_BOXES.wrapping_add(g.ds16(ds::TOP_MODE) << 3));
+}
+
+/// 10479h 與 10CEAh 共用的畫法：在 A000h 以色號 33h 畫 ds:`b` 的框（x0, y0, x1, y1 四個字組）。
+///
+/// 上緣自左向右寫 x1 − x0 + 1 點；右緣從上緣終點的下一點起往下寫 y1 − y0 − 1 點；
+/// 再反向（std）寫下緣與左緣。
+pub(crate) fn draw_frame(g: &mut Game, b: u16) {
     const COLOUR: u8 = 0x33;
-    let b = ds::MENU_BOXES.wrapping_add(g.ds16(ds::TOP_MODE) << 3);
     let x0 = g.ds16(b);
     let y0 = g.ds16(b.wrapping_add(2));
     let x1 = g.ds16(b.wrapping_add(4));

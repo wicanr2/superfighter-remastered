@@ -27,6 +27,9 @@ pub enum ReadKind {
     SoundDigital,
     /// INT 21h AH=2Ch → [CX 時:分, DX 秒:百分之一秒]
     DosTime,
+    /// `in al, 201h` 遊戲埠 → [AL]：低 4 位元為四軸單穩態輸出（1 表示仍在計時），
+    /// 高 4 位元為四個按鈕（0 表示按下）。沒有搖桿時全為 1。
+    GamePort,
 }
 
 impl ReadKind {
@@ -41,6 +44,7 @@ impl ReadKind {
             ReadKind::SoundMidi => "sound_midi",
             ReadKind::SoundDigital => "sound_digital",
             ReadKind::DosTime => "dos_time",
+            ReadKind::GamePort => "game_port",
         }
     }
 }
@@ -51,6 +55,9 @@ pub enum Event {
     /// 鍵盤控制器送出的掃描碼（放開碼 bit 7 為 1）。此刻 INT 9 指向誰就由誰處理：
     /// 遊戲自己的處理常式（[`Machine::int9`](crate::Machine::int9)）或 BIOS（[`Host::bios_key`]）。
     Scancode(u8),
+    /// 滑鼠驅動的事件（INT 33h 事件遮罩；位置沒變的移動為 0）。遊戲以 AX=0Ch 登記的遮罩
+    /// 涵蓋這次事件時執行登記的回呼。位置與按鍵狀態由之後的 `mouse_state` 讀取提供。
+    Mouse(u16),
 }
 
 /// 遊戲停止執行的原因。翻譯函式以 `Result<_, Halt>` 傳遞，讓對拍在第一個不符處停下。
@@ -64,6 +71,8 @@ pub enum Halt {
     Unported(u32),
     /// 原版結束程式（INT 21h AH=4Ch），附結束前印出的訊息。
     Exit(String),
+    /// 宿主要求停止，例如玩家關閉桌面視窗。不是原版的行為。
+    Quit,
 }
 
 pub type Flow<T> = Result<T, Halt>;

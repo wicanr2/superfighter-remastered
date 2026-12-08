@@ -1,0 +1,26 @@
+sf-rust-input/1
+# 平手：選角同 select-versus-v1（P1 選 1 號、P2 選 7 號），對戰中兩邊都不按鍵。計時從 100 起每 16 格
+# 減 1，到 0 時兩邊血量相同，13963h 寫平手字樣。錄到第 1700 格（第 2 回合）或回到標題選單。
+102D5 10 down 4D
+102D5 12 up   4D
+102D5 20 down 1C
+1110B 1  up   1C
+1110B 5  down 4B
+1110B 7  up   4B
+1110B 10 down 4D
+1110B 12 up   4D
+1110B 15 down 4D
+1110B 17 up   4D
+1110B 20 down 4D
+1110B 22 up   4D
+1110B 25 down 4D
+1110B 27 up   4D
+1110B 30 down 4D
+1110B 32 up   4D
+1110B 35 down 1C
+1110B 37 up   1C
+1110B 40 down 4B
+1110B 42 up   4B
+1110B 45 down 4B
+1110B 47 up   4B
+1110B 50 down 1C

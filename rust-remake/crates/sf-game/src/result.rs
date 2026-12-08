@@ -325,6 +325,6 @@ pub fn single_finished(g: &mut Game, choice: u16) -> Flow<u16> {
     if roster & mask != 0 {
         return Ok(choice);
     }
-    g.sync(0x174FE)?;
-    Err(sf_machine::Halt::Unported(0x174FE))
+    crate::ending::ending(g)?;
+    Ok(0xFFFF)
 }

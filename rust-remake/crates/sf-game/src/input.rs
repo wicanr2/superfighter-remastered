@@ -5,8 +5,8 @@
 //! 供招式比對使用，並算出這格新按下的位元。
 
 use crate::fighter::{Side, P1, P2};
-use crate::{ai, ds, kbd, Game};
-use sf_machine::{Flow, Halt, ReadKind};
+use crate::{ai, config, ds, kbd, Game};
+use sf_machine::{Flow, ReadKind};
 
 /// 輸入的暫存（ds:3EBAh），各取值函式寫入。〔已證實〕
 pub const RAW: u16 = 0x3EBA;
@@ -48,9 +48,9 @@ pub fn read_controls(g: &mut Game) -> Flow<()> {
             g.set_ds8(AI_SEED, g.ds8(s.b(ds::RNG_STATE)));
             ai::think(g, s);
         } else {
-            source(control)?;
+            source(g, control)?;
         }
-        // 11962h：2、3 取鍵盤值；其他值不動暫存，沿用前一次的內容。
+        // 11962h：2、3 取鍵盤值（118B0h、118B7h）；其他值不動暫存，沿用前一次的內容。
         match control {
             2 => g.set_ds8(RAW, g.ds8(kbd::KEY_VALUE)),
             3 => g.set_ds8(RAW, g.ds8(kbd::KEY_VALUE + 1)),
@@ -73,13 +73,98 @@ pub fn read_controls(g: &mut Game) -> Flow<()> {
     Ok(())
 }
 
-/// 0、1 為搖桿（117A3h、11827h），讀 201h 埠的計時迴圈尚未移植。
-fn source(control: u8) -> Flow<()> {
+/// 11962h 的搖桿分支：0 為搖桿 A（117A3h），1 為搖桿 B（11827h）。
+fn source(g: &mut Game, control: u8) -> Flow<()> {
     match control {
-        0 => Err(Halt::Unported(0x117A3)),
-        1 => Err(Halt::Unported(0x11827)),
+        0 => joystick(g, &JOYSTICK_A),
+        1 => joystick(g, &JOYSTICK_B),
         _ => Ok(()),
     }
+}
+
+/// 兩軸計數（字組，ds:3EEDh、3EEFh）。〔已證實（用法）〕
+const AXIS_COUNT: u16 = 0x3EED;
+
+/// 一支搖桿的讀法：讀值位置、觸發值、兩軸位元、按鈕位元、校準值。
+struct Joystick {
+    zero_site: u32,
+    count_site: u32,
+    button_site: u32,
+    trigger: u8,
+    axes: [u8; 2],
+    buttons: u8,
+    /// 按鈕反相後右移幾位，落到位元 4、5。
+    button_shift: u8,
+    calibration: u16,
+}
+
+const JOYSTICK_A: Joystick = Joystick {
+    zero_site: 0x117AE,
+    count_site: 0x117C9,
+    button_site: 0x117E6,
+    trigger: 0x03,
+    axes: [0x01, 0x02],
+    buttons: 0x30,
+    button_shift: 0,
+    calibration: config::JOYSTICK_A,
+};
+
+const JOYSTICK_B: Joystick = Joystick {
+    zero_site: 0x11832,
+    count_site: 0x1184D,
+    button_site: 0x11867,
+    trigger: 0x0C,
+    axes: [0x04, 0x08],
+    buttons: 0xC0,
+    button_shift: 2,
+    calibration: config::JOYSTICK_B,
+};
+
+/// 117A3h／11827h：讀一支搖桿到 ds:3EBAh。〔強推論：dosgolem 沒有搖桿，trace 走不到〕
+///
+/// 偵測到搖桿（ds:28h 非 0）時先等四軸歸零。清掉兩軸計數與暫存，以 `trigger` 觸發 201h，
+/// 每讀一次，兩軸位元仍為 1 的就計數加 1，兩軸都為 0 時停。再讀一次取按鈕，反相後
+/// 移到位元 4、5（搖桿 B 右移 2 位）。方向依校準值：X 計數不大於 +0 設位元 1、不小於
+/// +2 設位元 0；Y 計數不大於 +4 設位元 3、不小於 +6 設位元 2。
+fn joystick(g: &mut Game, j: &Joystick) -> Flow<()> {
+    if g.ds16(config::JOYSTICK_PRESENT) != 0 {
+        while g.read(j.zero_site, ReadKind::GamePort)?[0] as u8 & 0x0F != 0 {}
+    }
+    g.set_ds16(AXIS_COUNT, 0);
+    g.set_ds16(AXIS_COUNT + 2, 0);
+    g.set_ds8(RAW, 0);
+    g.out8(0x201, j.trigger);
+    loop {
+        let v = g.read(j.count_site, ReadKind::GamePort)?[0] as u8;
+        for (k, bit) in j.axes.iter().enumerate() {
+            if v & bit != 0 {
+                let at = AXIS_COUNT + 2 * k as u16;
+                g.set_ds16(at, g.ds16(at).wrapping_add(1));
+            }
+        }
+        if v & (j.axes[0] | j.axes[1]) == 0 {
+            break;
+        }
+    }
+    let v = g.read(j.button_site, ReadKind::GamePort)?[0] as u8;
+    let mut raw = ((v & j.buttons) ^ j.buttons) >> j.button_shift;
+    let c = j.calibration;
+    let x = g.ds16(AXIS_COUNT);
+    if x <= g.ds16(c) {
+        raw |= 0x02;
+    }
+    if x >= g.ds16(c + 2) {
+        raw |= 0x01;
+    }
+    let y = g.ds16(AXIS_COUNT + 2);
+    if y <= g.ds16(c + 4) {
+        raw |= 0x08;
+    }
+    if y >= g.ds16(c + 6) {
+        raw |= 0x04;
+    }
+    g.set_ds8(RAW, raw);
+    Ok(())
 }
 
 /// 11C38h／11CA8h：方向改變時寫入歷史；同一方向持續超過 4 格再寫一次。

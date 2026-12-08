@@ -23,6 +23,8 @@ pub enum Command {
     PlaySample { ax: u16, bx: u16, cx: u16 },
     /// 19873h：播放 `seg:off` 的 PCM 資料，參數見 [`play_buffer`]。
     PlayBuffer { seg: u16, off: u16, bx: u16, cx: u16 },
+    /// 184ADh：關閉 driver，還原 INT 61h、INT 1、INT 8 向量與 PIT 頻率。
+    Shutdown,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -89,4 +91,23 @@ pub fn play_effect(g: &mut Game, ax: u16) {
 /// dx = 1F40h、`bx`、`cx` 呼叫裝置函式（cs:19862h 表）。呼叫層只記錄請求。
 pub fn play_buffer(g: &mut Game, seg: u16, off: u16, bx: u16, cx: u16) {
     g.audio.log.push(Command::PlayBuffer { seg, off, bx, cx });
+}
+
+/// 184ADh（far）：關閉 driver。回傳原版返回時的 AL；`al` 是呼叫前的 AL。
+///
+/// driver 未安裝（ds:4665h 為 0）時直接返回。否則等 PCM 播完（184BAh 的忙碌迴圈，
+/// cs:word_1979Ch 低位元組為 0），停止音樂（18381h），清掉 ds:4665h 與音樂裝置類別，
+/// 再以 INT 21h AH=25h 還原 INT 61h、INT 1，PIT 0 號計數器設回 0（65536 分頻），
+/// 最後還原 INT 8。這時 AX = 2508h，所以返回的 AL 是 08h。
+pub fn shutdown(g: &mut Game, al: u8) -> Flow<u8> {
+    if g.ds8(ds::DRIVER_INSTALLED) == 0 {
+        return Ok(al);
+    }
+    while g.read(0x184BA, ReadKind::PcmBusy)?[0] as u8 != 0 {}
+    stop_music(g)?;
+    g.set_ds8(ds::DRIVER_INSTALLED, 0);
+    g.audio.installed = false;
+    g.audio.midi_type = 0;
+    g.audio.log.push(Command::Shutdown);
+    Ok(0x08)
 }

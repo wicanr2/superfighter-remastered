@@ -1,6 +1,6 @@
 //! 主迴圈分派的三種遊戲模式入口：單打（106B8h）、雙打（1072Bh）、展示（10752h）。
 //!
-//! 入口是對拍檢查點。單打打完全部對手的 174FEh（結局）尚未翻譯。
+//! 入口是對拍檢查點。單打打完全部對手的結局見 [`crate::ending`]。
 
 use crate::{battle, ds, hiscore, mouse, result, score, select, Game};
 use sf_machine::Flow;

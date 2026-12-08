@@ -142,6 +142,7 @@ fn enter_name(g: &mut Game, buf: u16, rank: u16, score: u32, picture: u16) -> Fl
     g.m.mem.w16(buf, entry + NAME_LEN, score as u16);
     g.m.mem.w16(buf, entry + NAME_LEN + 2, (score >> 16) as u16);
     gfx::decode_rle(g, picture, 0, 0x392F, DATA_SEG, ds::PALETTE, VRAM_SEG, 0);
+    // 17B49h：INT 10h AX=1001h 設邊框色（BH = 0Eh）。
     g.m.vga.overscan = 0x0E;
     gfx::dac_black(g);
     // 色 0 為黑、色 FFh 為白。
@@ -202,7 +203,9 @@ fn enter_name(g: &mut Game, buf: u16, rank: u16, score: u32, picture: u16) -> Fl
             }
         }
     }
-    // 17792h：以 3D01h 開檔寫回。原版不檢查開檔結果，失敗時以錯誤碼當 handle 寫入。
+    // 17792h：以 3D01h 開檔寫回。原版不檢查開檔結果，1779Ah 直接把 AX 存成 handle：失敗時
+    // 錯誤碼 2–4 會是 DOS 標準裝置（stderr、aux、prn）的 handle，224 byte 設定送到裝置上。
+    // FIGHT.CFG 開機時已讀過，寫入層總是可寫，只有執行中檔案消失才走到這裡；這條路徑不翻譯。
     let name = g.ds_asciiz(CONFIG_NAME);
     let h = g.m.dos.open(&name, 1).map_err(|_| Halt::Unported(0x1779A))?;
     let data = g.m.mem.slice(sf_machine::linear(buf, 0), CONFIG_LEN as usize).to_vec();
@@ -245,6 +248,7 @@ fn show_table(g: &mut Game, buf: u16, picture: u16) -> Flow<()> {
         y = y.wrapping_add(0x0E);
         si += ENTRY_SIZE;
     }
+    // 17B49h：邊框色還原為 0。
     g.m.vga.overscan = 0;
     gfx::dac_black(g);
     gfx::fade(g, 0)?;
