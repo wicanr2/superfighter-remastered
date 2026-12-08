@@ -31,18 +31,6 @@
    }
   },
   {
-   "id": "phase2-hd-character-sampling",
-   "layer": "frontend",
-   "title": "第二期 E2：其他十名角色、勝利姿態與第二色盤光效沒有對戰抽樣",
-   "body": "辨認與定位對所有角色共用，但整合測試只走過斬對斬（GUI 煙霧另見金太極展示對戰）。勝利姿態（017、019、028、030、031、033、037）與第二色盤光效（039、042、044、045）要從正常入口逐一走到。",
-   "acceptance": "每名角色至少一場正常雙打的 HD 畫格核對（原版點同色、角色圖換成 HD），含一次勝利姿態；缺件角色退回原貌並寫明原因。",
-   "verify": {
-    "kind": "absent",
-    "pattern": "fn every_character_pair_samples",
-    "paths": ["rust-remake/crates/sf-desktop/tests/hd.rs"]
-   }
-  },
-  {
    "id": "phase2-hd-screens",
    "layer": "frontend",
    "title": "第二期 E3：標題、選角、結果報紙與接關的 HD 未移植",

@@ -21,6 +21,8 @@ use sf_machine::{AudioRequest, DrawEvent, Event, Flow, Halt, Host, Machine, Read
 const BATTLE: u32 = 0x15D9F;
 /// 15CFDh：開場一格（回合字樣的開合）。
 const OPENING: u32 = 0x15CFD;
+/// 136AFh：收場一格（倒地、勝利姿態）。
+const OUTRO: u32 = 0x136AF;
 /// 13963h：回合結束時在畫面中央寫勝負字樣（直接寫 A000h）。
 const ANNOUNCE: u32 = 0x13963;
 const ENTER: Scan = Scan::new(0x1C);
@@ -52,8 +54,22 @@ struct Record {
     battle_reasons: Vec<(u64, String)>,
     /// 開場格（15CFDh）中 HD 狀態文字的變化：（開場格, 文字）。
     opening_reasons: Vec<(u64, String)>,
+    /// 收場格（136AFh）中 HD 狀態文字的變化。
+    outro_reasons: Vec<(u64, String)>,
+    /// 第一個對戰格時兩人的角色。
+    characters: Option<(u8, u8)>,
+    /// HD 畫格中出現過的角色本體：（玩家, 角色）。
+    bodies: std::collections::BTreeSet<(u8, u8)>,
+    /// HD 畫格中出現過的額外圖（飛行物、光效）：（角色, 圖號, 色盤組）。
+    extras: std::collections::BTreeSet<(u8, u8, u8)>,
+    /// 額外圖與用第二色盤的本體，連同核對編號。
+    marked: Vec<(u64, sf_desktop::hd::ShownSprite)>,
+    /// HD 畫格中出現過的勝利圖檔姿態：（角色, 圖號）。
+    victory_poses: std::collections::BTreeSet<(u8, u8)>,
     /// 宣告之後 HD 狀態文字的變化。
     reasons: Vec<String>,
+    /// HD 狀態文字的每次變化：（同步點序號, 同步點, 文字）。
+    reason_log: Vec<(u64, u32, String)>,
     /// HD 最後的狀態文字。
     reason: String,
 }
@@ -70,6 +86,10 @@ struct Scripted {
     /// 全部同步點的序號。
     total: u64,
     rec: Record,
+    /// 對戰中每幾格核對一次。
+    every: u64,
+    /// 截圖檔名的前綴。
+    tag: String,
 }
 
 fn frame_hash(f: &Frame) -> u64 {
@@ -115,7 +135,9 @@ impl Scripted {
         // 同一格的原貌放大與 HD 存到 SF_WORK/hd-shots（只在本機工作區，不進版控）。
         // 第一張含勝負字樣的 HD 畫格也存。
         let first_post = n > 100_000 && hd.posted() > 0 && self.rec.posted.is_empty();
-        let shot = [100, 150, 300, 200_020, 200_040, 200_060].contains(&n) || first_post;
+        // 第一張含勝利姿態的 HD 畫格也存。
+        let first_victory = self.rec.victory_poses.is_empty() && hd.sprites().iter().any(|s| s.victory);
+        let shot = [100, 150, 300, 200_020, 200_040, 200_060].contains(&n) || first_post || first_victory;
         if let (Some(work), true) = (std::env::var_os("SF_WORK"), shot) {
             let dir = Path::new(&work).join("hd-shots");
             std::fs::create_dir_all(&dir).unwrap();
@@ -130,7 +152,7 @@ impl Scripted {
                 }
             }
             for (name, data) in [("original", original), ("hd", hd_rgb)] {
-                let f = std::fs::File::create(dir.join(format!("battle-{n:03}-{name}.png"))).unwrap();
+                let f = std::fs::File::create(dir.join(format!("{}-{n:03}-{name}.png", self.tag))).unwrap();
                 let mut e = png::Encoder::new(std::io::BufWriter::new(f), w as u32, h as u32);
                 e.set_color(png::ColorType::Rgb);
                 e.set_depth(png::BitDepth::Eight);
@@ -138,7 +160,21 @@ impl Scripted {
             }
         }
         self.rec.scenes.push(scene);
-        self.rec.sprites += hd.sprites().len();
+        let sprites = hd.sprites();
+        self.rec.sprites += sprites.len();
+        for s in &sprites {
+            if s.body {
+                self.rec.bodies.insert((s.side, s.character));
+            } else {
+                self.rec.extras.insert((s.character, s.slot, s.bank));
+            }
+            if !s.body || s.bank == 1 {
+                self.rec.marked.push((n, *s));
+            }
+            if s.victory {
+                self.rec.victory_poses.insert((s.character, s.slot));
+            }
+        }
         self.rec.shadows += hd.shadows();
         self.rec.huds += hd.huds().len();
         let banners = hd.banners();
@@ -159,6 +195,11 @@ impl Host for Scripted {
             *c
         };
         self.total += 1;
+        if let Some(hd) = self.d.hd.as_ref() {
+            if self.rec.reason_log.last().map(|r| &r.2) != Some(&hd.reason) {
+                self.rec.reason_log.push((self.total, site, hd.reason.clone()));
+            }
+        }
         if site == ANNOUNCE && self.rec.announced.is_none() {
             self.rec.announced = Some(self.total);
         }
@@ -190,7 +231,20 @@ impl Host for Scripted {
             // 開場每格等一次回掃，這時送出的是上一格：核對編號從 200000 起。
             self.check(200_000 + n);
         }
+        if site == OUTRO {
+            if let Some(hd) = self.d.hd.as_ref() {
+                if self.rec.outro_reasons.last().map(|r| &r.1) != Some(&hd.reason) {
+                    self.rec.outro_reasons.push((n, hd.reason.clone()));
+                }
+            }
+            // 收場（倒地、勝利姿態）同樣每格一次回掃：核對編號從 300000 起。
+            self.check(300_000 + n);
+        }
         if site == BATTLE {
+            if n == 1 {
+                let r = |off| m.mem.r16(sf_machine::DATA_SEG, off) as u8;
+                self.rec.characters = Some((r(sf_game::ds::FIGHTER_P1), r(sf_game::ds::FIGHTER_P2)));
+            }
             let mut h = Fnv64::default();
             h.write(m.mem.slice(0, sf_machine::memory::SIZE));
             h.write(&m.vga.dac);
@@ -205,7 +259,7 @@ impl Host for Scripted {
                     self.rec.battle_reasons.push((n, hd.reason.clone()));
                 }
             }
-            if n % 10 == 0 {
+            if n % self.every == 0 {
                 self.check(n);
             }
             if n >= self.stop_at {
@@ -264,19 +318,32 @@ fn base_script() -> Vec<(u32, u64, Input)> {
 }
 
 fn play(name: &str, hd: Option<Hd>, extra: &[(u32, u64, Input)], stop_at: u64, after_announce: u64) -> Option<Record> {
+    let mut script = base_script();
+    script.extend_from_slice(extra);
+    play_script(name, hd, script, stop_at, after_announce, 10)
+}
+
+/// 照 `script` 從進入點跑到第 `stop_at` 個對戰格，或宣告勝負後再 `after_announce` 個同步點；
+/// 對戰中每 `every` 格核對一次 HD 畫格。
+fn play_script(
+    name: &str,
+    hd: Option<Hd>,
+    script: Vec<(u32, u64, Input)>,
+    stop_at: u64,
+    after_announce: u64,
+    every: u64,
+) -> Option<Record> {
     let orig = PathBuf::from(std::env::var("SF_ORIG").ok()?);
     let save = std::env::temp_dir().join(name);
     let _ = std::fs::remove_dir_all(&save);
     std::fs::create_dir_all(&save).unwrap();
-    let mut script = base_script();
-    script.extend_from_slice(extra);
     let mut platform = VirtualPlatform::new(Vec::new());
     let hashes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let sink = hashes.clone();
     platform.on_present = Some(Box::new(move |_, f: &Frame| sink.borrow_mut().push((frame_hash(f), f.hd.is_some()))));
     let mut d = Desktop::new(platform, 0);
     d.hd = hd;
-    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default() };
+    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default(), tag: name.to_string(), every };
     let halt = run(&orig, &save, &mut host).expect("載入");
     assert_eq!(halt, Halt::Quit, "{name}：沒有走到第 {stop_at} 格");
     let mut rec = host.rec;
@@ -450,4 +517,198 @@ fn round_end_announcement_stays_hd() {
     assert!(opening.iter().all(|c| c.2 > 300), "開場 HD 畫格與原貌放大太接近");
     let seen = labels(200_000..300_000);
     assert!(seen.contains("ROUND 1") && seen.contains("FIGHT !"), "開場字樣：{seen:?}");
+}
+
+/// 標題 → 雙打 → P1 選 `a`、P2 選 `b`。選角游標從 0 起，右鍵加一、10 之後回 0；P2 的游標從
+/// P1 選定的格開始。選角每輪等 2 tick，按下與放開相隔兩輪，不觸發自動重複。
+fn select_script(a: u8, b: u8) -> Vec<(u32, u64, Input)> {
+    const SELECT: u32 = 0x1110B;
+    let right = Scan::new(0x4D);
+    let mut s = Vec::new();
+    tap(&mut s, 0x102D5, 10, right);
+    s.push((0x102D5, 20, Input::KeyDown(ENTER)));
+    s.push((SELECT, 1, Input::KeyUp(ENTER)));
+    let mut n = 3;
+    for _ in 0..a {
+        tap(&mut s, SELECT, n, right);
+        n += 4;
+    }
+    tap(&mut s, SELECT, n, ENTER);
+    n += 6;
+    for _ in 0..(b + 11 - a) % 11 {
+        tap(&mut s, SELECT, n, right);
+        n += 4;
+    }
+    s.push((SELECT, n, Input::KeyDown(ENTER)));
+    s.push((BATTLE, 1, Input::KeyUp(ENTER)));
+    s
+}
+
+/// 每名角色各當一次 P1：P1 按住 D 往前走，交替按 Tab（拳）與左 Shift（腳），P2 不動，打到
+/// 第一回合分出勝負。核對每個 HD 畫格（原版點同色、與原貌放大不同），記錄換成 HD 的角色本體、
+/// 勝利姿態與第二色盤的額外圖。
+#[test]
+fn every_character_pair_samples() {
+    if load(&assets_dir()).is_none() {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    }
+    let only: Option<u8> = std::env::var("SF_HD_PAIR").ok().and_then(|v| v.parse().ok());
+    let mut fallbacks = Vec::new();
+    for a in 0..11u8 {
+        if only.is_some_and(|o| o != a) {
+            continue;
+        }
+        let b = (a + 1) % 11;
+        let mut hd = load(&assets_dir()).unwrap();
+        hd.set_enabled(true);
+        let mut script = select_script(a, b);
+        script.push((BATTLE, 20, Input::KeyDown(Scan::new(0x20))));
+        for k in 0..400 {
+            let key = if k % 2 == 0 { Scan::new(0x0F) } else { Scan::new(0x2A) };
+            tap(&mut script, BATTLE, 40 + k * 10, key);
+        }
+        let name = format!("sf-desktop-hd-pair-{a:02}-{b:02}");
+        let rec = play_script(&name, Some(hd), script, 4000, 120, 10).unwrap();
+        let second: std::collections::BTreeSet<_> = rec.extras.iter().filter(|e| e.2 == 1).collect();
+        let victory: std::collections::BTreeSet<_> = rec.victory_poses.iter().map(|v| v.0).collect();
+        let labels: std::collections::BTreeSet<_> = rec.banners.iter().flat_map(|b| b.1.iter().cloned()).collect();
+        eprintln!(
+            "{a} 對 {b}：角色 {:?}，對戰 {} 格，HD 核對 {} 格（收場 {}），本體 {:?}，勝利姿態 {} 張（角色 {victory:?}），額外圖 {} 種（第二色盤 {second:?}），字樣 {labels:?}",
+            rec.characters,
+            rec.states.len(),
+            rec.checks.len(),
+            rec.checks.iter().filter(|c| c.0 > 300_000).count(),
+            rec.bodies,
+            rec.victory_poses.len(),
+            rec.extras.len(),
+        );
+        eprintln!("  對戰的 HD 狀態：{:?}", rec.battle_reasons);
+        eprintln!("  收場的 HD 狀態：{:?}", rec.outro_reasons);
+        // 第一個 HD 畫格之後仍送出原貌的畫格數。
+        let first = rec.presents.iter().position(|p| p.1).expect("沒有 HD 畫格");
+        let fallback = rec.presents[first..].iter().filter(|p| !p.1).count();
+        eprintln!("  第一個 HD 畫格之後送出 {} 格，原貌 {fallback} 格", rec.presents.len() - first);
+        // HD 開始後只在回合間的色盤漸變（1A35Eh，規格 006 的淡入淡出色盤）退回原貌。
+        let start = rec.reason_log.iter().position(|r| r.2 == "HD 背景與角色").expect("沒有 HD 狀態");
+        let later: std::collections::BTreeSet<_> = rec.reason_log[start..].iter().map(|r| (r.1, r.2.as_str())).collect();
+        assert!(
+            later.iter().all(|r| r.1 == "HD 背景與角色" || (r.0 == 0x1A3E9 && r.1 == "介面色盤轉換中，保留原貌")),
+            "{a} 對 {b}：HD 開始後的狀態 {later:X?}"
+        );
+        assert_eq!(rec.characters, Some((a, b)), "選角結果不符");
+        assert!(rec.announced.is_some(), "{a} 對 {b}：4000 格內沒有分出勝負");
+        assert!(rec.checks.iter().all(|c| c.2 > 300), "{a} 對 {b}：HD 畫格與原貌放大太接近");
+        assert!(rec.bodies.contains(&(0, a)) && rec.bodies.contains(&(1, b)), "{a} 對 {b}：本體沒有都換成 HD");
+        assert_eq!(victory, [a].into(), "{a} 對 {b}：勝利姿態應只有 P1");
+        assert!(rec.checks.iter().filter(|c| c.0 > 300_000).count() >= 5, "{a} 對 {b}：收場的 HD 畫格太少");
+        assert!(labels.contains("WIN"), "{a} 對 {b}：勝負字樣 {labels:?}");
+        fallbacks.push((a, fallback));
+    }
+    eprintln!("各組 HD 之後的原貌畫格：{fallbacks:?}");
+}
+
+/// P1 一招的按鍵階段：（按住的鍵, 格數）。鍵：x 下、c 右下、z 左下、d 右、a 左、Tab 拳、
+/// 左 Shift 腳（P1 在左、面向右）。
+type Phases = &'static [(&'static [u8], u64)];
+
+/// 從對戰第 `start` 格起依序按住各階段的鍵；回傳結束的格。同一格先放開上一階段再按下一階段。
+fn moves(script: &mut Vec<(u32, u64, Input)>, start: u64, phases: Phases) -> u64 {
+    let mut f = start;
+    for &(keys, frames) in phases {
+        for &k in keys {
+            script.push((BATTLE, f, Input::KeyDown(Scan::new(k))));
+        }
+        for &k in keys {
+            script.push((BATTLE, f + frames, Input::KeyUp(Scan::new(k))));
+        }
+        f += frames;
+    }
+    f
+}
+
+const X: u8 = 0x2D;
+const C: u8 = 0x2E;
+const Z: u8 = 0x2C;
+const D: u8 = 0x20;
+const A: u8 = 0x1E;
+const TAB: u8 = 0x0F;
+const SHIFT: u8 = 0x2A;
+/// 往後蓄 24 格再往前加拳。
+const CHARGE_PUNCH: Phases = &[(&[A], 24), (&[D, TAB], 2)];
+/// 下、右下、右加拳。
+const QCF_PUNCH: Phases = &[(&[X], 1), (&[C], 1), (&[D, TAB], 2)];
+
+/// 特殊招式的光效（規格 039、042–045）：P1 依 Go 版原生煙霧測試的按鍵階段出招，P2 是不動的
+/// 法蘭克。每個對戰格核對 HD 畫格，記錄每招之後 150 格內換成 HD 的額外圖與第二色盤本體。
+#[test]
+fn special_move_effects_sample() {
+    if load(&assets_dir()).is_none() {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    }
+    // （角色, 招式名, 按鍵, 預期的（角色, 圖號, 色盤組, 是否本體）任一）。圖號來自 Go 版的煙霧測試。
+    #[rustfmt::skip]
+    let cases: &[(u8, &[(&str, Phases, &[(u8, u8, u8, bool)])])] = &[
+        (3, &[
+            ("鳳凰 青色衝刺", &[(&[A], 24), (&[D, TAB, SHIFT], 2)], &[(3, 15, 1, false), (3, 39, 1, false), (3, 48, 1, true), (4, 54, 1, true)]),
+            ("鳳凰 金弧", &[(&[A], 1), (&[Z], 1), (&[X, SHIFT], 2)], &[(3, 56, 1, false)]),
+        ]),
+        (5, &[("鬼丸 蓄力武器", CHARGE_PUNCH, &[(5, 35, 0, false)])]),
+        (6, &[("嵐 金波", CHARGE_PUNCH, &[(6, 9, 1, false), (6, 11, 1, false), (6, 12, 1, false), (6, 20, 1, false), (6, 26, 1, false), (6, 57, 1, false), (6, 58, 1, false)])]),
+        (7, &[
+            ("金太極 金彈", QCF_PUNCH, &[(7, 49, 1, false), (7, 50, 1, false), (7, 51, 1, false), (7, 52, 1, false), (7, 53, 1, false), (7, 54, 1, false)]),
+            ("金太極 青刀", CHARGE_PUNCH, &[(7, 37, 1, false)]),
+            ("金太極 青拳", &[(&[X], 1), (&[Z], 1), (&[A, TAB], 2)], &[(7, 6, 1, false), (7, 55, 1, false), (7, 56, 1, false)]),
+        ]),
+        (9, &[
+            ("小丑 青彈", QCF_PUNCH, &[(9, 14, 1, false), (9, 19, 1, false), (9, 49, 1, false), (9, 60, 1, false), (9, 61, 1, false)]),
+            ("小丑 青環", &[(&[X], 1), (&[C], 1), (&[D, TAB, SHIFT], 2)], &[(9, 57, 1, false), (9, 58, 1, false), (9, 59, 1, false)]),
+        ]),
+        (10, &[("印第安喬 橘波", CHARGE_PUNCH, &[(10, 41, 1, false), (10, 42, 1, false), (10, 43, 1, false)])]),
+    ];
+    let mut missing = Vec::new();
+    for &(a, actions) in cases {
+        let mut hd = load(&assets_dir()).unwrap();
+        hd.set_enabled(true);
+        let mut script = select_script(a, 4);
+        let mut windows = Vec::new();
+        for (i, &(label, phases, want)) in actions.iter().enumerate() {
+            let start = 20 + i as u64 * 150;
+            moves(&mut script, start, phases);
+            windows.push((label, start, want));
+        }
+        let end = 20 + actions.len() as u64 * 150;
+        let name = format!("sf-desktop-hd-effects-{a:02}");
+        let rec = play_script(&name, Some(hd), script, end, 0, 1).unwrap();
+        assert_eq!(rec.characters, Some((a, 4)), "選角結果不符");
+        assert!(rec.announced.is_none(), "{a}：抽樣期間分出勝負");
+        assert!(rec.checks.iter().all(|c| c.2 > 300), "{a}：HD 畫格與原貌放大太接近");
+        for (label, start, want) in windows {
+            let seen: std::collections::BTreeSet<_> = rec
+                .marked
+                .iter()
+                .filter(|m| (start..start + 150).contains(&m.0))
+                .map(|m| (m.1.character, m.1.slot, m.1.bank, m.1.body))
+                .collect();
+            let hit: Vec<_> = want.iter().filter(|w| seen.contains(w)).collect();
+            eprintln!("{label}：HD {seen:?}；預期命中 {hit:?}");
+            if hit.is_empty() {
+                missing.push(label);
+            }
+        }
+        let first = rec.presents.iter().position(|p| p.1).expect("沒有 HD 畫格");
+        let fallback = rec.presents[first..].iter().filter(|p| !p.1).count();
+        eprintln!("  對戰的 HD 狀態：{:?}；第一個 HD 畫格之後原貌 {fallback} 格", rec.battle_reasons);
+        // 已知缺件：印第安喬橘波出招時本體以第二色盤畫圖 0，不符合由主色盤原稿換色的條件
+        // （Go 版 addSecondaryMainPose），整格退回原貌。
+        let start = rec.reason_log.iter().position(|r| r.2 == "HD 背景與角色").expect("沒有 HD 狀態");
+        for r in &rec.reason_log[start..] {
+            assert!(
+                r.2 == "HD 背景與角色" || r.2 == "此動作的 HD 素材尚未完成（角色 10、圖 0、色盤組 1），保留原貌",
+                "{a}：HD 開始後退回原貌：{r:X?}"
+            );
+        }
+    }
+    assert!(missing.is_empty(), "這些招式的光效沒有換成 HD：{missing:?}");
 }

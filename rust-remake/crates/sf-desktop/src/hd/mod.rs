@@ -66,6 +66,20 @@ impl Stats {
     }
 }
 
+/// 合成中換成 HD 的一張角色圖（供測試與狀態顯示）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ShownSprite {
+    pub side: u8,
+    /// 本體；否則是飛行物、光效等額外圖。
+    pub body: bool,
+    pub character: u8,
+    pub slot: u8,
+    /// 勝利圖檔（WIN.FIG）的圖。
+    pub victory: bool,
+    /// 原版畫這張圖用的色盤組：0 主色盤，1 第二色盤。
+    pub bank: u8,
+}
+
 /// 原稿的配色。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Variant {
@@ -549,7 +563,7 @@ impl Hd {
         if s.sprite >= 72 || (victory && bank == 1) {
             return Err("角色圖像群組未對應，保留原貌".into());
         }
-        let missing = || "此動作的 HD 素材尚未完成，保留原貌".to_string();
+        let missing = || format!("此動作的 HD 素材尚未完成（角色 {character}、圖 {}、色盤組 {bank}），保留原貌", s.sprite);
         let pose = if body && bank == 1 {
             let p = self.assets.pose(character, s.sprite, 0).ok_or_else(missing)?;
             if !self.assets.poses[p].secondary_main {
@@ -732,13 +746,16 @@ impl Hd {
             .collect()
     }
 
-    /// 最近一次合成中換成 HD 的角色圖：（玩家, 是否本體, 角色, 圖號）。
-    pub fn sprites(&self) -> Vec<(u8, bool, u8, u8)> {
+    /// 最近一次合成中換成 HD 的角色圖。
+    pub fn sprites(&self) -> Vec<ShownSprite> {
         let Some((c, _, _, _, _)) = &self.shown else { return Vec::new() };
         c.items
             .iter()
             .filter_map(|i| match i {
-                Item::Sprite(s) => Some((s.side, s.body, s.character, self.assets.poses[s.pose].slot)),
+                Item::Sprite(s) => {
+                    let p = &self.assets.poses[s.pose];
+                    Some(ShownSprite { side: s.side, body: s.body, character: s.character, slot: p.slot, victory: p.victory, bank: s.bank })
+                }
                 _ => None,
             })
             .collect()
