@@ -31,15 +31,27 @@
    }
   },
   {
-   "id": "phase2-hd-battle-layers",
+   "id": "phase2-hd-banners",
    "layer": "frontend",
-   "title": "第二期 E2：對戰的 HD 陰影、介面、回合與勝負字樣未移植",
-   "body": "規格 053 E 第一段（背景與角色）已移植。其餘對戰層：柔邊陰影（012）、高解析 HUD 與勝場（010、011）、回合字樣（013）、勝負字樣與勝利姿態（016、017、019、028、030、031、033、037）、第二色盤光效（039、042、044、045）；其他十名角色的對戰抽樣。",
-   "acceptance": "同狀態原貌與 HD 截圖、缺件退回、切換不改遊戲狀態；每層各有從正常入口的整合測試。",
+   "title": "第二期 E2：回合與勝負字樣仍是原版點放大",
+   "body": "背景、角色、柔邊陰影（012）、HD 介面與勝場（010、011）已移植；回合結束重畫介面與送顯示後直寫 A000h 的勝負字樣也合成在 HD 畫格上，但字樣照原版點放大。規格 013（回合開場字樣的開合）與 016（勝負字樣）的高解析字圖未移植。",
+   "acceptance": "同狀態原貌與 HD 截圖、缺件退回、切換不改遊戲狀態；開場與勝負各有從正常入口的整合測試。",
    "verify": {
     "kind": "absent",
-    "pattern": "pub mod layers;",
+    "pattern": "pub mod banners;",
     "paths": ["rust-remake/crates/sf-desktop/src/hd/mod.rs"]
+   }
+  },
+  {
+   "id": "phase2-hd-character-sampling",
+   "layer": "frontend",
+   "title": "第二期 E2：其他十名角色、勝利姿態與第二色盤光效沒有對戰抽樣",
+   "body": "辨認與定位對所有角色共用，但整合測試只走過斬對斬（GUI 煙霧另見金太極展示對戰）。勝利姿態（017、019、028、030、031、033、037）與第二色盤光效（039、042、044、045）要從正常入口逐一走到。",
+   "acceptance": "每名角色至少一場正常雙打的 HD 畫格核對（原版點同色、角色圖換成 HD），含一次勝利姿態；缺件角色退回原貌並寫明原因。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "fn every_character_pair_samples",
+    "paths": ["rust-remake/crates/sf-desktop/tests/hd.rs"]
    }
   },
   {

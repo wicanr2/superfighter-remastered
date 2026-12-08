@@ -14,6 +14,9 @@ use serde::Deserialize;
 use sf_machine::dos::read_original;
 use sf_machine::sha256::sha256;
 
+use super::hud::HudArt;
+use super::shadows::{self, ShadowArt};
+
 /// 背景定義，與 Go 版 `internal/hd/background-sources.json` 相同。
 const BACKGROUNDS: &str = include_str!("../../../../../internal/hd/background-sources.json");
 /// 同角色第二人用的替代色盤 MAN.COL（規格 041）。
@@ -115,6 +118,10 @@ pub struct Assets {
     pub alternate: HashMap<u8, Palette16>,
     /// (角色, 是否勝利圖檔) → 原檔的 72 項圖檔指標表（120h byte）。
     pub tables: HashMap<(u8, bool), Vec<u8>>,
+    /// 柔邊陰影用的原檔影子圖；讀不到或不符時寫明原因，影子照原版點畫。
+    pub shadow: Result<ShadowArt, String>,
+    /// HD 介面用的原檔；讀不到或不符時寫明原因，介面照原版點畫。
+    pub hud: Result<HudArt, String>,
 }
 
 fn hex32(s: &str) -> Result<[u8; 32], String> {
@@ -153,7 +160,7 @@ pub fn read_art(dir: &Path, name: &str, sha: &str, limit: u64) -> Result<Vec<u8>
     Ok(bytes)
 }
 
-fn original(orig: &Path, name: &str, sha: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn original(orig: &Path, name: &str, sha: &str) -> Result<Vec<u8>, String> {
     let bytes = read_original(orig, name).map_err(|e| format!("原檔 {name}：{e}"))?;
     if sha256(&bytes) != hex32(sha)? {
         return Err(format!("原檔 {name} 的 SHA-256 不符"));
@@ -355,7 +362,9 @@ impl Assets {
                 secondary_main,
             });
         }
-        Ok(Assets { dir: dir.to_path_buf(), backgrounds, atlases: m.atlases, poses, index, palettes, alternate, tables })
+        let shadow = original(orig, "SHADOW.XLP", shadows::SOURCE_SHA256)
+            .and_then(|x| ShadowArt::new(x, &original(orig, "BOARD.COL", shadows::BOARD_COL_SHA256)?));
+        Ok(Assets { dir: dir.to_path_buf(), backgrounds, atlases: m.atlases, poses, index, palettes, alternate, tables, shadow, hud: HudArt::load(orig) })
     }
 
     /// (角色, 圖號, 群組) 的姿態。`kind` 0／1 是一般圖檔的色盤組，2 是勝利圖檔。

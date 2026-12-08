@@ -155,6 +155,14 @@ pub fn resize(src: &Rgba, dw: u32, dh: u32) -> Rgba {
     out
 }
 
+/// 預乘 alpha 的來源疊到預乘 alpha 的目的地（含 alpha，src-over）。
+#[inline]
+pub fn blend(dst: u32, src: u32) -> u32 {
+    let inv = 255 - (src >> 24);
+    let mix = |shift: u32| ((src >> shift & 0xFF) + ((dst >> shift & 0xFF) * inv + 127) / 255).min(255) << shift;
+    mix(24) | mix(16) | mix(8) | mix(0)
+}
+
 /// 預乘 alpha 的來源疊到不透明的目的地（0x00RRGGBB）。
 #[inline]
 pub fn over(dst: u32, src: u32) -> u32 {

@@ -19,6 +19,8 @@ use sf_machine::hash::Fnv64;
 use sf_machine::{AudioRequest, DrawEvent, Event, Flow, Halt, Host, Machine, ReadKind};
 
 const BATTLE: u32 = 0x15D9F;
+/// 13963h：回合結束時在畫面中央寫勝負字樣（直接寫 A000h）。
+const ANNOUNCE: u32 = 0x13963;
 const ENTER: Scan = Scan::new(0x1C);
 const F12: Scan = Scan::new(0x58);
 
@@ -32,6 +34,20 @@ struct Record {
     checks: Vec<(u64, usize, u32)>,
     scenes: Vec<u8>,
     sprites: usize,
+    /// 換成柔邊黑影的影子數（各核對畫格合計）。
+    shadows: usize,
+    /// 換成 HD 的介面疊圖數（各核對畫格合計）。
+    huds: usize,
+    /// 含送顯示後直寫（勝負字樣）的 HD 畫格：（核對編號, 直寫點數）。
+    posted: Vec<(u64, usize)>,
+    /// 宣告勝負（13963h）時的同步點序號。
+    announced: Option<u64>,
+    /// 最後一次沿用上一格時不經事件改變的點：（點數, 第一點, 最後一點）。
+    untracked: (usize, u16, u16),
+    /// 對戰格中 HD 狀態文字的變化：（對戰格, 文字）。
+    battle_reasons: Vec<(u64, String)>,
+    /// 宣告之後 HD 狀態文字的變化。
+    reasons: Vec<String>,
     /// HD 最後的狀態文字。
     reason: String,
 }
@@ -43,6 +59,10 @@ struct Scripted {
     stop_at: u64,
     /// 在這些對戰格等 HD 素材載入與縮放完成（虛擬時鐘比載入快得多）。
     wait_at: &'static [u64],
+    /// 宣告勝負之後再跑幾個同步點就停（0 表示不因此停）。
+    after_announce: u64,
+    /// 全部同步點的序號。
+    total: u64,
     rec: Record,
 }
 
@@ -87,7 +107,9 @@ impl Scripted {
         }
         self.rec.checks.push((n, points, (differ * 1000 / (w * h) as u64) as u32));
         // 同一格的原貌放大與 HD 存到 SF_WORK/hd-shots（只在本機工作區，不進版控）。
-        if let (Some(work), true) = (std::env::var_os("SF_WORK"), [100, 150, 300].contains(&n)) {
+        // 第一張含勝負字樣的 HD 畫格也存。
+        let first_post = n > 100_000 && hd.posted() > 0 && self.rec.posted.is_empty();
+        if let (Some(work), true) = (std::env::var_os("SF_WORK"), [100, 150, 300].contains(&n) || first_post) {
             let dir = Path::new(&work).join("hd-shots");
             std::fs::create_dir_all(&dir).unwrap();
             let mut original = Vec::with_capacity((w * h * 3) as usize);
@@ -110,6 +132,11 @@ impl Scripted {
         }
         self.rec.scenes.push(scene);
         self.rec.sprites += hd.sprites().len();
+        self.rec.shadows += hd.shadows();
+        self.rec.huds += hd.huds().len();
+        if hd.posted() > 0 {
+            self.rec.posted.push((n, hd.posted()));
+        }
     }
 }
 
@@ -120,6 +147,24 @@ impl Host for Scripted {
             *c += 1;
             *c
         };
+        self.total += 1;
+        if site == ANNOUNCE && self.rec.announced.is_none() {
+            self.rec.announced = Some(self.total);
+        }
+        if let Some(a) = self.rec.announced {
+            // 宣告之後不再有對戰格：每個同步點核對最後送出的畫格，序號從 100000 起。
+            if self.total > a && site != BATTLE {
+                self.check(100_000 + self.total - a);
+                if let Some(hd) = self.d.hd.as_ref() {
+                    if self.rec.reasons.last() != Some(&hd.reason) {
+                        self.rec.reasons.push(hd.reason.clone());
+                    }
+                }
+            }
+            if self.after_announce > 0 && self.total >= a + self.after_announce {
+                return Err(Halt::Quit);
+            }
+        }
         if site == BATTLE {
             let mut h = Fnv64::default();
             h.write(m.mem.slice(0, sf_machine::memory::SIZE));
@@ -128,6 +173,11 @@ impl Host for Scripted {
             if self.wait_at.contains(&n) {
                 if let Some(hd) = self.d.hd.as_mut() {
                     assert!(hd.wait_loaded(std::time::Duration::from_secs(120)), "HD 素材 120 秒內沒有載完");
+                }
+            }
+            if let Some(hd) = self.d.hd.as_ref() {
+                if self.rec.battle_reasons.last().map(|r| &r.1) != Some(&hd.reason) {
+                    self.rec.battle_reasons.push((n, hd.reason.clone()));
                 }
             }
             if n % 10 == 0 {
@@ -188,7 +238,7 @@ fn base_script() -> Vec<(u32, u64, Input)> {
     script
 }
 
-fn play(name: &str, hd: Option<Hd>, extra: &[(u32, u64, Input)], stop_at: u64) -> Option<Record> {
+fn play(name: &str, hd: Option<Hd>, extra: &[(u32, u64, Input)], stop_at: u64, after_announce: u64) -> Option<Record> {
     let orig = PathBuf::from(std::env::var("SF_ORIG").ok()?);
     let save = std::env::temp_dir().join(name);
     let _ = std::fs::remove_dir_all(&save);
@@ -201,13 +251,14 @@ fn play(name: &str, hd: Option<Hd>, extra: &[(u32, u64, Input)], stop_at: u64) -
     platform.on_present = Some(Box::new(move |_, f: &Frame| sink.borrow_mut().push((frame_hash(f), f.hd.is_some()))));
     let mut d = Desktop::new(platform, 0);
     d.hd = hd;
-    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], rec: Record::default() };
+    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default() };
     let halt = run(&orig, &save, &mut host).expect("載入");
     assert_eq!(halt, Halt::Quit, "{name}：沒有走到第 {stop_at} 格");
     let mut rec = host.rec;
     rec.presents = hashes.borrow().clone();
     if let Some(hd) = host.d.hd.as_ref() {
         rec.reason = hd.reason.clone();
+        rec.untracked = hd.untracked;
         let s = hd.stats;
         if s.paints > 0 {
             eprintln!(
@@ -241,7 +292,7 @@ fn load(dir: &Path) -> Option<Hd> {
 
 #[test]
 fn toggle_keeps_game_and_matches_original_writes() {
-    let Some(base) = play("sf-desktop-hd-base", None, &[], 360) else {
+    let Some(base) = play("sf-desktop-hd-base", None, &[], 360, 0) else {
         eprintln!("略過：缺 SF_ORIG");
         return;
     };
@@ -255,7 +306,7 @@ fn toggle_keeps_game_and_matches_original_writes() {
     for n in [30, 200, 230] {
         tap(&mut extra, BATTLE, n, F12);
     }
-    let rec = play("sf-desktop-hd-toggle", Some(hd), &extra, 360).unwrap();
+    let rec = play("sf-desktop-hd-toggle", Some(hd), &extra, 360, 0).unwrap();
 
     assert_eq!(rec.states.len(), base.states.len());
     for (i, (a, b)) in rec.states.iter().zip(&base.states).enumerate() {
@@ -276,14 +327,16 @@ fn toggle_keeps_game_and_matches_original_writes() {
     for (n, points, differ) in &rec.checks {
         eprintln!("  第 {n} 格：原版點 {points}，與原貌放大不同 {differ}‰");
     }
+    eprintln!("對戰中的 HD 狀態：{:?}", rec.battle_reasons);
     assert!(hd_frames > 100, "HD 畫格太少：{hd_frames}");
     assert!(rec.checks.len() >= 15, "核對的 HD 畫格太少：{}", rec.checks.len());
     // 第 200–230 格切回原貌：這段核對不到 HD。
     assert!(rec.checks.iter().all(|c| !(201..230).contains(&c.0)), "切回原貌後仍有 HD 畫格");
     assert!(rec.checks.iter().any(|c| c.0 > 240), "再開 HD 後沒有 HD 畫格");
-    assert!(rec.checks.iter().all(|c| c.1 > 1000), "照原版畫的點（介面）太少");
     assert!(rec.checks.iter().all(|c| c.2 > 300), "HD 畫格與原貌放大太接近");
     assert!(rec.sprites >= rec.checks.len() * 2, "HD 角色圖太少");
+    assert_eq!(rec.shadows, rec.checks.len() * 2, "每個 HD 畫格兩人的影子都應換成柔邊黑影");
+    assert_eq!(rec.huds, rec.checks.len(), "每個 HD 畫格的介面都應換成 HD");
 }
 
 #[test]
@@ -304,8 +357,8 @@ fn missing_character_art_falls_back() {
         std::fs::copy(src.join(&d.image_file), to).unwrap();
     }
     let hd = load(&dir).unwrap();
-    let base = play("sf-desktop-hd-missing-base", None, &[], 120).unwrap();
-    let rec = play("sf-desktop-hd-missing", Some(hd), &[], 120).unwrap();
+    let base = play("sf-desktop-hd-missing-base", None, &[], 120, 0).unwrap();
+    let rec = play("sf-desktop-hd-missing", Some(hd), &[], 120, 0).unwrap();
     assert_eq!(rec.states, base.states, "缺件時遊戲狀態不同");
     assert_eq!(
         rec.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
@@ -314,4 +367,44 @@ fn missing_character_art_falls_back() {
     assert!(rec.presents.iter().all(|p| !p.1), "缺件時仍有 HD 畫格");
     assert!(rec.checks.is_empty());
     assert!(rec.reason.contains("角色無法載入"), "退回原因：{}", rec.reason);
+}
+
+/// 打到回合結束：P1 持續出拳，P2 出完基本腳本後不動。15E3Fh 重畫名字與介面後送顯示、
+/// 13963h 把勝負字樣直接寫到 A000h；這些畫格仍是 HD，字樣與介面的點與原貌同色，
+/// 遊戲狀態與原貌畫格都與沒有 HD 的執行相同。
+#[test]
+fn round_end_announcement_stays_hd() {
+    let Some(mut hd) = load(&assets_dir()) else {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    };
+    hd.set_enabled(true);
+    let mut extra = Vec::new();
+    for k in 0..600 {
+        tap(&mut extra, BATTLE, 320 + k * 12, Scan::new(0x0F));
+    }
+    let base = play("sf-desktop-hd-round-base", None, &extra, 8000, 300).unwrap();
+    let rec = play("sf-desktop-hd-round", Some(hd), &extra, 8000, 300).unwrap();
+    let a = base.announced.expect("8000 個對戰格內沒有分出勝負");
+    assert_eq!(rec.announced, Some(a));
+    assert_eq!(rec.states.len(), base.states.len());
+    assert!(rec.states == base.states, "遊戲狀態與沒有 HD 時不同");
+    assert!(
+        rec.presents.iter().map(|p| p.0).eq(base.presents.iter().map(|p| p.0)),
+        "原貌畫格與沒有 HD 時不同"
+    );
+    let after: Vec<_> = rec.checks.iter().filter(|c| c.0 > 100_000).collect();
+    eprintln!(
+        "對戰 {} 格後在第 {a} 個同步點宣告勝負；之後核對 {} 個 HD 畫格，含字樣 {} 個（直寫點 {:?}）",
+        rec.states.len(),
+        after.len(),
+        rec.posted.len(),
+        rec.posted.iter().map(|p| p.1).collect::<std::collections::BTreeSet<_>>()
+    );
+    eprintln!("宣告後的 HD 狀態：{:?}；不經事件改變的點 {:?}", rec.reasons, rec.untracked);
+    assert!(!after.is_empty(), "宣告勝負後沒有 HD 畫格");
+    assert!(!rec.posted.is_empty(), "宣告勝負後的 HD 畫格沒有字樣");
+    assert!(after.iter().all(|c| c.2 > 300), "宣告後的 HD 畫格：{after:?}");
+    // 勝負字樣的點照原版畫，且與原貌同色（check 已逐點核對）。
+    assert!(rec.posted.iter().all(|p| p.1 > 100));
 }

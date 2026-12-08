@@ -12,8 +12,10 @@
 //! 雙向翻轉時保留左裁切的來源起點（規格 040）。
 
 pub mod assets;
+pub mod hud;
 pub mod image;
 pub mod loader;
+pub mod shadows;
 
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender};
@@ -25,6 +27,7 @@ use sf_machine::{linear, DrawEvent, DrawKind, Machine, Sprite, SpritePart, DATA_
 use self::assets::{Assets, Palette16};
 use self::image::{over, pack, resize, unpremultiply, Rgba};
 use self::loader::{Loaded, Request};
+use self::shadows::ShadowItem;
 
 /// 合成好的畫格，每點 0x00RRGGBB；尺寸等於畫格在視窗中的大小。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -88,6 +91,10 @@ struct SpriteItem {
 #[derive(Clone, Debug)]
 enum Item {
     Sprite(SpriteItem),
+    /// 已核對的影子：HD 改畫柔邊黑影。
+    Shadow(ShadowItem),
+    /// 已核對的介面疊圖：生命條、計時、字樣與勝場改畫 HD，其餘點照原版。
+    Hud(hud::HudItem),
     /// 照原版畫的點：（畫面緩衝位移, 色號）。
     Writes(Vec<(u16, u8)>),
 }
@@ -124,11 +131,24 @@ pub struct Hd {
     building: Option<Capture>,
     ready: Option<Arc<Capture>>,
     /// 最近一次合成用的畫格與顯示起點列、可見列數。
-    shown: Option<(Arc<Capture>, i32, i32)>,
+    shown: Option<(Arc<Capture>, Vec<(u16, u8)>, i32, i32)>,
     /// 實際重畫（不含快取命中）的次數、總時間與最長時間（微秒）。
     pub stats: Stats,
-    /// 送顯示之後又有原版直接寫 A000h（勝負字樣）。
-    dirty: bool,
+    /// 最近一次沿用上一格時，不經繪製事件改變的點：（點數, 第一點, 最後一點）。
+    pub untracked: (usize, u16, u16),
+    /// 送顯示時畫面緩衝的內容，加上之後直寫 A000h 的點：實際 A000h 應與它相同，
+    /// 不同表示畫面已由不經事件的寫入換掉（標題、結果報紙等整張畫面）。
+    expected: Option<Box<[u8]>>,
+    /// 送顯示之後直寫 A000h 的點（勝負字樣），照原版點疊在 HD 畫格上。
+    post: Vec<(u16, u8)>,
+    /// 上次送顯示時畫面緩衝的內容。
+    buffer: Option<Box<[u8]>>,
+    /// 上次送顯示之後、沒有進行中畫格時寫到畫面緩衝的點（回合結束重畫名字與勝場）。
+    loose: Vec<(u16, u8)>,
+    /// 同一段期間的繪製，已辨認（介面疊圖等）；第一個不能換成 HD 的原因另記。
+    loose_items: Vec<Item>,
+    loose_error: Option<String>,
+    hud_cache: hud::HudCache,
     /// 沒有進行中的畫格時寫到畫面緩衝的列 `[lo, hi)`。
     orphan: Option<(i32, i32)>,
     /// 縮放快取對應的輸出尺寸。
@@ -139,7 +159,8 @@ pub struct Hd {
     /// 縮好的背景：（場景, 寬, 高, 圖）；圖為 None 表示縮放中。
     scaled_background: Option<(u8, u32, u32, Option<Arc<Rgba>>)>,
     scaled: HashMap<(usize, Variant, u32, u32), Arc<Rgba>>,
-    last: Option<(u64, u32, u32, Box<[u8; 768]>, Arc<Picture>)>,
+    /// 上一張合成：（畫格序號, 送顯示後直寫點數, 寬, 高, DAC, 結果）。
+    last: Option<(u64, usize, u32, u32, Box<[u8; 768]>, Arc<Picture>)>,
 }
 
 /// 畫面緩衝段（ds:0Eh）。
@@ -273,7 +294,14 @@ impl Hd {
             ready: None,
             shown: None,
             stats: Stats::default(),
-            dirty: false,
+            untracked: (0, 0, 0),
+            expected: None,
+            post: Vec::new(),
+            buffer: None,
+            loose: Vec::new(),
+            loose_items: Vec::new(),
+            loose_error: None,
+            hud_cache: hud::HudCache::default(),
             orphan: None,
             size: (0, 0),
             serial: 0,
@@ -290,6 +318,12 @@ impl Hd {
         self.building = None;
         self.ready = None;
         self.orphan = None;
+        self.expected = None;
+        self.post.clear();
+        self.buffer = None;
+        self.loose.clear();
+        self.loose_items.clear();
+        self.loose_error = None;
         self.reason = if on { "等待下一個對戰畫格".into() } else { "原貌".into() };
     }
 
@@ -320,12 +354,24 @@ impl Hd {
                 self.building = Some(Capture { serial: self.serial, scene, camera, rows, items: Vec::new(), error });
             }
             DrawKind::Present { .. } => {
-                self.ready = self.building.take().map(Arc::new);
-                self.dirty = false;
+                // 13E5Ch 把來源整段 64 KiB 複製到 A000h:0；複製前的來源就是接著要顯示的內容。
+                let src = linear(e.raster.src.0, e.raster.src.1);
+                let snap: Option<Box<[u8]>> =
+                    (src as usize + 0x10000 <= sf_machine::memory::SIZE).then(|| m.mem.slice(src, 0x10000).into());
+                self.ready = match self.building.take() {
+                    Some(c) => Some(Arc::new(c)),
+                    None => snap.as_deref().and_then(|s| self.carry(s)),
+                };
+                self.expected = snap.clone();
+                self.buffer = snap;
+                self.post.clear();
+                self.loose.clear();
+                self.loose_items.clear();
+                self.loose_error = None;
             }
             kind => {
                 let mut writes = Vec::new();
-                let mut vram = false;
+                let mut vram = Vec::new();
                 e.raster.run(
                     |s, o| m.mem.r8(s, o),
                     |s, o, v| {
@@ -333,12 +379,18 @@ impl Hd {
                         if lin.wrapping_sub(back) < 0x10000 {
                             writes.push(((lin - back) as u16, v));
                         } else if lin.wrapping_sub(VRAM_SEG as u32 * 16) < 0x10000 {
-                            vram = true;
+                            vram.push(((lin - VRAM_SEG as u32 * 16) as u16, v));
                         }
                     },
                 );
-                if vram {
-                    self.dirty = true;
+                // 畫格進行中寫 A000h 的點會被接著的送顯示整段蓋掉；送顯示之後的才留在畫面上。
+                if self.building.is_none() && !vram.is_empty() {
+                    if let Some(x) = self.expected.as_mut() {
+                        for &(off, v) in &vram {
+                            x[off as usize] = v;
+                        }
+                    }
+                    self.post.extend(vram);
                 }
                 if self.building.is_none() {
                     for &(off, _) in &writes {
@@ -346,13 +398,34 @@ impl Hd {
                         let (lo, hi) = self.orphan.unwrap_or((r, r + 1));
                         self.orphan = Some((lo.min(r), hi.max(r + 1)));
                     }
-                    return;
+                    self.loose.extend(writes.iter().copied());
                 }
                 let item = match kind {
                     DrawKind::Sprite(s) => self.resolve(&s, &writes, m).map(Item::Sprite),
+                    DrawKind::Shadow { side, x } => match &self.assets.shadow {
+                        Ok(art) => {
+                            let camera = m.mem.r16(DATA_SEG, sf_game::fighter::CAMERA_X);
+                            shadows::resolve(art, e, side, x, camera, &writes, m).map(Item::Shadow)
+                        }
+                        Err(_) => Ok(Item::Writes(writes)),
+                    },
+                    DrawKind::Board => match &self.assets.hud {
+                        Ok(_) if linear(e.raster.dst.0, 0) != back => Err("介面目的地未對應，保留原貌".into()),
+                        Ok(art) => hud::resolve(art, e, &writes, m).map(Item::Hud),
+                        Err(_) => Ok(Item::Writes(writes)),
+                    },
                     _ => Ok(Item::Writes(writes)),
                 };
-                let c = self.building.as_mut().unwrap();
+                // 沒有進行中的畫格：留給沒有新背景的送顯示沿用（見 `carry`）。
+                let Some(c) = self.building.as_mut() else {
+                    match item {
+                        Ok(i) => self.loose_items.push(i),
+                        Err(r) => {
+                            self.loose_error.get_or_insert(r);
+                        }
+                    }
+                    return;
+                };
                 match item {
                     Ok(i) => c.items.push(i),
                     Err(r) => {
@@ -361,6 +434,49 @@ impl Hd {
                 }
             }
         }
+    }
+
+    /// 沒有新背景就送顯示（15E3Fh 回合結束：重畫名字、勝場與介面後送顯示）：沿用上一格的組成，
+    /// 加上這段期間的寫入。畫面緩衝只能在這些寫入的位置改變，且寫入都在背景列內。
+    fn carry(&mut self, snap: &[u8]) -> Option<Arc<Capture>> {
+        let prev = self.ready.as_ref()?;
+        let before = self.buffer.as_ref()?;
+        let mut error = None;
+        let mut touched = vec![false; 0x10000];
+        for &(off, _) in &self.loose {
+            let r = (off / 320) as i32;
+            if r < prev.rows.0 || r >= prev.rows.1 {
+                error = Some("背景之外的寫入保留原貌".to_string());
+            }
+            touched[off as usize] = true;
+        }
+        // 不經繪製事件改變的點（回合結束 files::load_sample 把語音讀到資料段 +3C00h，超過 6400h bytes 就溢進畫面緩衝開頭），
+        // 原版畫面上也會出現：照原版點收進畫格。
+        let untracked: Vec<(u16, u8)> = before
+            .iter()
+            .zip(snap)
+            .enumerate()
+            .filter(|&(i, (a, b))| a != b && !touched[i])
+            .map(|(i, (_, &b))| (i as u16, b))
+            .collect();
+        for &(off, _) in &untracked {
+            let r = (off / 320) as i32;
+            if r < prev.rows.0 || r >= prev.rows.1 {
+                error = Some("背景之外的寫入保留原貌".to_string());
+            }
+        }
+        self.untracked = (untracked.len(), untracked.first().map_or(0, |p| p.0), untracked.last().map_or(0, |p| p.0));
+        self.serial += 1;
+        let mut c = (**prev).clone();
+        c.serial = self.serial;
+        if !untracked.is_empty() {
+            c.items.push(Item::Writes(untracked));
+        }
+        c.items.extend(self.loose_items.iter().cloned());
+        if c.error.is_none() {
+            c.error = error.or_else(|| self.loose_error.clone());
+        }
+        Some(Arc::new(c))
     }
 
     /// 以 480×204 原背景的 SHA-256 認出場景。
@@ -534,14 +650,19 @@ impl Hd {
 
     /// 最近一次合成的場景、顯示起點列與可見列數。
     pub fn shown(&self) -> Option<(u8, i32, i32)> {
-        let (c, start, height) = self.shown.as_ref()?;
+        let (c, _, start, height) = self.shown.as_ref()?;
         Some((*c.scene.as_ref().ok()?, *start, *height))
     }
 
+    /// 最近一次合成含的送顯示後直寫點數（勝負字樣）。
+    pub fn posted(&self) -> usize {
+        self.shown.as_ref().map_or(0, |s| s.1.len())
+    }
+
     /// 最近一次合成中照原版畫的點：（畫面緩衝位移, 最後的色號），不含之後被 HD 角色圖範圍
-    /// 蓋到的點。這些點在 HD 畫格中應與原貌同色。
+    /// 蓋到的點，含送顯示後直寫 A000h 的點。這些點在 HD 畫格中應與原貌同色。
     pub fn written(&self) -> Vec<(u16, u8)> {
-        let Some((c, _, _)) = &self.shown else { return Vec::new() };
+        let Some((c, post, _, _)) = &self.shown else { return Vec::new() };
         let mut map: HashMap<u16, u8> = HashMap::new();
         for i in &c.items {
             match i {
@@ -550,16 +671,41 @@ impl Hd {
                     let (x, y) = ((off % 320) as i32, (off / 320) as i32);
                     !(x >= s.clip.0 && x < s.clip.2 && y >= s.clip.1 && y < s.clip.3)
                 }),
+                // 柔邊黑影蓋住方框內先前的點。
+                Item::Shadow(s) => map.retain(|&off, _| {
+                    let (x, y) = ((off % 320) as i32, (off / 320) as i32);
+                    !(x >= s.clip.0 && x < s.clip.1 && (shadows::ROW..shadows::ROW + 9).contains(&y))
+                }),
+                Item::Hud(h) => {
+                    map.retain(|&off, _| !h.replaced(off));
+                    map.extend(h.kept.iter().copied());
+                }
             }
         }
+        map.extend(post.iter().copied());
         let mut out: Vec<(u16, u8)> = map.into_iter().collect();
         out.sort_unstable();
         out
     }
 
+    /// 最近一次合成中換成柔邊黑影的影子數。
+    pub fn shadows(&self) -> usize {
+        let Some((c, _, _, _)) = &self.shown else { return 0 };
+        c.items.iter().filter(|i| matches!(i, Item::Shadow(_))).count()
+    }
+
+    /// 最近一次合成中換成 HD 的介面疊圖：（計時, 兩人生命, 兩人顯示的勝場）。
+    pub fn huds(&self) -> Vec<(u16, [u16; 2], [u16; 2])> {
+        let Some((c, _, _, _)) = &self.shown else { return Vec::new() };
+        c.items
+            .iter()
+            .filter_map(|i| if let Item::Hud(h) = i { Some((h.state.timer, h.state.health, h.state.display)) } else { None })
+            .collect()
+    }
+
     /// 最近一次合成中換成 HD 的角色圖：（玩家, 是否本體, 角色, 圖號）。
     pub fn sprites(&self) -> Vec<(u8, bool, u8, u8)> {
-        let Some((c, _, _)) = &self.shown else { return Vec::new() };
+        let Some((c, _, _, _)) = &self.shown else { return Vec::new() };
         c.items
             .iter()
             .filter_map(|i| match i {
@@ -574,9 +720,6 @@ impl Hd {
             return Err("原貌".into());
         }
         let capture = self.ready.clone().ok_or("此畫面保留原貌")?;
-        if self.dirty {
-            return Err("原版直接寫入畫面，保留原貌".into());
-        }
         if let Some(e) = &capture.error {
             return Err(e.clone());
         }
@@ -589,6 +732,27 @@ impl Hd {
         }
         if start_row < capture.rows.0 || start_row + height as i32 > capture.rows.1 {
             return Err("可見列超出背景，保留原貌".into());
+        }
+        // 實際顯示的 A000h 要等於送顯示的內容加上之後的直寫；整張畫面換掉時就不是這個畫格。
+        let expected = self.expected.as_ref().ok_or("此畫面保留原貌")?;
+        let vram = m.mem.slice(VRAM_SEG as u32 * 16, 0x10000);
+        let (a, b) = (start_row as usize * 320, (start_row as usize + height as usize) * 320);
+        if vram[a..b] != expected[a..b] {
+            return Err("畫面已不是這個對戰畫格，保留原貌".into());
+        }
+        // 影子換成黑影的前提：原版影子色（A7h）就是 BOARD.COL 的影子色。
+        if capture.items.iter().any(|i| matches!(i, Item::Shadow(_))) {
+            let want = self.assets.shadow.as_ref().map(|a| a.colour).map_err(|e| e.clone())?;
+            if m.vga.dac[0xA7 * 3..0xA7 * 3 + 3] != want {
+                return Err("影子色盤未對應，保留原貌".into());
+            }
+        }
+        // 介面換成 HD 的前提：色號 A0h–AFh 是 BOARD.COL 的介面色。
+        if capture.items.iter().any(|i| matches!(i, Item::Hud(_))) {
+            let want = self.assets.hud.as_ref().map(|a| a.palette).map_err(|e| e.clone())?;
+            if m.vga.dac[0xA0 * 3..0xB0 * 3] != want {
+                return Err("介面色盤轉換中，保留原貌".into());
+            }
         }
         let dac = &m.vga.dac;
         let colours: Vec<u8> = dac[..384].iter().map(|&v| expand(v)).collect();
@@ -659,8 +823,8 @@ impl Hd {
             let crop = poses.get(&s.character).and_then(|p| p.get(&s.pose)).ok_or("此動作的 HD 素材尚未完成，保留原貌")?;
             plan.push((variant, crop.clone()));
         }
-        if let Some((serial, lw, lh, ldac, pic)) = &self.last {
-            if *serial == capture.serial && (*lw, *lh) == (w, h) && ldac.as_slice() == dac.as_slice() {
+        if let Some((serial, posts, lw, lh, ldac, pic)) = &self.last {
+            if (*serial, *posts) == (capture.serial, self.post.len()) && (*lw, *lh) == (w, h) && ldac.as_slice() == dac.as_slice() {
                 return Ok(pic.clone());
             }
         }
@@ -668,8 +832,8 @@ impl Hd {
         let pic = Arc::new(self.paint(&capture, &background, &plan, start_row, height as i32, m, w, h));
         let us = t.elapsed().as_micros() as u64;
         self.stats.add(us);
-        self.last = Some((capture.serial, w, h, Box::new(*dac), pic.clone()));
-        self.shown = Some((capture, start_row, height as i32));
+        self.last = Some((capture.serial, self.post.len(), w, h, Box::new(*dac), pic.clone()));
+        self.shown = Some((capture, self.post.clone(), start_row, height as i32));
         Ok(pic)
     }
 
@@ -695,6 +859,21 @@ impl Hd {
         let lut: Vec<u32> = (0..=255u8).map(|i| crate::screen::colour(&m.vga.dac, i)).collect();
         let border = lut[m.vga.overscan as usize];
         let mut px = vec![border; (w * h) as usize];
+        // 照原版畫的點：每點填滿它在輸出上對應的矩形。
+        let put = |px: &mut [u32], writes: &[(u16, u8)]| {
+            for &(off, v) in writes {
+                let (bx, by) = ((off % 320) as i32, (off / 320) as i32);
+                if by < start_row || by >= start_row + height {
+                    continue;
+                }
+                let (x0, x1) = (map_x(bx), map_x(bx + 1).min(wi));
+                let (y0, y1) = (map_y(by).max(0), map_y(by + 1).min(visible));
+                let c = lut[v as usize];
+                for y in y0..y1 {
+                    px[(y * wi + x0) as usize..(y * wi + x1) as usize].fill(c);
+                }
+            }
+        };
 
         // 背景：已縮好的整張依鏡頭與顯示起點取窗。
         let bg = background;
@@ -710,19 +889,35 @@ impl Hd {
         }
 
         let mut k = 0;
+        let mut shadows_done = false;
         for item in &capture.items {
             match item {
-                Item::Writes(writes) => {
-                    for &(off, v) in writes {
-                        let (bx, by) = ((off % 320) as i32, (off / 320) as i32);
-                        if by < start_row || by >= start_row + height {
-                            continue;
-                        }
-                        let (x0, x1) = (map_x(bx), map_x(bx + 1).min(wi));
-                        let (y0, y1) = (map_y(by).max(0), map_y(by + 1).min(visible));
-                        let c = lut[v as usize];
-                        for y in y0..y1 {
-                            px[(y * wi + x0) as usize..(y * wi + x1) as usize].fill(c);
+                Item::Writes(writes) => put(&mut px, writes),
+                Item::Hud(h) => {
+                    put(&mut px, &h.kept);
+                    hud::paint(h, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y);
+                }
+                // 兩人的影子一起畫，重疊處取較濃的一個（同 Go 版單一影子紋理）。
+                Item::Shadow(_) if shadows_done => {}
+                Item::Shadow(_) => {
+                    shadows_done = true;
+                    let all: Vec<&ShadowItem> = capture
+                        .items
+                        .iter()
+                        .filter_map(|i| if let Item::Shadow(s) = i { Some(s) } else { None })
+                        .collect();
+                    let top = map_y(shadows::ROW).max(0);
+                    let bottom = map_y(shadows::ROW + 9).min(visible);
+                    let alpha = shadows::alpha(&all, w, top, bottom - top, map_x, |oy| {
+                        start_row as f32 + oy * 200.0 / h as f32
+                    });
+                    for y in 0..(bottom - top).max(0) {
+                        let row = &mut px[((top + y) * wi) as usize..((top + y + 1) * wi) as usize];
+                        let a = &alpha[(y * wi) as usize..((y + 1) * wi) as usize];
+                        for (d, &a) in row.iter_mut().zip(a) {
+                            if a != 0 {
+                                *d = over(*d, (a as u32) << 24) & 0xFF_FFFF;
+                            }
                         }
                     }
                 }
@@ -777,6 +972,8 @@ impl Hd {
                 }
             }
         }
+        // 送顯示之後直寫 A000h 的點（勝負字樣）蓋在最上面。
+        put(&mut px, &self.post);
         Picture { w, h, px }
     }
 }

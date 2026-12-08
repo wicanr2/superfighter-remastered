@@ -10,13 +10,13 @@ use ab_glyph::{point, Font, FontRef, PxScale, ScaleFont};
 
 static FONT_BYTES: &[u8] = include_bytes!("../../../../internal/desktop/assets/NotoSansCJKtc-Regular.otf");
 
-fn font() -> &'static FontRef<'static> {
+pub(crate) fn font() -> &'static FontRef<'static> {
     static FONT: OnceLock<FontRef<'static>> = OnceLock::new();
     FONT.get_or_init(|| FontRef::try_from_slice(FONT_BYTES).expect("內嵌字型無法解析"))
 }
 
 /// 字身（em）為 `size` 點的縮放。ab_glyph 的 `PxScale` 是行高（上伸到下伸），Noto CJK 的行高約 1.45 em。
-fn scale(size: f32) -> PxScale {
+pub(crate) fn scale(size: f32) -> PxScale {
     let f = font();
     PxScale::from(size * f.height_unscaled() / f.units_per_em().unwrap_or(1000.0))
 }
