@@ -7,7 +7,8 @@
 //!   執行檔旁的 `original/`。
 //! - 存檔目錄：遊戲寫回的檔案（排行榜的 FIGHT.CFG）放這裡。省略時用作業系統的使用者資料目錄。
 //!
-//! F11 切換全螢幕。關閉視窗即結束。
+//! - 存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與快捷（與 Go 版同格式），讀不了時用預設。
+//! - 對戰中 Esc 或手把 Start 暫停，再按一次繼續；視窗失焦也暫停。F11 切換全螢幕。關閉視窗即結束。
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -18,7 +19,8 @@ use std::time::Duration;
 
 use sf_desktop::real_platform::{FrameSlot, RealPlatform};
 use sf_desktop::screen::{self, Placement};
-use sf_desktop::{audio_out, clock, keymap, run, Desktop, Input};
+use sf_desktop::settings::Settings;
+use sf_desktop::{audio_out, clock, keymap, pad, run, Desktop, Input};
 use sf_machine::Halt;
 use softbuffer::{Context, Surface};
 use winit::application::ApplicationHandler;
@@ -41,6 +43,8 @@ struct App {
     slot: Arc<Mutex<FrameSlot>>,
     inputs: Sender<Input>,
     size: (u32, u32),
+    /// 視窗取得過焦點。之前的失焦（例如視窗剛建立、還沒被選取）不算，不暫停。
+    focused: bool,
 }
 
 impl App {
@@ -121,7 +125,12 @@ impl ApplicationHandler<UserEvent> for App {
                     w.request_redraw();
                 }
             }
-            WindowEvent::Focused(false) => self.send(Input::FocusLost),
+            WindowEvent::Focused(true) => self.focused = true,
+            WindowEvent::Focused(false) => {
+                if std::mem::take(&mut self.focused) {
+                    self.send(Input::FocusLost);
+                }
+            }
             WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
                 // 失焦時的合成事件不送：失焦由 FocusLost 放開全部按鍵。自動重複由宿主依鍵盤規格產生。
                 if is_synthetic || event.repeat {
@@ -234,18 +243,24 @@ fn main() -> ExitCode {
     // DOS 時間從主機時刻起算（UTC；只影響亂數初值與相對等待）。
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let tick_base = clock::ticks_since_midnight(seconds);
+    let (settings, problem) = Settings::load(&save.join("settings.json"));
+    if let Some(e) = problem {
+        eprintln!("設定檔讀不了，改用預設：{e}");
+    }
+    pad::spawn(tx.clone());
     std::thread::spawn(move || {
         let notify = Box::new(move || {
             let _ = notify.send_event(UserEvent::Frame);
         });
         let platform = RealPlatform::new(rx, game_slot, notify, sounds);
         let mut desktop = Desktop::new(platform, tick_base);
+        desktop.router.set_settings(settings);
         let result = run(&orig, &save, &mut desktop);
         let _ = done_tx.send(result);
         let _ = finished.send_event(UserEvent::Finished);
     });
 
-    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0) };
+    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false };
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("視窗事件迴圈錯誤：{e}");
     }

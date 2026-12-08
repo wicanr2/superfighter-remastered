@@ -145,6 +145,8 @@ pub enum Sound {
     Shutdown,
     /// 背景執行緒建好的合成器。
     Synth(Synth),
+    /// 前端暫停：輸出靜音，曲子與語音停在原處，繼續後接著播。
+    Pause(bool),
 }
 
 /// 音樂裝置設定換成開關：183D1h `xor ah, ah`，大於 6 視為 0。
@@ -421,6 +423,7 @@ pub struct Mixer {
     queue: VecDeque<(Pcm, u16, u16)>,
     left: Vec<f32>,
     right: Vec<f32>,
+    paused: bool,
     pub music_gain: f32,
     pub voice_gain: f32,
 }
@@ -440,6 +443,7 @@ impl Mixer {
             right: vec![0.0; BLOCK],
             music_gain: 0.6,
             voice_gain: 0.5,
+            paused: false,
         }
     }
 
@@ -457,6 +461,7 @@ impl Mixer {
 
     pub fn command(&mut self, s: Sound) {
         match s {
+            Sound::Pause(on) => self.paused = on,
             Sound::Midi(on) => {
                 self.music_on = on;
                 if !on {
@@ -551,6 +556,10 @@ impl Mixer {
 
     /// 演奏立體聲交錯取樣（左、右、左、右……）。
     pub fn render(&mut self, out: &mut [f32]) {
+        if self.paused {
+            out.fill(0.0);
+            return;
+        }
         let step = PCM_RATE as f64 / self.rate as f64;
         for chunk in out.chunks_mut(BLOCK * 2) {
             let n = chunk.len() / 2;
@@ -700,6 +709,22 @@ mod tests {
         // 數位音效設定為 0 時不播。
         m.command(Sound::Digital(false));
         m.command(Sound::Sample { pcm: a, control: 0, repeats: 1 });
+        assert!(!m.voice_playing());
+    }
+
+    #[test]
+    fn pause_holds_the_voice() {
+        let mut m = Mixer::new(PCM_RATE);
+        m.command(Sound::Digital(true));
+        m.command(Sound::Sample { pcm: pcm(&[0xFF; 10]), control: 0, repeats: 1 });
+        m.command(Sound::Pause(true));
+        let mut out = vec![1.0; 2 * 40];
+        m.render(&mut out);
+        assert!(out.iter().all(|&x| x == 0.0));
+        assert!(m.voice_playing());
+        m.command(Sound::Pause(false));
+        m.render(&mut out);
+        assert!(out.iter().any(|&x| x != 0.0));
         assert!(!m.voice_playing());
     }
 

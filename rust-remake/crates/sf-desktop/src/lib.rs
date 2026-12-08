@@ -11,8 +11,11 @@ pub mod host;
 pub mod keymap;
 pub mod keyboard;
 pub mod mouse;
+pub mod pad;
 pub mod real_platform;
+pub mod router;
 pub mod screen;
+pub mod settings;
 pub mod sites;
 pub mod sound;
 pub mod virtual_platform;
@@ -20,7 +23,7 @@ pub mod virtual_platform;
 use std::path::Path;
 
 use sf_game::Game;
-use sf_machine::{Halt, Machine};
+use sf_machine::{Halt, Host, Machine};
 
 pub use host::{Desktop, Input, Platform};
 
@@ -31,7 +34,7 @@ pub const INITIAL_MEMORY: &[(u32, &[u8])] = &[(0x1158C, &[0x30, 0x01])];
 
 /// 從原版目錄啟動，直到原版結束或宿主要求停止。`write_dir` 是遊戲寫檔的目錄
 /// （排行榜寫回 FIGHT.CFG）；原版目錄只讀。
-pub fn run<P: Platform>(original: &Path, write_dir: &Path, desktop: &mut Desktop<P>) -> Result<Halt, String> {
+pub fn run(original: &Path, write_dir: &Path, host: &mut dyn Host) -> Result<Halt, String> {
     let mut m = Machine::new(original, write_dir)?;
     let launcher = sf_game::launcher::SfCom::load(original)?;
     for (lin, bytes) in INITIAL_MEMORY {
@@ -39,7 +42,7 @@ pub fn run<P: Platform>(original: &Path, write_dir: &Path, desktop: &mut Desktop
             m.mem.linear_w8(lin + i as u32, *b);
         }
     }
-    let mut g = Game::new(m, desktop, launcher);
+    let mut g = Game::new(m, host, launcher);
     Ok(match sf_game::boot::start(&mut g) {
         Ok(()) => Halt::Exit(String::new()),
         Err(h) => h,

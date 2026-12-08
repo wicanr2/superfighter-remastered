@@ -1305,3 +1305,19 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 單打通關迴圈：第 17 回合，名單 FC24h，對手 2 號。
 - 文件：規格 051 的狀態列、結構、Host 介面、R5 列與「R5：桌面前端」，已知差異加音效裝置與兩項 remake-owned；README、AGENTS、CONTEXT、WORKLIST 同步。
 - 環境：建置、測試、錄音、交叉編譯與 JSON、文件改寫都在容器內；兩個新映像（desktop r2、osxcross）只為本專案建立。cpal 原始碼在主機以 grep、sed 讀取 cargo 快取的單一檔案。本輪在主機以 `python3 -c` 讀了數次煙霧測試的 result.json，只讀、沒有寫入，之後改用 `tools/py.sh`。
+
+## 2026-12-08（續九）：第二期開工，輸入路由、手把與前端暫停
+
+ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練習模式移植到 Rust 桌面版。本輪寫規格 053 拆分範圍，先做輸入。
+
+- 規格 053（DRAFT）：A 前端框架、B 輸入、C 練習模式、D 繪製事件、E HD、F 發行；原則是遊戲邏輯只在 sf-game，呈現只讀，練習模式的介入點寫在翻譯函式內、開關關閉時 lockstep 照樣相符。
+- 依賴：在有網路的容器、`workplace/rust-remake/deps-work` 副本加入 gilrs 0.11.2、serde 1.0.229、serde_json 1.0.157、ab_glyph 0.2.32，Cargo.lock 寫回專案。r2 映像已有 libudev-dev。
+- 設定：`settings.rs` 照 Go 版 `internal/controls`，存檔目錄的 `settings.json` 與 Go 版同格式。
+- 路由：`router.rs`。鍵盤綁定只用於玩家操作的對戰（INT 9 為 1524Ch 且 ds:18h 為 0 或 1）；對戰外與展示對戰照原樣轉送。斬的四招照規格 004 在 15D9Fh 逐格推進。鍵盤、兩支手把分開記錄後合併，交給鍵盤模型的新函式 `Keyboard::set`。
+- 手把：`pad.rs` 以 gilrs 執行緒讀標準配置的手把，自動指派給第 1、2 人。
+- 暫停：Esc（玩家對戰中）或 Start 切換，取得過焦點後失焦也暫停。遊戲時間扣掉暫停時間，畫面變暗，混音器靜音並停在原處。
+- 測試：單元 33 項；整合 `tests/controls.rs` 從正常入口進雙打兩名斬，快捷出招後原版路徑出現 24h、23h、22h，暫停一萬秒（虛擬）不進遊戲時間、原版暫停位元不設。第一次跑時 P2 選角的 Enter 放開排在選角結束之後，鍵盤一直沒回到全放開而不生效，屬測試腳本問題，改為對戰第 1 格放開。
+- GUI：Linux 煙霧測試 v1 標題只有一色，是 Xvfb 下視窗取得焦點前就收到失焦而暫停，改為只在取得過焦點後的失焦暫停；v2 展示對戰按 Space 不中止，是綁定套到了展示對戰，改為只限 ds:18h 0、1。v3 通過，當時通關迴圈同時執行，再度出現 `snd_pcm_avail_delay` EIO 與欠載。Windows（Wine）`windows-phase2-v1` 通過，macOS universal 靜態檢查通過。收據在 `workplace/rust-remake/desktop-smoke/`。
+- worklist：`phase2-port-go-features` 拆為 `phase2-panel`、`phase2-training`、`phase2-draw-events`、`phase2-hd`、`phase2-release`、`phase2-gamepad-device`。
+- 單打通關迴圈：第 19 份錄完，名單 FC20h。
+- 環境：建置、測試、GUI 都在容器內。本輪一次在主機誤執行 `python3 -`（沒有輸入，沒有執行任何程式碼）。以 perl `s|…|…|` 改文件時，模式中的 `\|` 被當成選擇分支，把替換文字插到 host.rs、README、AGENTS 的第 1 行，已逐一還原並改用 Edit 工具。

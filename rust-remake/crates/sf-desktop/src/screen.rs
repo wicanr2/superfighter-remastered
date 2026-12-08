@@ -37,6 +37,13 @@ pub fn colour(dac: &[u8; 768], i: u8) -> u32 {
     expand(dac[p]) << 16 | expand(dac[p + 1]) << 8 | expand(dac[p + 2])
 }
 
+/// 前端暫停：每個分量減半。
+pub fn dim(f: &mut Frame) {
+    for p in f.pixels.iter_mut().chain(std::iter::once(&mut f.border)) {
+        *p = (*p >> 1) & 0x7F7F7F;
+    }
+}
+
 /// 依目前的 VGA 狀態掃出一個畫格。
 pub fn scanout(m: &Machine, out: &mut Frame) {
     let vga = &m.vga;

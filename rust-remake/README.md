@@ -18,7 +18,7 @@
 | `crates/sf-machine` | 平台模型：1 MiB 記憶體、VGA、DOS 配置與檔案、MZ 載入、雜湊、同步介面 |
 | `crates/sf-game` | SF.EXE 的可讀翻譯；`launcher.rs` 重現 SF.COM 對遊戲的補丁與 INT 62h |
 | `crates/sf-trace` | 讀 dosgolem trace、重播環境值、逐同步點比對；`sf-replay` 命令列工具；`sf-explore` 從對戰快照替 P1 搜尋按鍵 |
-| `crates/sf-desktop` | 桌面版：依真實時間推進 BIOS tick 與回掃的 Host、BIOS 鍵盤、滑鼠、畫面掃描、winit 視窗，以及 cpal 輸出的原曲與 PCM |
+| `crates/sf-desktop` | 桌面版：依真實時間推進 BIOS tick 與回掃的 Host、BIOS 鍵盤、滑鼠、畫面掃描、winit 視窗，以及 cpal 輸出的原曲與 PCM；第二期的設定檔（`settings.rs`）、鍵盤綁定與快捷路由（`router.rs`）、gilrs 手把（`pad.rs`）與前端暫停 |
 | `re/addresses.json` | 位址的附加語意與證據等級 |
 | `re/compare-domain.txt`、`re/sites.json` | 比較域與同步點，錄製器與 Rust 共用 |
 | `tools/ida/` | IDA 9.4 補建入口、全量清單匯出、常駐記憶體切片反組譯 |
@@ -145,8 +145,8 @@ SF_ORIG=$PWD/workplace/orig SF_SOUNDFONT=/work/soundfont/FluidR3_GM.sf2 SF_WAV_O
   SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r2 rust-remake/tools/cargo.sh test --release -p sf-desktop --test audio -- --nocapture
 ```
 
-執行：`sf-desktop [原版目錄] [存檔目錄]`。原版目錄只讀；省略時找環境變數 `SF_ORIG` 與執行檔旁的 `original/`。存檔目錄放遊戲寫回的 FIGHT.CFG，省略時用作業系統的使用者資料目錄下的 `superfighter-rust`。F11 切換全螢幕。SoundFont 依序找環境變數 `SF_SOUNDFONT`、執行檔旁的 `FluidR3_GM.sf2`、`/usr/share/sounds/sf2/FluidR3_GM.sf2`；找不到時只有語音與音效，沒有音樂。
+執行：`sf-desktop [原版目錄] [存檔目錄]`。原版目錄只讀；省略時找環境變數 `SF_ORIG` 與執行檔旁的 `original/`。存檔目錄放遊戲寫回的 FIGHT.CFG，省略時用作業系統的使用者資料目錄下的 `superfighter-rust`。存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與各角色四格快捷，格式同 Go 版（規格 053 B）。對戰中 Esc 或手把 Start 暫停，視窗失焦也暫停；F11 切換全螢幕。SoundFont 依序找環境變數 `SF_SOUNDFONT`、執行檔旁的 `FluidR3_GM.sf2`、`/usr/share/sounds/sf2/FluidR3_GM.sf2`；找不到時只有語音與音效，沒有音樂。
 
 ## 現況
 
-R0 完成：`re/functions.json` 分類 327 個函式，已翻譯 235、音效 driver 呼叫層 10、部分翻譯 1、未翻譯 81，未翻譯與未命中的都寫明原因。R1、R2 完成，含按鍵與滑鼠注入。R3 的完成條件已達：標題選單（閒置逾時、鍵盤與滑鼠選擇）、選角（雙打、單打電腦對手、密技、展示、滑鼠），雙打、單打、展示四場對戰到整場結束，以及對戰中暫停、展示中止、平手。搖桿已翻譯，但 dosgolem 沒有搖桿，錄不到。R4 進行中：雙打結果報紙到回標題、單打落敗後的接關（再戰、放棄）、排行榜（未進榜、進榜輸入名字）、操作設定與離開程式逐點相同；結局已翻譯，單打通關 trace 以 `sf-explore` 逐回合產生中。R5 在 Docker 內可驗的部分完成：Linux 原生與 Windows（Wine）桌面版從啟動、展示對戰到離開通過煙霧測試，Linux 錄到實際的音樂與 PCM 輸出；macOS universal 版通過靜態檢查。Windows、macOS 真機與人耳抽聽未做。
+R0 完成：`re/functions.json` 分類 327 個函式，已翻譯 235、音效 driver 呼叫層 10、部分翻譯 1、未翻譯 81，未翻譯與未命中的都寫明原因。R1、R2 完成，含按鍵與滑鼠注入。R3 的完成條件已達：標題選單（閒置逾時、鍵盤與滑鼠選擇）、選角（雙打、單打電腦對手、密技、展示、滑鼠），雙打、單打、展示四場對戰到整場結束，以及對戰中暫停、展示中止、平手。搖桿已翻譯，但 dosgolem 沒有搖桿，錄不到。R4 進行中：雙打結果報紙到回標題、單打落敗後的接關（再戰、放棄）、排行榜（未進榜、進榜輸入名字）、操作設定與離開程式逐點相同；結局已翻譯，單打通關 trace 以 `sf-explore` 逐回合產生中。R5 在 Docker 內可驗的部分完成：Linux 原生與 Windows（Wine）桌面版從啟動、展示對戰到離開通過煙霧測試，Linux 錄到實際的音樂與 PCM 輸出；macOS universal 版通過靜態檢查。Windows、macOS 真機與人耳抽聽未做。第二期（規格 053）：輸入路由、設定檔、手把、斬的快捷與前端暫停已移植，整合測試以快捷進入規格 004 的已驗招式路徑；設定面板、練習模式、繪製事件、HD 與封包未做，見 `worklist.json` 的 `phase2-*`。

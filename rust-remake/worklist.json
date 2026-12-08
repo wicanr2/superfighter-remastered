@@ -31,13 +31,73 @@
    }
   },
   {
-   "id": "phase2-port-go-features",
+   "id": "phase2-panel",
    "layer": "frontend",
-   "title": "第二期：HD、手把、四格快捷、練習模式未移植",
-   "acceptance": "Go 版 v.1.0.3 的這四項在 Rust 版有同等功能並通過原驗收。",
+   "title": "第二期：沒有設定面板與畫面文字",
+   "body": "輸入路由、設定檔、手把與暫停已移植（規格 053 B）。缺 F10 設定面板：兩人 14 欄重綁（F8 切頁、Tab、Enter、Delete 清空、Esc 取消）、各角色四格快捷、手把指派；暫停與快捷結果的畫面文字。",
+   "acceptance": "鍵盤可開關面板、重綁、取消；變更原子保存並在重啟後讀回；面板開著時按鍵不進遊戲。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "pub mod panel;",
+    "paths": ["rust-remake/crates/sf-desktop/src/lib.rs"]
+   }
+  },
+  {
+   "id": "phase2-training",
+   "layer": "port",
+   "title": "第二期：練習模式未移植",
+   "body": "規格 032：F9 與 --training；鎖滿血、停時、AI 中立，介入點在 15C1Ch／15C95h、13F41h、118F2h／11927h 與回合邊界。寫在 sf-game 的翻譯函式內，開關關閉時 lockstep 照樣相符。",
+   "acceptance": "開關關閉時全部 lockstep 相符；開啟時依規格 032 的驗證閘門（單打、雙打鎖血與停時，關閉後恢復）。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "pub struct Training",
+    "paths": ["rust-remake/crates/sf-game/src"]
+   }
+  },
+  {
+   "id": "phase2-draw-events",
+   "layer": "port",
+   "title": "第二期：繪製事件未交給 Host",
+   "body": "HD 需要角色、特效、陰影、HUD、回合與勝負文字的來源、位置、鏡像與裁切。由 sf-game 的繪製函式經 Host 交出，不從畫面反推。",
+   "acceptance": "事件不改變遊戲狀態（lockstep 相符）；以事件重組的原貌畫格與實際畫格逐點相同。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "fn draw_event",
+    "paths": ["rust-remake/crates/sf-machine/src/host.rs"]
+   }
+  },
+  {
+   "id": "phase2-hd",
+   "layer": "frontend",
+   "title": "第二期：HD 呈現未移植",
+   "body": "規格 006、008–013、016–031、033–049：十一景背景、十一名角色、特效、陰影、HUD、回合與勝負文字、標題、選角、結果報紙；缺件整組退回原貌。讀 Go 版同一套 assets/hd。",
+   "acceptance": "同狀態原貌與 HD 截圖、缺件退回、切換不改遊戲狀態。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "pub mod hd;",
+    "paths": ["rust-remake/crates/sf-desktop/src/lib.rs"]
+   }
+  },
+  {
+   "id": "phase2-release",
+   "layer": "frontend",
+   "title": "第二期：Rust 版沒有三平台封包",
+   "body": "規格 036 的封包規則：公開包不含原版，本機完整包；版號、SHA-256、封包內啟動測試。",
+   "acceptance": "dist-all 依規則產出三平台封包並通過封包內啟動測試。",
    "verify": {
     "kind": "manual",
-    "note": "第一期完成後拆成逐項條目"
+    "note": "其他第二期條目完成後進行"
+   }
+  },
+  {
+   "id": "phase2-gamepad-device",
+   "layer": "frontend",
+   "title": "手把沒有實體裝置收據",
+   "body": "gilrs 讀手把、自動指派、搖桿八方向與中立的換算已移植，路由由單元與整合測試驗過；容器內沒有手把，實體裝置與斷線重連沒有驗。",
+   "acceptance": "實體 USB 或藍牙手把在正常選單與對戰操作、快捷、Start 暫停、斷線重連不卡鍵；記錄平台、型號與連線方式。",
+   "verify": {
+    "kind": "manual",
+    "note": "要在使用者的機器上進行"
    }
   }
  ]

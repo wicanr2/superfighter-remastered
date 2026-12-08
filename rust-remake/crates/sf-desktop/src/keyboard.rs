@@ -63,6 +63,17 @@ impl Keyboard {
         key.bytes(true, out);
     }
 
+    /// 把按住的鍵改成 `want`：不在其中的先放開，新的依 `want` 的順序按下。
+    pub fn set(&mut self, want: &[Scan], now: u64, out: &mut Vec<u8>) {
+        let gone: Vec<Scan> = self.held.iter().copied().filter(|k| !want.contains(k)).collect();
+        for k in gone {
+            self.up(k, out);
+        }
+        for &k in want {
+            self.down(k, now, out);
+        }
+    }
+
     /// 放開全部按住的鍵（視窗失焦）。
     pub fn release_all(&mut self, out: &mut Vec<u8>) {
         for key in std::mem::take(&mut self.held) {

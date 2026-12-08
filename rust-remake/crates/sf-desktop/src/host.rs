@@ -21,7 +21,9 @@ use crate::bios_kbd::BiosKeyboard;
 use crate::clock;
 use crate::keyboard::{Keyboard, Scan};
 use crate::mouse::MouseState;
+use crate::router::{Pad, Router, View};
 use crate::screen::{self, Frame};
+use crate::settings::Settings;
 use crate::sites::{self, Wait};
 use crate::sound::{self, Pcm, Song, Sound};
 
@@ -34,7 +36,9 @@ pub enum Input {
     MouseMove { x: u16, y: u16 },
     /// 0 左鍵、1 右鍵。
     MouseButton { button: u8, down: bool },
-    /// 視窗失去焦點：放開所有按住的鍵與滑鼠鍵。
+    /// 指派給 `player`（0、1）的手把狀態；`None` 是斷線或取消指派。
+    Pad { player: u8, state: Option<Pad> },
+    /// 視窗失去焦點：放開所有按住的鍵與滑鼠鍵，並暫停（Go 版相同）。
     FocusLost,
     /// 關閉視窗。
     Quit,
@@ -99,7 +103,23 @@ pub struct Desktop<P: Platform> {
     pub watched: Vec<u64>,
     pub frames: u64,
     pub sounds: SoundStats,
+    /// 鍵盤綁定、手把與快捷（規格 053 B）。
+    pub router: Router,
+    /// 前端暫停：遊戲停在同步點，BIOS tick 與回掃的時間也停住。
+    paused: bool,
+    /// 暫停開始的平台時刻，與累計暫停的時間（微秒）。遊戲看到的時間是平台時間減去累計。
+    pause_started: u64,
+    paused_total: u64,
+    /// 這次 Esc 由前端處理，放開也不送給遊戲。
+    esc_frontend: bool,
 }
+
+/// Esc：前端暫停中按下就繼續；玩家操作的對戰中按下就暫停；其他時候交給原版（選角離開、設定選單）。
+const ESC: Scan = Scan::new(0x01);
+/// 前端保留、不送給遊戲的鍵：F9（練習）、F10（設定）、F12（擷取）。F11 由視窗程式處理。
+const RESERVED: [Scan; 3] = [Scan::new(0x43), Scan::new(0x44), Scan::new(0x58)];
+/// 15D9Fh：對戰每格一次的同步點，快捷在這裡推進。
+const BATTLE_FRAME: u32 = 0x15D9F;
 
 impl<P: Platform> Desktop<P> {
     /// `tick_base` 是啟動時從午夜起的 BIOS tick 數（[`clock::ticks_since_midnight`]）。
@@ -121,6 +141,11 @@ impl<P: Platform> Desktop<P> {
             watched: Vec::new(),
             frames: 0,
             sounds: SoundStats::default(),
+            router: Router::new(Settings::default()),
+            paused: false,
+            pause_started: 0,
+            paused_total: 0,
+            esc_frontend: false,
         }
     }
 
@@ -152,36 +177,120 @@ impl<P: Platform> Desktop<P> {
         }
     }
 
-    fn input(&mut self, input: Input, now: u64, m: &Machine, direct: bool) {
+    /// 遊戲看到的時間（微秒）：平台時間減去暫停的時間。暫停中停在暫停的那一刻。
+    fn clock(&mut self) -> u64 {
+        let real = if self.paused { self.pause_started } else { self.platform.now() };
+        real - self.paused_total
+    }
+
+    pub fn paused(&self) -> bool {
+        self.paused
+    }
+
+    /// 前端暫停或繼續。暫停時放開遊戲看到的按鍵（Go 版 `Core.Pause` 相同）；繼續時鍵盤與手把
+    /// 要先回到全放開才再生效。
+    fn set_paused(&mut self, on: bool, m: &Machine, direct: bool) {
+        if on == self.paused {
+            return;
+        }
+        let now = self.clock();
+        if on {
+            let mut bytes = Vec::new();
+            self.keys.set(&[], now, &mut bytes);
+            self.scancodes(&bytes, m, direct);
+            for b in 0..2 {
+                let mask = self.mouse.button(b, false);
+                self.mouse_event(mask);
+            }
+            self.pause_started = self.platform.now();
+        } else {
+            self.paused_total += self.platform.now() - self.pause_started;
+            self.router.disarm();
+        }
+        self.paused = on;
+        self.platform.sound(Sound::Pause(on));
+    }
+
+    /// 直接交一個輸入，在下一個同步點生效。測試以同步點計數驅動輸入時用。
+    pub fn send(&mut self, input: Input, m: &Machine) {
+        let now = self.clock();
+        self.input(input, now, m, false);
+    }
+
+    /// 依路由的結果更新遊戲看到的按住狀態。
+    fn apply(&mut self, now: u64, m: &Machine, direct: bool) {
+        let want = self.router.held(&View::read(m));
         let mut bytes = Vec::new();
+        self.keys.set(&want, now, &mut bytes);
+        self.scancodes(&bytes, m, direct);
+    }
+
+    fn input(&mut self, input: Input, now: u64, m: &Machine, direct: bool) {
         match input {
-            Input::KeyDown(k) => self.keys.down(k, now, &mut bytes),
-            Input::KeyUp(k) => self.keys.up(k, &mut bytes),
+            Input::KeyDown(ESC) if self.paused || View::read(m).battle => {
+                self.esc_frontend = true;
+                let on = !self.paused;
+                self.set_paused(on, m, direct);
+            }
+            Input::KeyUp(ESC) if self.esc_frontend => self.esc_frontend = false,
+            Input::KeyDown(k) | Input::KeyUp(k) if RESERVED.contains(&k) => {}
+            Input::KeyDown(k) => self.router.key(k, true),
+            Input::KeyUp(k) => self.router.key(k, false),
             Input::MouseMove { x, y } => {
                 let mask = self.mouse.move_to(x, y, &m.mouse);
                 self.mouse_event(mask);
             }
+            // 暫停中滑鼠鍵不送（Go 版相同）。
+            Input::MouseButton { .. } if self.paused => {}
             Input::MouseButton { button, down } => {
                 let mask = self.mouse.button(button, down);
                 self.mouse_event(mask);
             }
-            Input::FocusLost => {
-                self.keys.release_all(&mut bytes);
-                for b in 0..2 {
-                    let mask = self.mouse.button(b, false);
-                    self.mouse_event(mask);
+            Input::Pad { player, state } => {
+                if self.router.pad(player as usize, state) {
+                    let on = !self.paused;
+                    self.set_paused(on, m, direct);
                 }
+            }
+            Input::FocusLost => {
+                self.router.focus_lost();
+                self.set_paused(true, m, direct);
             }
             Input::Quit => self.quit = true,
         }
-        self.scancodes(&bytes, m, direct);
+        if !self.paused {
+            self.apply(now, m, direct);
+        }
     }
 
-    /// 推進到 `until`：送出到期的自動重複、在每次回掃送出畫面、收下輸入。
+    /// 暫停中：畫面停在暫停的那一刻並變暗，只收輸入，直到繼續或關閉。
+    fn hold(&mut self, m: &Machine, direct: bool) -> Flow<()> {
+        screen::scanout(m, &mut self.frame);
+        screen::dim(&mut self.frame);
+        self.platform.present(&self.frame);
+        while self.paused {
+            let now = self.clock();
+            let until = self.platform.now() + 100_000;
+            for i in self.platform.wait(until) {
+                self.input(i, now, m, direct);
+            }
+            if self.quit {
+                return Err(Halt::Quit);
+            }
+        }
+        // 繼續後在下一次回掃重送畫面。
+        self.presented = None;
+        Ok(())
+    }
+
+    /// 推進到 `until`（遊戲時間）：送出到期的自動重複、在每次回掃送出畫面、收下輸入。
     /// `until` 不晚於現在時只收下已到的輸入。
     fn pump(&mut self, until: u64, m: &Machine, direct: bool) -> Flow<()> {
         loop {
-            let now = self.platform.now();
+            if self.paused {
+                self.hold(m, direct)?;
+            }
+            let now = self.clock();
             let mut bytes = Vec::new();
             self.keys.due(now, &mut bytes);
             self.scancodes(&bytes, m, direct);
@@ -196,13 +305,13 @@ impl<P: Platform> Desktop<P> {
             if let Some(t) = self.keys.next_due() {
                 next = next.min(t);
             }
-            for i in self.platform.wait(next.max(now)) {
+            for i in self.platform.wait(next.max(now) + self.paused_total) {
                 self.input(i, now, m, direct);
             }
             if self.quit {
                 return Err(Halt::Quit);
             }
-            if self.platform.now() >= until {
+            if !self.paused && self.clock() >= until {
                 return Ok(());
             }
         }
@@ -235,10 +344,16 @@ impl<P: Platform> Desktop<P> {
 impl<P: Platform> Host for Desktop<P> {
     fn sync(&mut self, site: u32, m: &Machine) -> Flow<Vec<Event>> {
         self.reads_since_sync = 0;
-        let now = self.platform.now();
+        let now = self.clock();
+        if site == BATTLE_FRAME {
+            self.router.frame(&View::read(m));
+        }
+        if !self.paused {
+            self.apply(now, m, false);
+        }
         let until = self.sync_until(site, now, m);
         self.pump(until, m, false)?;
-        let at = self.platform.now();
+        let at = self.clock();
         let s = self.stats.entry(site).or_insert(SiteStat { count: 0, first: at, last: at });
         s.count += 1;
         s.last = at;
@@ -250,10 +365,10 @@ impl<P: Platform> Host for Desktop<P> {
 
     fn read(&mut self, _site: u32, kind: ReadKind, m: &Machine) -> Flow<[u16; 4]> {
         self.reads_since_sync = self.reads_since_sync.saturating_add(1);
-        let now = self.platform.now();
+        let now = self.clock();
         let until = if self.reads_since_sync > SPIN_READS { now + SPIN_YIELD } else { now };
         self.pump(until, m, true)?;
-        let now = self.platform.now();
+        let now = self.clock();
         Ok(match kind {
             ReadKind::BiosTick => [self.ticks(now) as u16, 0, 0, 0],
             ReadKind::MouseReset => {
@@ -273,7 +388,7 @@ impl<P: Platform> Host for Desktop<P> {
                 if let Some(v) = self.bios.pop() {
                     break [v, 0, 0, 0];
                 }
-                let now = self.platform.now();
+                let now = self.clock();
                 self.pump(now + 10_000, m, true)?;
             },
             // 偵測回報沒有裝置，與對拍環境相同：遊戲走對拍過的分支，也不等 PCM 播完。
