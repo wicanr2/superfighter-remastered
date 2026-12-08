@@ -17,10 +17,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use sf_machine::{AudioRequest, Event, Flow, Halt, Host, Machine, ReadKind, TrainingState, DATA_SEG};
+use sf_machine::{AudioRequest, DrawEvent, Event, Flow, Halt, Host, Machine, ReadKind, TrainingState, DATA_SEG};
 
 use crate::bios_kbd::BiosKeyboard;
 use crate::clock;
+use crate::hd::Hd;
 use crate::keyboard::{Keyboard, Scan};
 use crate::mouse::MouseState;
 use crate::pad::{PadCommand, PadLink};
@@ -61,6 +62,10 @@ pub trait Platform {
     fn sound(&mut self, _s: Sound) {}
     /// 前端狀態文字（暫停、練習），視窗程式放在標題列。
     fn status(&mut self, _text: &str) {}
+    /// 畫格在視窗中的大小（[`crate::screen::Placement::fit`]），HD 依此合成。
+    fn picture_size(&mut self) -> (u32, u32) {
+        (1280, 960)
+    }
 }
 
 /// 音效請求的統計。
@@ -136,6 +141,10 @@ pub struct Desktop<P: Platform> {
     /// 目前的疊加層與畫它時的內容。
     overlay: Option<Arc<Overlay>>,
     overlay_ui: Option<Ui>,
+    /// HD 呈現（規格 053 E）；沒有素材時為 None。F12 切換原貌／HD。
+    pub hd: Option<Hd>,
+    /// 暫停中要重新掃描（切換了原貌／HD）。
+    rescan: bool,
 }
 
 /// 疊加層的內容；相同就不重畫。
@@ -153,8 +162,10 @@ const NOTICE_TIME: u64 = 3_000_000;
 const ESC: Scan = Scan::new(0x01);
 /// F10：開關設定面板。
 const F10: Scan = Scan::new(0x44);
-/// 前端保留、不送給遊戲的鍵：F9（練習）、F10（設定）、F12（擷取）。F11 由視窗程式處理。
+/// 前端保留、不送給遊戲的鍵：F9（練習）、F10（設定）、F12（原貌／HD）。F11 由視窗程式處理。
 const RESERVED: [Scan; 3] = [Scan::new(0x43), Scan::new(0x44), Scan::new(0x58)];
+/// F12：切換原貌／HD（Go 版 F12 是研究用擷取，本版沒有擷取）。
+const F12: Scan = Scan::new(0x58);
 /// F9：切換練習模式。
 const F9: Scan = Scan::new(0x43);
 /// 15D9Fh：對戰每格一次的同步點，快捷在這裡推進。
@@ -195,6 +206,8 @@ impl<P: Platform> Desktop<P> {
             notice: None,
             overlay: None,
             overlay_ui: None,
+            hd: None,
+            rescan: false,
         }
     }
 
@@ -370,6 +383,31 @@ impl<P: Platform> Desktop<P> {
         self.update_status();
     }
 
+    /// 掃出原貌畫格；有 HD 時另依視窗大小合成（原貌畫格照舊保留，切換不影響遊戲）。
+    fn scanout(&mut self, m: &Machine) {
+        screen::scanout(m, &mut self.frame);
+        self.frame.hd = match self.hd.as_mut() {
+            Some(hd) if hd.enabled && m.vga.refresh_enabled => {
+                let (w, h) = self.platform.picture_size();
+                hd.compose(m, w, h)
+            }
+            _ => None,
+        };
+    }
+
+    /// F12：切換原貌／HD。只改呈現；遊戲狀態、亂數與設定都不動。
+    fn toggle_hd(&mut self) {
+        let Some(hd) = self.hd.as_mut() else {
+            self.show_notice("沒有 HD 素材，維持原貌".into());
+            return;
+        };
+        hd.set_enabled(!hd.enabled);
+        let text = if hd.enabled { "HD 呈現：背景與角色（F12 切回原貌）" } else { "原貌呈現（F12 切換 HD）" };
+        // 暫停中立即重畫；否則等下一次回掃（不多送畫格）。
+        self.rescan = self.paused;
+        self.show_notice(text.into());
+    }
+
     /// F9：只送開關給遊戲，遊戲在下一個可操作回合才啟用（Go 版相同）。按住的輸入要先全放開。
     fn toggle_training(&mut self) {
         self.training_want = !self.training_want;
@@ -439,6 +477,9 @@ impl<P: Platform> Desktop<P> {
                     if k == F9 && down {
                         self.toggle_training();
                     }
+                    if k == F12 && down {
+                        self.toggle_hd();
+                    }
                     return;
                 }
                 self.router.key(k, down);
@@ -452,6 +493,7 @@ impl<P: Platform> Desktop<P> {
             }
             Input::KeyUp(ESC) if self.esc_frontend => self.esc_frontend = false,
             Input::KeyDown(F9) => self.toggle_training(),
+            Input::KeyDown(F12) => self.toggle_hd(),
             Input::KeyDown(k) | Input::KeyUp(k) if RESERVED.contains(&k) => {}
             Input::KeyDown(k) => self.router.key(k, true),
             Input::KeyUp(k) => self.router.key(k, false),
@@ -492,7 +534,7 @@ impl<P: Platform> Desktop<P> {
 
     /// 暫停中：畫面停在暫停的那一刻並變暗，只收輸入，直到繼續或關閉。
     fn hold(&mut self, m: &Machine, direct: bool) -> Flow<()> {
-        screen::scanout(m, &mut self.frame);
+        self.scanout(m);
         screen::dim(&mut self.frame);
         self.decorate();
         self.platform.present(&self.frame);
@@ -505,8 +547,13 @@ impl<P: Platform> Desktop<P> {
             if self.quit {
                 return Err(Halt::Quit);
             }
-            // 面板、提示或手把名稱變了就重送。
-            if self.paused && self.decorate() {
+            // 面板、提示、手把名稱或原貌／HD 變了就重送。
+            let rescan = std::mem::take(&mut self.rescan);
+            if rescan && self.paused {
+                self.scanout(m);
+                screen::dim(&mut self.frame);
+            }
+            if self.paused && (self.decorate() || rescan) {
                 self.platform.present(&self.frame);
             }
         }
@@ -529,7 +576,7 @@ impl<P: Platform> Desktop<P> {
             let r = clock::retraces_at(now);
             if self.presented != Some(r) {
                 self.presented = Some(r);
-                screen::scanout(m, &mut self.frame);
+                self.scanout(m);
                 self.decorate();
                 self.platform.present(&self.frame);
                 self.frames += 1;
@@ -638,6 +685,12 @@ impl<P: Platform> Host for Desktop<P> {
 
     fn bios_key(&mut self, code: u8) {
         self.bios.scancode(code);
+    }
+
+    fn draw_event(&mut self, e: &DrawEvent, m: &Machine) {
+        if let Some(hd) = self.hd.as_mut() {
+            hd.event(e, m);
+        }
     }
 
     fn training(&mut self, state: &TrainingState) {

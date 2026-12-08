@@ -7,6 +7,7 @@
 pub mod audio_out;
 pub mod bios_kbd;
 pub mod clock;
+pub mod hd;
 pub mod host;
 pub mod keymap;
 pub mod keyboard;

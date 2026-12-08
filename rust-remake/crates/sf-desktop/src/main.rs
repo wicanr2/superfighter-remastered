@@ -1,7 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! 《快打至尊》Rust 重寫版的桌面程式（原貌）。
+//! 《快打至尊》Rust 重寫版的桌面程式（原貌，可切換 HD）。
 //!
-//! 用法：`sf-desktop [--training] [原版目錄] [存檔目錄]`
+//! 用法：`sf-desktop [--training] [--hd=HD 素材目錄] [--hd-on] [原版目錄] [存檔目錄]`
 //!
 //! - 原版目錄：玩家自備、含 `SF.EXE` 等原檔的目錄，只讀。省略時依序找環境變數 `SF_ORIG`、
 //!   執行檔旁的 `original/`。
@@ -11,6 +11,8 @@
 //! - 對戰中 Esc 或手把 Start 暫停，再按一次繼續；視窗失焦也暫停。F11 切換全螢幕。關閉視窗即結束。
 //! - F9 或 `--training` 開練習模式：雙方鎖滿血、停止倒數、電腦中立，下一個可操作回合生效。
 //! - F10 開關設定面板：手把指派、各角色四格快捷與兩人鍵盤重綁，變更立即存進 `settings.json`。
+//! - HD 素材目錄（Go 版同一套 `assets/hd`）：`--hd=目錄`、環境變數 `SF_HD`、執行檔旁的 `assets/hd`。
+//!   素材與原檔核對通過才可用；預設原貌，F12 或 `--hd-on` 開 HD（規格 053 E）。
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -19,6 +21,8 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use sf_desktop::hd::assets::Assets;
+use sf_desktop::hd::Hd;
 use sf_desktop::real_platform::{FrameSlot, RealPlatform};
 use sf_desktop::screen::{self, Placement};
 use sf_desktop::settings::Settings;
@@ -69,6 +73,8 @@ impl App {
         let Ok(mut buffer) = surface.buffer_mut() else { return };
         {
             let mut s = self.slot.lock().unwrap();
+            let p = Placement::fit(size.width, size.height);
+            s.picture = (p.w, p.h);
             screen::blit(&s.frame, &mut buffer, size.width, size.height);
             s.fresh = false;
             if let Some(t) = s.title.take() {
@@ -186,6 +192,19 @@ fn original_dir(arg: Option<String>) -> Option<PathBuf> {
     d.is_dir().then_some(d)
 }
 
+/// HD 素材目錄：`--hd=目錄`、環境變數 `SF_HD`、執行檔旁的 `assets/hd`，依序取第一個。
+fn hd_dir(arg: Option<PathBuf>) -> Option<PathBuf> {
+    if arg.is_some() {
+        return arg;
+    }
+    if let Some(a) = std::env::var_os("SF_HD") {
+        return Some(PathBuf::from(a));
+    }
+    let exe = std::env::current_exe().ok()?;
+    let d = exe.parent()?.join("assets/hd");
+    d.is_dir().then_some(d)
+}
+
 /// 作業系統的使用者資料目錄下的 `superfighter-rust`。
 fn save_dir(arg: Option<String>) -> Option<PathBuf> {
     if let Some(a) = arg {
@@ -206,7 +225,9 @@ fn save_dir(arg: Option<String>) -> Option<PathBuf> {
 fn main() -> ExitCode {
     let (flags, rest): (Vec<String>, Vec<String>) = std::env::args().skip(1).partition(|a| a.starts_with("--"));
     let training = flags.iter().any(|a| a == "--training");
-    if let Some(bad) = flags.iter().find(|a| *a != "--training") {
+    let hd_on = flags.iter().any(|a| a == "--hd-on");
+    let hd_arg = flags.iter().find_map(|a| a.strip_prefix("--hd=")).map(PathBuf::from);
+    if let Some(bad) = flags.iter().find(|a| *a != "--training" && *a != "--hd-on" && !a.starts_with("--hd=")) {
         eprintln!("不認得的選項：{bad}");
         return ExitCode::from(2);
     }
@@ -260,6 +281,19 @@ fn main() -> ExitCode {
     if let Some(e) = problem {
         eprintln!("設定檔讀不了，改用預設，本次變更不寫回：{e}");
     }
+    // HD 素材：讀不了或與原檔不符時照常以原貌執行。
+    let hd = hd_dir(hd_arg).and_then(|dir| match Assets::load(&dir, &orig) {
+        Ok(a) => {
+            eprintln!("HD 素材：{}（{} 個姿態、{} 景），F12 切換", dir.display(), a.poses.len(), a.backgrounds.len());
+            let mut h = Hd::new(a);
+            h.set_enabled(hd_on);
+            Some(h)
+        }
+        Err(e) => {
+            eprintln!("HD 素材不可用，只有原貌：{} {e}", dir.display());
+            None
+        }
+    });
     let pads = pad::spawn(tx.clone());
     std::thread::spawn(move || {
         let notify = Box::new(move || {
@@ -271,6 +305,7 @@ fn main() -> ExitCode {
         desktop.set_settings_file(settings_path, writable);
         desktop.pads = Some(pads);
         desktop.set_training(training);
+        desktop.hd = hd;
         let result = run(&orig, &save, &mut desktop);
         let _ = done_tx.send(result);
         let _ = finished.send_event(UserEvent::Finished);

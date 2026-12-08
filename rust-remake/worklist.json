@@ -31,15 +31,27 @@
    }
   },
   {
-   "id": "phase2-hd",
+   "id": "phase2-hd-battle-layers",
    "layer": "frontend",
-   "title": "第二期：HD 呈現未移植",
-   "body": "規格 006、008–013、016–031、033–049：十一景背景、十一名角色、特效、陰影、HUD、回合與勝負文字、標題、選角、結果報紙；缺件整組退回原貌。讀 Go 版同一套 assets/hd。",
+   "title": "第二期 E2：對戰的 HD 陰影、介面、回合與勝負字樣未移植",
+   "body": "規格 053 E 第一段（背景與角色）已移植。其餘對戰層：柔邊陰影（012）、高解析 HUD 與勝場（010、011）、回合字樣（013）、勝負字樣與勝利姿態（016、017、019、028、030、031、033、037）、第二色盤光效（039、042、044、045）；其他十名角色的對戰抽樣。",
+   "acceptance": "同狀態原貌與 HD 截圖、缺件退回、切換不改遊戲狀態；每層各有從正常入口的整合測試。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "pub mod layers;",
+    "paths": ["rust-remake/crates/sf-desktop/src/hd/mod.rs"]
+   }
+  },
+  {
+   "id": "phase2-hd-screens",
+   "layer": "frontend",
+   "title": "第二期 E3：標題、選角、結果報紙與接關的 HD 未移植",
+   "body": "規格 046–049、025：整張畫面由 RLE 解碼與 13E44h 整段複製到 A000h，不在 D 的事件範圍，要先加事件再合成。",
    "acceptance": "同狀態原貌與 HD 截圖、缺件退回、切換不改遊戲狀態。",
    "verify": {
     "kind": "absent",
-    "pattern": "pub mod hd;",
-    "paths": ["rust-remake/crates/sf-desktop/src/lib.rs"]
+    "pattern": "pub mod screens;",
+    "paths": ["rust-remake/crates/sf-desktop/src/hd/mod.rs"]
    }
   },
   {

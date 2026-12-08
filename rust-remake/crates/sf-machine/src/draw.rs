@@ -113,6 +113,8 @@ pub struct Sprite {
     /// 圖左上角的場景 x 與畫面 y（裁切前；y 可為負）。
     pub x: u16,
     pub y: i16,
+    /// blit 入口的畫面緩衝位移：裁切後、翻轉調整前的左上角（y × 320 + 畫面 x）。
+    pub origin: u16,
     /// 鏡頭 x（ds:1332h）。
     pub camera: u16,
     /// 旗標 bit 6 左右翻轉、bit 7 上下翻轉。

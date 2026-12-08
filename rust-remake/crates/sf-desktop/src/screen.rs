@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use sf_machine::{Machine, VRAM_SEG};
 
+use crate::hd::Picture;
 use crate::text::{self, Overlay};
 
 pub const WIDTH: usize = 320;
@@ -23,11 +24,13 @@ pub struct Frame {
     pub fallback: bool,
     /// 前端疊加層（設定面板、暫停、提示）。不屬於遊戲畫面。
     pub overlay: Option<Arc<Overlay>>,
+    /// HD 合成結果（規格 053 E），尺寸是畫格在視窗中的大小；不符或沒有時畫原貌。
+    pub hd: Option<Arc<Picture>>,
 }
 
 impl Default for Frame {
     fn default() -> Self {
-        Frame { pixels: vec![0; WIDTH * HEIGHT], border: 0, fallback: false, overlay: None }
+        Frame { pixels: vec![0; WIDTH * HEIGHT], border: 0, fallback: false, overlay: None, hd: None }
     }
 }
 
@@ -47,6 +50,9 @@ pub fn colour(dac: &[u8; 768], i: u8) -> u32 {
 pub fn dim(f: &mut Frame) {
     for p in f.pixels.iter_mut().chain(std::iter::once(&mut f.border)) {
         *p = (*p >> 1) & 0x7F7F7F;
+    }
+    if let Some(h) = &f.hd {
+        f.hd = Some(Arc::new(h.dimmed()));
     }
 }
 
@@ -117,13 +123,23 @@ impl Placement {
 pub fn blit(frame: &Frame, dst: &mut [u32], win_w: u32, win_h: u32) {
     let p = Placement::fit(win_w, win_h);
     dst.fill(frame.border);
-    let xs: Vec<usize> = (0..p.w).map(|x| (x as u64 * WIDTH as u64 / p.w as u64) as usize).collect();
-    for y in 0..p.h {
-        let sy = (y as u64 * HEIGHT as u64 / p.h as u64) as usize;
-        let src = &frame.pixels[sy * WIDTH..(sy + 1) * WIDTH];
-        let row = ((p.y + y) * win_w + p.x) as usize;
-        for (d, &sx) in dst[row..row + p.w as usize].iter_mut().zip(&xs) {
-            *d = src[sx];
+    match &frame.hd {
+        Some(hd) if (hd.w, hd.h) == (p.w, p.h) => {
+            for y in 0..p.h as usize {
+                let row = (p.y as usize + y) * win_w as usize + p.x as usize;
+                dst[row..row + p.w as usize].copy_from_slice(&hd.px[y * p.w as usize..(y + 1) * p.w as usize]);
+            }
+        }
+        _ => {
+            let xs: Vec<usize> = (0..p.w).map(|x| (x as u64 * WIDTH as u64 / p.w as u64) as usize).collect();
+            for y in 0..p.h {
+                let sy = (y as u64 * HEIGHT as u64 / p.h as u64) as usize;
+                let src = &frame.pixels[sy * WIDTH..(sy + 1) * WIDTH];
+                let row = ((p.y + y) * win_w + p.x) as usize;
+                for (d, &sx) in dst[row..row + p.w as usize].iter_mut().zip(&xs) {
+                    *d = src[sx];
+                }
+            }
         }
     }
     if let Some(o) = &frame.overlay {

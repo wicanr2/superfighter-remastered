@@ -15,6 +15,8 @@ pub struct FrameSlot {
     pub fresh: bool,
     /// 新的視窗標題（前端狀態），視窗執行緒取走後設定。
     pub title: Option<String>,
+    /// 畫格在視窗中的大小，視窗執行緒更新；0 表示還不知道。
+    pub picture: (u32, u32),
 }
 
 pub struct RealPlatform {
@@ -71,6 +73,7 @@ impl Platform for RealPlatform {
             s.frame.border = frame.border;
             s.frame.fallback = frame.fallback;
             s.frame.overlay = frame.overlay.clone();
+            s.frame.hd = frame.hd.clone();
             s.fresh = true;
         }
         (self.notify)();
@@ -80,6 +83,13 @@ impl Platform for RealPlatform {
         eprintln!("狀態：{text}");
         self.slot.lock().unwrap().title = Some(text.to_string());
         (self.notify)();
+    }
+
+    fn picture_size(&mut self) -> (u32, u32) {
+        match self.slot.lock().unwrap().picture {
+            (0, _) | (_, 0) => (960, 720),
+            p => p,
+        }
     }
 
     fn sound(&mut self, s: Sound) {

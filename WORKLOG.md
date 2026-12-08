@@ -1359,3 +1359,16 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 驗證：`Replay` 一律開著 `Painter`。21 份 lockstep 全部相符；通關 trace 有 101707 個事件、10755 次送顯示、10777 次顯示核對。反向測試 `tests/draw_events.rs` 竄改角色位置、翻轉方向、介面透明與影子列數，四種都被攔下。workspace 測試全過。
 - worklist：移除 `phase2-draw-events`。
 - 失誤：一條 score.rs 的 perl 命令開頭帶到主機的 `python3 --version`，沒有實際作用，違反主機不跑 Python 的規則。折行時又用 `|` 當 perl 分隔符而樣式含 `|`，`ink` 被當成交替式，誤換了 sf-machine draw.rs 的一行文件註解；編譯失敗時發現，已改回原文。
+
+## 2026-12-09（續三）：第二期 HD 對戰背景與角色
+
+- 規格 053 E 第一段：`sf-desktop/src/hd/` 新增素材核對（`assets.rs`）、背景執行緒解碼與縮放（`loader.rs`）、PNG 預乘 alpha 與三角濾波縮放（`image.rs`）、事件擷取與合成（`mod.rs`）。讀 Go 版同一套 `assets/hd`；背景定義以 `include_str!` 編入 `internal/hd/background-sources.json`。依賴新增 png 0.18.1（容器內以 deps-work 取得，鎖在 Cargo.lock）。
+- 繪製事件：`Sprite` 加 `origin`（blit 入口位移），附帶圖與飛行道具的定位與 Go 版相同取自它。每張角色圖以 Go 版 `Placement` 預測寫入點與色號，須與這次 `Raster` 實際寫入完全相同；Go 版只在部分情況核對，Rust 版每張都核對。
+- 宿主：`Frame.hd` 帶視窗大小的合成畫格，`screen::blit` 尺寸相符時直接複製；`Platform::picture_size` 由視窗執行緒回報。F12（原保留給擷取，Rust 版沒有擷取）切換原貌／HD，預設原貌，與 Go 版相同；`--hd=目錄`、`SF_HD`、執行檔旁 `assets/hd` 依序找素材，`--hd-on` 啟動即開。
+- 驗證：sf-desktop 單元測試 50 項。整合測試 `tests/hd.rs` 從正常入口進雙打（兩名斬、道場），F12 切換三次，每格遊戲狀態雜湊與每個原貌畫格都與不接 HD 時相同；HD 畫格中約 3100 個照原版畫的點與原貌同色；缺角色圖集時整格原貌。同狀態截圖在 `workplace/rust-remake/hd-shots/`，目視角色位置與原貌相同，P2 為 MAN.COL 紫色。workspace 測試全過，lockstep 21 份相符。Windows 交叉編譯通過。
+- 修正：第一次跑測試時，切換 HD 會把 `presented` 清掉而多送一個畫格（1986 對 1983），改為只在暫停中立即重畫。缺件測試的素材目錄與存檔目錄同名，被 `play` 清掉，改名。背景整張縮放第一次約 80–110 ms，移到載入執行緒，縮好之前退回原貌；之後最長一次重畫 15–17 ms，來自新姿態第一次縮放。測試改在第 40、45、50 格等載入完成，HD 格數才穩定。
+- 效能：容器 2 CPU、release、1280×960，每次重畫平均 2.6–3.8 ms。4K 全螢幕未量。
+- worklist：`phase2-hd` 拆成 `phase2-hd-battle-layers`（E2：陰影、介面、回合與勝負字樣、光效、其他角色抽樣）與 `phase2-hd-screens`（E3：標題、選角、結果報紙、接關）。
+- 失誤：在主機執行一次 `python3 -`（沒有輸入，沒有執行任何程式碼），違反主機不跑 Python 的規則。數次 perl `s{}{}` 因替換文字含不成對的大括號而語法錯誤，沒有寫入檔案，改用 Edit。
+- GUI：`gui_smoke` 加可選的 HD 步驟（`--hd-on` 啟動，展示對戰中量畫面色數，F12 切換）。Linux `linux-hd-v1` 第一次 Xvfb 沒有起來（winit 連不到 X server；當時另一專案的容器在跑，負載約 5），重跑通過：HD 約 40 萬色、原貌 123 色。Windows（Wine）`windows-hd-v1` 通過。兩次展示都是金太極對金太極、港口，刀光也換成 HD。
+- 失誤（續）：看煙霧測試結果時又在主機帶到一次 `python3 -c 1`（沒有實際作用）。

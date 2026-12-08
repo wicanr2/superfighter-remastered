@@ -1,7 +1,8 @@
 """Xvfb 內啟動 sf-desktop，以 XTest 鍵盤事件走正常玩家路徑並截圖。只在 Docker 內執行。
 
-用法：gui_smoke.py BINARY ORIG OUT [--wine] [--audio SOUNDFONT]
+用法：gui_smoke.py BINARY ORIG OUT [--wine] [--audio SOUNDFONT] [--hd 素材目錄]
 --wine 以 Wine 執行 Windows 版（不能代替 Windows 真機驗收）。
+--hd 以 `--hd=目錄 --hd-on` 啟動；展示對戰中 HD 畫格的顏色應遠多於 256，F12 切回原貌後不超過 256。
 --audio 啟動私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，以 parec 錄 monitor；
 結束後量標題與展示對戰兩段的音量。錄到的是實際輸出，不能代替喇叭與人耳。
 步驟：開機到標題截圖；閒置進展示對戰截圖；按任一鍵中止展示回標題；F9 開關練習並核對視窗標題；F10 面板兩頁截圖後 Esc 關閉；左鍵選「離開」、Enter，
@@ -13,6 +14,7 @@ from pathlib import Path
 binary, orig, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 wine = "--wine" in sys.argv[4:]
 soundfont = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else None
+hd = sys.argv[sys.argv.index("--hd") + 1] if "--hd" in sys.argv else None
 out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ, DISPLAY=":91")
 if wine:
@@ -137,8 +139,12 @@ try:
         subprocess.run(["wineserver", "-w"], env=env, capture_output=True, timeout=180)
         note("Wine 前綴建立")
         cmd = ["wine", str(binary), "Z:" + str(orig).replace("/", "\\"), "Z:" + str(save).replace("/", "\\")]
+        if hd:
+            cmd[2:2] = ["--hd=Z:" + hd.replace("/", "\\"), "--hd-on"]
     else:
         cmd = [str(binary), str(orig), str(save)]
+        if hd:
+            cmd[1:1] = ["--hd=" + hd, "--hd-on"]
     game = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     win = ""
     # xdotool 的正規式在 C locale 比不到中文，列出全部視窗再核對名稱。
@@ -179,6 +185,27 @@ try:
     marks["demo"] = time.monotonic()
     time.sleep(3)
     result["checks"].append(f"閒置後展示對戰 {n} 色，1P 生命條亮黃 {bars:.0%}")
+    if hd:
+        # HD 載入與縮放在背景執行緒；原貌畫格最多 256 色，HD 畫格遠多於此。
+        hd_colours = []
+        for i in range(4):
+            c, _ = shot(f"demo-hd-{i}")
+            hd_colours.append(c)
+            time.sleep(0.5)
+        xdo("key", "F12")
+        time.sleep(1)
+        notice = xdo("getwindowname", win)
+        off, _ = shot("demo-hd-off")
+        xdo("key", "F12")
+        time.sleep(1)
+        again, _ = shot("demo-hd-again")
+        note(f"HD 色數 {hd_colours}，F12 原貌 {off}，再開 {again}；視窗標題 {notice!r}")
+        assert max(hd_colours) > 2000, "HD 開著時沒有 HD 畫格"
+        assert off <= 256, "F12 後仍不是原貌"
+        assert again > 2000, "再開 HD 後沒有 HD 畫格"
+        assert "原貌呈現" in notice, notice
+        result["hd"] = {"colours_on": hd_colours, "colours_off": off, "colours_again": again}
+        result["checks"].append(f"HD 展示對戰最多 {max(hd_colours)} 色，F12 切回原貌 {off} 色，再開 {again} 色")
     marks["abort"] = time.monotonic()
     xdo("key", "space")
     time.sleep(4)

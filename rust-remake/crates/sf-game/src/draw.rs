@@ -507,7 +507,7 @@ fn draw_fighter(g: &mut Game, s: Side) {
     let colour = colour(s, g.ds8(s.frame(fighter::F_FLAGS)));
     let y = g.ds16(s.w(TOP)) as i16;
     let part = SpritePart::Body;
-    let info = Sprite { side: s.0 as u8, part, sprite, image: (src, si), x: edge, y, camera, flags, top, left, right, colour };
+    let info = Sprite { side: s.0 as u8, part, sprite, image: (src, si), x: edge, y, origin: di, camera, flags, top, left, right, colour };
     blit(g, Blit { src, si, di, top, left, right, colour, info }, flags);
     if g.ds8(s.spawn(4)) != 0 {
         if g.ds8(s.frame(fighter::F_FLAGS)) & 8 == 0 {
@@ -553,7 +553,7 @@ fn draw_attached(g: &mut Game, s: Side) {
     let flags = g.ds8(s.spawn(3)) ^ (g.ds8(s.b(fighter::FACING)) & 0x40);
     let colour = colour(s, g.ds8(s.spawn(0)));
     let part = SpritePart::Attached;
-    let info = Sprite { side: s.0 as u8, part, sprite, image: (src, si), x, y: y0, camera, flags, top, left, right, colour };
+    let info = Sprite { side: s.0 as u8, part, sprite, image: (src, si), x, y: y0, origin: di, camera, flags, top, left, right, colour };
     blit(g, Blit { src, si, di, top, left, right, colour, info }, flags);
 }
 
@@ -581,6 +581,7 @@ fn draw_projectiles(g: &mut Game) {
             image: (src, si),
             x,
             y: y as i16,
+            origin: di,
             camera,
             flags,
             top,
