@@ -134,6 +134,13 @@ fn result_single_name_entry() {
     lockstep("trace-result-single-name-v1");
 }
 
+/// 單打難度 0 通關：P1 按鍵由 sf-explore 逐回合產生，贏下全部對手後播結局（製作群與結尾圖），
+/// 進榜輸入名字，排行榜按 Enter 回到標題。
+#[test]
+fn clear_easy() {
+    lockstep("trace-clear-easy-v1");
+}
+
 /// 標題選單第 2 項操作設定：兩次搖桿校準以 Esc 放棄、兩種擠位、三種難度、方向鍵循環，
 /// 在離開框按 Enter；再進一次以 Esc 離開；最後選第 3 項離開程式。
 #[test]

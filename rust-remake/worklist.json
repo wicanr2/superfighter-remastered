@@ -9,14 +9,14 @@
  },
  "items": [
   {
-   "id": "r4-full-flow",
+   "id": "r4-ending-paths",
    "layer": "port",
-   "title": "單打通關 trace 未完成",
-   "acceptance": "re/functions.json 的遊戲函式都已翻譯並對拍，或標明不翻譯與未對拍的原因。",
-   "body": "已對拍：雙打結果報紙到回標題、單打落敗後接關的再戰與放棄、排行榜的未進榜與進榜輸入名字、標題選單第 2 項操作設定與第 3 項離開，見規格 051「R4 收據」。剩下單打通關：贏下整場時 160AAh 從名單劃掉對手（16376h）回到選角打下一位，Rust 已翻譯，trace 由 sf-explore 逐回合產生中（規格 051「R4：單打通關探索」）；打完全部對手的結局 174FEh 已翻譯（ending.rs），難度 0 等通關 trace 走到結局後對拍。難度 1、2 與八段角色結局沒有 trace，只依 IDA 翻譯。排行榜寫回 FIGHT.CFG 開檔失敗（1779Ah）與 164D0h 開檔失敗都不翻譯，記在各自模組。",
+   "title": "結局難度 1、2 與角色結局沒有 trace",
+   "acceptance": "難度 2 單打通關 trace（P1 角色結局、city3、製作群、over、six）逐點一致；其他七段角色結局各有一份以該角色通關的 trace，或寫明不錄的原因。",
+   "body": "難度 0 的單打通關已逐點一致（規格 051「R4 收據：單打通關」），re/functions.json 未命中的函式都寫明原因。174FEh 在難度 1、2 另走角色結局（17494h 分派八段）、city3.fig、over.fig、six.fig，只依 IDA 翻譯。探索迴圈 workplace/rust-remake/clear/loop2.sh 可照難度 0 改成難度 2：初始腳本在設定畫面選難度 2，名單改看低 11 位元，結局各等鍵點另接按鍵；電腦較強時 sf-explore 可能找不到贏法。",
    "verify": {
     "kind": "manual",
-    "note": "單打通關 trace（trace-clear-easy-v1）錄到結局與排行榜後回標題，sf-replay 與 lockstep 測試相符即完成"
+    "note": "難度 2 通關 trace 經 sf-replay 與 lockstep 相符；角色結局逐段記錄已錄或不錄的原因"
    }
   },
   {

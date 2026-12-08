@@ -62,6 +62,12 @@
    "hit": 133
   },
   {
+   "run": "cov-clear-easy",
+   "lockstep_trace": "trace-clear-easy-v1",
+   "end": "7134100000 stop-at 102CA:3",
+   "hit": 179
+  },
+  {
    "run": "cov-result-single-continue",
    "lockstep_trace": "trace-result-single-continue-v1",
    "end": "526400000 stop-at 15D16:2",
@@ -416,7 +422,7 @@
    "name": "detect_joystick_1026c",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -662,7 +668,7 @@
    "name": "single_finished_1070a",
    "level": "強推論",
    "first_stage": "result",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -812,7 +818,7 @@
    "name": "tint_rect_109c2",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -832,7 +838,7 @@
    "name": "tint_box_109f2",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -852,7 +858,7 @@
    "name": "mark_config_10a16",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -871,7 +877,7 @@
    "name": "unmark_config_10a3e",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -890,7 +896,7 @@
    "name": "config_select_10a66",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -909,7 +915,7 @@
    "name": "config_menu_10b1f",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -928,7 +934,7 @@
    "name": "config_hit_test_10c89",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -950,7 +956,7 @@
    "name": "config_draw_box_10cea",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -969,7 +975,7 @@
    "name": "config_10d42",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-title-config-quit",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -1108,7 +1114,7 @@
    "name": "assign_fighter_110ab",
    "level": "已證實",
    "first_stage": "select",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -3203,7 +3209,7 @@
    "name": "blit_15ed8",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -3254,7 +3260,7 @@
    "name": "blit_mirror_15f49",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -3273,7 +3279,7 @@
    "name": "copy_palette_15f7b",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -3331,7 +3337,7 @@
    "name": "p1_lost_16058",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -3376,7 +3382,7 @@
    "name": "result_160aa",
    "level": "強推論",
    "first_stage": "result",
-   "first_run": "cov-result-single-continue",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -3401,8 +3407,11 @@
     "171E9",
     "17326"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "load_file_164d0",
+   "level": "已證實",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "16519",
@@ -3420,8 +3429,11 @@
     "17294",
     "172E5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "copy_picture_16519",
+   "level": "已證實",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "16531",
@@ -3447,8 +3459,11 @@
     "17294",
     "172E5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "flush_keyboard_16531",
+   "level": "已證實",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "1654E",
@@ -3470,7 +3485,9 @@
     "16FC4",
     "17135"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "palette_from_file_1654e",
+   "level": "已證實",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3495,8 +3512,11 @@
     "172E5",
     "173FF"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "clear_screen_1656b",
+   "level": "已證實",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "1657C",
@@ -3511,7 +3531,9 @@
    "callers": [
     "172E5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "set_dac_1657c",
+   "level": "已證實",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3553,8 +3575,11 @@
     "17100",
     "17326"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "copy_rows_16596",
+   "level": "已證實",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "165BC",
@@ -3569,7 +3594,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3585,7 +3610,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3601,7 +3626,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3617,7 +3642,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3633,7 +3658,7 @@
    "callers": [
     "1668B"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3649,7 +3674,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_0_1668b",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3665,7 +3692,7 @@
    "callers": [
     "1680A"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3681,7 +3708,7 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3697,7 +3724,7 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3713,7 +3740,7 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3729,7 +3756,7 @@
    "callers": [
     "168B5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3745,7 +3772,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_1_168b5",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3761,7 +3790,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3777,7 +3806,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3793,7 +3822,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3809,7 +3838,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_2_169fe",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3825,7 +3856,7 @@
    "callers": [
     "16B1F"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3841,7 +3872,7 @@
    "callers": [
     "16B1F"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3857,7 +3888,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_3_16b1f",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3873,7 +3906,7 @@
    "callers": [
     "16BE4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3889,7 +3922,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3905,7 +3938,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3921,7 +3954,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3937,7 +3970,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3953,7 +3986,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3969,7 +4002,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_4_16cb4",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3985,7 +4020,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4001,7 +4036,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4017,7 +4052,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4033,7 +4068,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_5_16e30",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4049,7 +4086,7 @@
    "callers": [
     "16F06"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4065,7 +4102,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4081,7 +4118,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4097,7 +4134,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4113,7 +4150,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4129,7 +4166,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_6_16fc4",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4145,7 +4184,7 @@
    "callers": [
     "17135"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4161,7 +4200,7 @@
    "callers": [
     "17135"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4177,7 +4216,7 @@
    "callers": [
     "17135"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4193,7 +4232,9 @@
    "callers": [
     "17494"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_7_17135",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4212,8 +4253,11 @@
     "17294",
     "172E5"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "load_picture_171e9",
+   "level": "已證實",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "1720E",
@@ -4228,8 +4272,11 @@
    "callers": [
     "174FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "final_picture_1720e",
+   "level": "強推論",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "17251",
@@ -4244,7 +4291,9 @@
    "callers": [
     "174FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "final_picture_17251",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4260,7 +4309,9 @@
    "callers": [
     "174FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "game_over_17294",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4276,7 +4327,9 @@
    "callers": [
     "174FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "six_172e5",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4292,8 +4345,11 @@
    "callers": [
     "173FF"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "credit_page_17326",
+   "level": "強推論",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "173FF",
@@ -4308,8 +4364,11 @@
    "callers": [
     "174FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "name": "credits_173ff",
+   "level": "強推論",
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "17494",
@@ -4324,7 +4383,9 @@
    "callers": [
     "174FE"
    ],
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
+   "name": "fighter_ending_17494",
+   "level": "強推論",
+   "note": "單打結局中只有難度 1、2 才走的路徑（八段角色結局、city3、over、six）；唯一的通關 trace 是難度 0，只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4344,8 +4405,9 @@
    ],
    "name": "ending_174fe",
    "level": "強推論",
-   "note": "單打打完全部對手後的結局；目前的覆蓋率錄製沒有一份通關（難度 1、2 與八段角色結局另無 trace）",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-easy",
+   "verified": true
   },
   {
    "start": "17538",
@@ -4364,7 +4426,7 @@
    "name": "hiscore_17538",
    "level": "強推論",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4383,7 +4445,7 @@
    "name": "drain_input_178c6",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4402,7 +4464,7 @@
    "name": "type_key_178d0",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4422,7 +4484,7 @@
    "name": "get_key_17a0f",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4442,7 +4504,7 @@
    "name": "poll_input_17a23",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4474,7 +4536,7 @@
    "name": "draw_char_17a8b",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4493,7 +4555,7 @@
    "name": "scroll_text_17ae8",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4513,7 +4575,7 @@
    "name": "set_overscan_17b49",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4532,7 +4594,7 @@
    "name": "highlight_key_17b50",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4551,7 +4613,7 @@
    "name": "click_17ba0",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4571,7 +4633,7 @@
    "name": "clear_screen_17bc5",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4591,7 +4653,7 @@
    "name": "open_or_exit_17bd9",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4610,7 +4672,7 @@
    "name": "ltoa_17bf1",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4631,7 +4693,7 @@
    "name": "wait_seconds_17c71",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
@@ -4919,7 +4981,8 @@
    "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
-    "audio"
+    "audio",
+    "host"
    ],
    "callers": [
     "17538",
@@ -4949,7 +5012,8 @@
    "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
-    "audio"
+    "audio",
+    "host"
    ],
    "callers": [
     "113E4",
@@ -4973,7 +5037,8 @@
    "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
-    "audio"
+    "audio",
+    "host"
    ],
    "callers": [
     "10152"
@@ -5009,7 +5074,8 @@
    "rust": [
     "audio",
     "boot",
-    "files"
+    "files",
+    "host"
    ],
    "callers": [
     "100B9",
@@ -5495,7 +5561,8 @@
    "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
-    "audio"
+    "audio",
+    "host"
    ],
    "callers": [
     "10152"
@@ -5509,9 +5576,11 @@
    "end": "19817",
    "segment": "seg001",
    "ida_name": "nullsub_2",
-   "subsystem": "audio_driver",
-   "translation": "未翻譯",
-   "rust": [],
+   "subsystem": "audio",
+   "translation": "呼叫層",
+   "rust": [
+    "audio"
+   ],
    "callers": [
     "197CE"
    ],
@@ -5523,9 +5592,10 @@
    "end": "1981E",
    "segment": "seg001",
    "ida_name": "sub_19817",
-   "subsystem": "files",
+   "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
+    "audio",
     "files"
    ],
    "callers": [
@@ -5543,7 +5613,8 @@
    "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
-    "audio"
+    "audio",
+    "host"
    ],
    "callers": [
     "101F3",
@@ -5569,7 +5640,8 @@
    "subsystem": "audio",
    "translation": "呼叫層",
    "rust": [
-    "audio"
+    "audio",
+    "host"
    ],
    "callers": [
     "17BA0",
@@ -5578,7 +5650,7 @@
    "name": "play_buffer_19873",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-result-single-name",
+   "first_run": "cov-clear-easy",
    "verified": true
   },
   {
