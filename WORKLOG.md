@@ -1331,3 +1331,14 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - worklist：移除 `phase2-training`。
 - 單打通關迴圈：第 20 份錄完，第 21 回合進行中。
 - 環境：建置、測試、GUI 與 worklist 檢查都在容器內。改 worklist 時先在容器內以 json 重寫，輸出會重排其他條目的陣列版面，改用 Edit 只刪該條目，暫存檔已刪除。
+
+## 2026-12-09：第二期設定面板與畫面文字
+
+- 規格 053 A：`text.rs` 內嵌 Go 版的 Noto Sans CJK TC（16,435,884 bytes），以 ab_glyph 畫到 960×720 疊加層，`screen::blit` 在 4:3 畫面上合成。`panel.rs` 照 Go 版的 F10 面板：F8 兩頁、Tab／↑↓ 換欄、←→／Enter 變更、Enter 重綁（全部放開後才收鍵）、Delete 清空、Esc 取消、兩人還原預設；手把欄經新的 `PadLink` 命令手動指派。`host.rs` 管開關、保存、提示（附在視窗標題，暫停與面板中另畫在畫面上）與暫停畫面。`settings::scan_name` 由掃描碼反查鍵名。
+- 第一次跑單元測試，「暫停中」24 點只有 49.7 寬：ab_glyph 的 `PxScale` 是行高，Noto CJK 行高約 1.45 em，改以字身換算後通過。`pad::cycle` 原本要求 `Ord`，gilrs 的 GamepadId 沒有，改為照 gilrs 列出的順序。
+- 手把：連上時自動補空位。寫規格時發現斷線沒有從「看過」集合移除，重連沿用同一 id 時不會補位，改為斷線即移除。
+- 驗證：sf-desktop 單元測試 40 項。整合測試 `tests/panel.rs` 從正常入口在對戰中開面板，把第 1 人「右」重綁成 L：原版輸入 ds:3EBBh 在 L 放開再按之前為 0、之後為 1，D 失效，設定檔沒有暫存檔殘留，讀回與執行中相同。放開 L 後 x 還前進約 13 格，但輸入位元下一格就歸零，屬原版動作，斷言因此改看輸入位元。workspace 測試全過，lockstep 20 份相同；`clear_easy` 讀到錄製中的半截 trace 而失敗。
+- GUI：gui_smoke 加 F10 兩頁截圖與 Esc 關閉；F9 的標題斷言改為等待附開啟提示、關閉提示、3 秒後回原標題。Linux `linux-panel-v1`、Windows（Wine）`windows-panel-v1` 通過，macOS universal 靜態檢查通過，三份二進位都含面板字串與內嵌字型。
+- worklist：移除 `phase2-panel`。
+- 單打通關迴圈：第 22 回合判定最後一場將贏，迴圈停止。finish.sh 原以 102CA 第 2 次為停止點，錄到設定難度後回標題就停（1.6 億指令）。102CA 第 1 次是開機、第 2 次是設定難度後、第 3 次才是通關後，改為 102CA:3 重錄。
+- 環境：建置、測試、GUI、字串檢查與文件替換都在容器內。本輪稍早改 pad.rs 時，一條拼接檔案的命令在主機帶到 `python3 -c 1`（沒有實際作用），違反主機不跑 Python 的規則。

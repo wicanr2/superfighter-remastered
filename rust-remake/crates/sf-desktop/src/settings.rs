@@ -166,6 +166,11 @@ pub fn key_name(code: KeyCode) -> Option<&'static str> {
     KEY_NAMES.iter().find(|(_, k)| *k == code).map(|&(n, _)| n)
 }
 
+/// 實體鍵（掃描碼）對應的鍵名，重綁時用。不能綁定的鍵（Esc、F9–F12、Delete 等）回傳 `None`。
+pub fn scan_name(scan: Scan) -> Option<&'static str> {
+    KEY_NAMES.iter().find(|&&(_, k)| keymap::scan(k) == Some(scan)).map(|&(n, _)| n)
+}
+
 /// 綁定一個鍵名時實際生效的鍵：Enter 同時包含數字鍵盤的 Enter（原版 P2 的拳兩者都是 1Ch）。
 pub fn key_aliases(name: &str) -> &[&str] {
     match name {
@@ -364,6 +369,7 @@ mod tests {
             if *name != "Enter" {
                 assert_eq!(s.len(), 1);
                 assert!(!seen.contains(&s[0]), "{name} 重複");
+                assert_eq!(scan_name(s[0]), Some(*name));
                 seen.push(s[0]);
             }
         }

@@ -70,6 +70,7 @@ impl Platform for RealPlatform {
             s.frame.pixels.copy_from_slice(&frame.pixels);
             s.frame.border = frame.border;
             s.frame.fallback = frame.fallback;
+            s.frame.overlay = frame.overlay.clone();
             s.fresh = true;
         }
         (self.notify)();

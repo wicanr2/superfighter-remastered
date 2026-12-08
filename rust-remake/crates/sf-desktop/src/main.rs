@@ -10,6 +10,7 @@
 //! - 存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與快捷（與 Go 版同格式），讀不了時用預設。
 //! - 對戰中 Esc 或手把 Start 暫停，再按一次繼續；視窗失焦也暫停。F11 切換全螢幕。關閉視窗即結束。
 //! - F9 或 `--training` 開練習模式：雙方鎖滿血、停止倒數、電腦中立，下一個可操作回合生效。
+//! - F10 開關設定面板：手把指派、各角色四格快捷與兩人鍵盤重綁，變更立即存進 `settings.json`。
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -253,11 +254,13 @@ fn main() -> ExitCode {
     // DOS 時間從主機時刻起算（UTC；只影響亂數初值與相對等待）。
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let tick_base = clock::ticks_since_midnight(seconds);
-    let (settings, problem) = Settings::load(&save.join("settings.json"));
+    let settings_path = save.join("settings.json");
+    let (settings, problem) = Settings::load(&settings_path);
+    let writable = problem.is_none();
     if let Some(e) = problem {
-        eprintln!("設定檔讀不了，改用預設：{e}");
+        eprintln!("設定檔讀不了，改用預設，本次變更不寫回：{e}");
     }
-    pad::spawn(tx.clone());
+    let pads = pad::spawn(tx.clone());
     std::thread::spawn(move || {
         let notify = Box::new(move || {
             let _ = notify.send_event(UserEvent::Frame);
@@ -265,6 +268,8 @@ fn main() -> ExitCode {
         let platform = RealPlatform::new(rx, game_slot, notify, sounds);
         let mut desktop = Desktop::new(platform, tick_base);
         desktop.router.set_settings(settings);
+        desktop.set_settings_file(settings_path, writable);
+        desktop.pads = Some(pads);
         desktop.set_training(training);
         let result = run(&orig, &save, &mut desktop);
         let _ = done_tx.send(result);

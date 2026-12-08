@@ -31,18 +31,6 @@
    }
   },
   {
-   "id": "phase2-panel",
-   "layer": "frontend",
-   "title": "第二期：沒有設定面板與畫面文字",
-   "body": "輸入路由、設定檔、手把與暫停已移植（規格 053 B）。缺 F10 設定面板：兩人 14 欄重綁（F8 切頁、Tab、Enter、Delete 清空、Esc 取消）、各角色四格快捷、手把指派；暫停與快捷結果的畫面文字。",
-   "acceptance": "鍵盤可開關面板、重綁、取消；變更原子保存並在重啟後讀回；面板開著時按鍵不進遊戲。",
-   "verify": {
-    "kind": "absent",
-    "pattern": "pub mod panel;",
-    "paths": ["rust-remake/crates/sf-desktop/src/lib.rs"]
-   }
-  },
-  {
    "id": "phase2-draw-events",
    "layer": "port",
    "title": "第二期：繪製事件未交給 Host",

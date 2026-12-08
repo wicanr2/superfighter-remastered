@@ -4,7 +4,11 @@
 //! 可見列數不足 200 時，下方顯示邊框色。畫面更新關閉（INT 10h AH=12h BL=36h）時整個畫面
 //! 為黑色，依 VGA 序列器 01h 位元 5 的公開規格。
 
+use std::sync::Arc;
+
 use sf_machine::{Machine, VRAM_SEG};
+
+use crate::text::{self, Overlay};
 
 pub const WIDTH: usize = 320;
 pub const HEIGHT: usize = 200;
@@ -17,11 +21,13 @@ pub struct Frame {
     pub border: u32,
     /// 顯示設定不是已驗證的 mode 13h 配置，改以位移 0 起 200 列顯示。
     pub fallback: bool,
+    /// 前端疊加層（設定面板、暫停、提示）。不屬於遊戲畫面。
+    pub overlay: Option<Arc<Overlay>>,
 }
 
 impl Default for Frame {
     fn default() -> Self {
-        Frame { pixels: vec![0; WIDTH * HEIGHT], border: 0, fallback: false }
+        Frame { pixels: vec![0; WIDTH * HEIGHT], border: 0, fallback: false, overlay: None }
     }
 }
 
@@ -118,6 +124,20 @@ pub fn blit(frame: &Frame, dst: &mut [u32], win_w: u32, win_h: u32) {
         let row = ((p.y + y) * win_w + p.x) as usize;
         for (d, &sx) in dst[row..row + p.w as usize].iter_mut().zip(&xs) {
             *d = src[sx];
+        }
+    }
+    if let Some(o) = &frame.overlay {
+        let oxs: Vec<usize> = (0..p.w).map(|x| (x as u64 * text::W as u64 / p.w as u64) as usize).collect();
+        for y in 0..p.h {
+            let oy = (y as u64 * text::H as u64 / p.h as u64) as usize;
+            let src = &o.pixels[oy * text::W..(oy + 1) * text::W];
+            let row = ((p.y + y) * win_w + p.x) as usize;
+            for (d, &ox) in dst[row..row + p.w as usize].iter_mut().zip(&oxs) {
+                let s = src[ox];
+                if s >> 24 != 0 {
+                    *d = text::over(*d | 0xFF00_0000, s, s >> 24) & 0xFF_FFFF;
+                }
+            }
         }
     }
 }

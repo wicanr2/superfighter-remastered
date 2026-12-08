@@ -14,6 +14,8 @@
 //!   遊戲讀到的裝置偵測結果仍是「沒有裝置」，與對拍環境相同，遊戲不等 PCM 播完。
 
 use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use sf_machine::{AudioRequest, Event, Flow, Halt, Host, Machine, ReadKind, TrainingState, DATA_SEG};
 
@@ -21,11 +23,14 @@ use crate::bios_kbd::BiosKeyboard;
 use crate::clock;
 use crate::keyboard::{Keyboard, Scan};
 use crate::mouse::MouseState;
+use crate::pad::{PadCommand, PadLink};
+use crate::panel::{Effect, Panel};
 use crate::router::{Pad, Router, View};
 use crate::screen::{self, Frame};
 use crate::settings::Settings;
 use crate::sites::{self, Wait};
 use crate::sound::{self, Pcm, Song, Sound};
+use crate::text::{self, Overlay};
 
 /// 宿主收到的輸入。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,10 +123,36 @@ pub struct Desktop<P: Platform> {
     training_want: bool,
     pub training: TrainingState,
     status: String,
+    /// F10 設定面板（規格 053 A）。開著時前端暫停，按鍵只給面板。
+    pub panel: Panel,
+    /// 開面板前是否已暫停；關面板時回到原狀。
+    paused_before_panel: bool,
+    /// settings.json 的位置與可否寫回（讀檔失敗時本次變更只留在記憶體，Go 版相同）。
+    settings_file: Option<(PathBuf, bool)>,
+    /// 手把執行緒；沒有時面板顯示未指派。
+    pub pads: Option<PadLink>,
+    /// 提示文字與到期的平台時刻。
+    notice: Option<(String, u64)>,
+    /// 目前的疊加層與畫它時的內容。
+    overlay: Option<Arc<Overlay>>,
+    overlay_ui: Option<Ui>,
 }
+
+/// 疊加層的內容；相同就不重畫。
+#[derive(Clone, PartialEq)]
+enum Ui {
+    None,
+    Paused { notice: Option<String> },
+    Panel { panel: Panel, settings: Settings, pads: [Option<String>; 2], notice: Option<String> },
+}
+
+/// 提示顯示的時間（微秒）。
+const NOTICE_TIME: u64 = 3_000_000;
 
 /// Esc：前端暫停中按下就繼續；玩家操作的對戰中按下就暫停；其他時候交給原版（選角離開、設定選單）。
 const ESC: Scan = Scan::new(0x01);
+/// F10：開關設定面板。
+const F10: Scan = Scan::new(0x44);
 /// 前端保留、不送給遊戲的鍵：F9（練習）、F10（設定）、F12（擷取）。F11 由視窗程式處理。
 const RESERVED: [Scan; 3] = [Scan::new(0x43), Scan::new(0x44), Scan::new(0x58)];
 /// F9：切換練習模式。
@@ -157,7 +188,123 @@ impl<P: Platform> Desktop<P> {
             training_want: false,
             training: TrainingState::default(),
             status: String::new(),
+            panel: Panel::default(),
+            paused_before_panel: false,
+            settings_file: None,
+            pads: None,
+            notice: None,
+            overlay: None,
+            overlay_ui: None,
         }
+    }
+
+    /// 設定檔的位置。`writable` 為假時（讀檔失敗）變更不寫回，避免覆蓋使用者的檔案。
+    pub fn set_settings_file(&mut self, path: PathBuf, writable: bool) {
+        self.settings_file = Some((path, writable));
+    }
+
+    fn show_notice(&mut self, text: String) {
+        self.notice = Some((text, self.platform.now() + NOTICE_TIME));
+        self.update_status();
+    }
+
+    /// 目前有效的提示；過期就清掉。
+    fn current_notice(&mut self) -> Option<String> {
+        if self.notice.as_ref().is_some_and(|(_, until)| self.platform.now() >= *until) {
+            self.notice = None;
+        }
+        self.notice.as_ref().map(|(t, _)| t.clone())
+    }
+
+    fn toggle_panel(&mut self, m: &Machine, direct: bool) {
+        if self.panel.open {
+            self.close_panel(m, direct);
+            return;
+        }
+        self.paused_before_panel = self.paused;
+        let v = View::read(m);
+        self.panel.open(v.battle.then_some(v.fighters));
+        self.set_paused(true, m, direct);
+    }
+
+    fn close_panel(&mut self, m: &Machine, direct: bool) {
+        self.panel.close();
+        if !self.paused_before_panel {
+            self.set_paused(false, m, direct);
+        }
+    }
+
+    fn save_settings(&mut self, s: Settings) {
+        let notice = match &self.settings_file {
+            Some((path, true)) => match s.save(path) {
+                Ok(()) => "兩名玩家的鍵盤與各角色四格設定已保存。".to_string(),
+                Err(e) => format!("設定保存失敗：{e}"),
+            },
+            Some((_, false)) => "原設定有錯誤，本次變更僅保留在記憶體。".to_string(),
+            None => "設定已套用（沒有設定檔位置，不保存）。".to_string(),
+        };
+        self.router.set_settings(s);
+        self.show_notice(notice);
+    }
+
+    fn panel_effects(&mut self, effects: Vec<Effect>, m: &Machine, direct: bool) {
+        for e in effects {
+            match e {
+                Effect::Close => self.close_panel(m, direct),
+                Effect::Save(s) => self.save_settings(s),
+                Effect::CyclePad { player, delta } => match &self.pads {
+                    Some(p) => {
+                        let _ = p.commands.send(PadCommand::Cycle { player, delta });
+                    }
+                    None => self.show_notice("沒有可用的手把。".into()),
+                },
+                Effect::Notice(n) => self.show_notice(n),
+            }
+        }
+    }
+
+    fn ui(&mut self) -> Ui {
+        let notice = self.current_notice();
+        if self.panel.open {
+            let pads = self.pads.as_ref().and_then(|p| p.info.lock().ok().map(|i| i.assigned.clone())).unwrap_or_default();
+            Ui::Panel { panel: self.panel.clone(), settings: self.router.settings().clone(), pads, notice }
+        } else if self.paused {
+            Ui::Paused { notice }
+        } else {
+            Ui::None
+        }
+    }
+
+    /// 依目前的面板、暫停與提示更新畫格的疊加層。回傳疊加層是否改變。
+    fn decorate(&mut self) -> bool {
+        self.update_status();
+        let ui = self.ui();
+        let changed = self.overlay_ui.as_ref() != Some(&ui);
+        if changed {
+            self.overlay = match &ui {
+                Ui::None => None,
+                Ui::Paused { notice } => {
+                    let mut o = Overlay::default();
+                    o.rect(260, 290, 440, 120, 0xE010_141C);
+                    o.frame(260, 290, 440, 120, 2, 0xFFFF_D45A);
+                    o.text_centered(260.0, 700.0, 304.0, 34.0, "暫停中", 0xFFFF_FFFF);
+                    o.text_centered(260.0, 700.0, 360.0, 18.0, "Esc 或手把 Start 繼續；F10 設定", 0xFFB0_B8C8);
+                    if let Some(n) = notice {
+                        o.rect(0, (text::H - 44) as i32, text::W as i32, 44, 0xC000_0000);
+                        o.text(24.0, (text::H - 38) as f32, 20.0, n, 0xFFFF_D45A);
+                    }
+                    Some(Arc::new(o))
+                }
+                Ui::Panel { panel, settings, pads, notice } => {
+                    let mut o = Overlay::default();
+                    panel.draw(&mut o, settings, pads, notice.as_deref());
+                    Some(Arc::new(o))
+                }
+            };
+            self.overlay_ui = Some(ui);
+        }
+        self.frame.overlay = self.overlay.clone();
+        changed
     }
 
     /// 0040:006Ch 的 BIOS tick 計數。
@@ -228,6 +375,11 @@ impl<P: Platform> Desktop<P> {
         self.training_want = !self.training_want;
         self.pending.push(Event::Training(self.training_want));
         self.router.disarm();
+        self.show_notice(if self.training_want {
+            "練習已開啟：雙方滿血、停止倒數、電腦中立。F9 可關閉。".into()
+        } else {
+            "練習已關閉：恢復扣血、倒數及電腦操作。".into()
+        });
     }
 
     /// 設定練習模式的開關（命令列 `--training`）。與目前相同時不做事。
@@ -237,8 +389,9 @@ impl<P: Platform> Desktop<P> {
         }
     }
 
-    /// 暫停與練習的狀態文字，有變化才交給平台。
+    /// 暫停、練習與提示的狀態文字，有變化才交給平台。對戰中的提示只放在這裡，不蓋住畫面。
     fn update_status(&mut self) {
+        let notice = self.current_notice();
         let t = &self.training;
         let mut parts = Vec::new();
         if self.paused {
@@ -251,6 +404,7 @@ impl<P: Platform> Desktop<P> {
         } else if t.modified {
             parts.push("本次執行曾開啟練習".to_string());
         }
+        parts.extend(notice);
         let text = if parts.is_empty() { "快打至尊".to_string() } else { format!("快打至尊（{}）", parts.join("；")) };
         if text != self.status {
             self.platform.status(&text);
@@ -270,10 +424,27 @@ impl<P: Platform> Desktop<P> {
         let mut bytes = Vec::new();
         self.keys.set(&want, now, &mut bytes);
         self.scancodes(&bytes, m, direct);
+        if let Some(n) = self.router.notice.take() {
+            self.show_notice(n);
+        }
     }
 
     fn input(&mut self, input: Input, now: u64, m: &Machine, direct: bool) {
         match input {
+            Input::KeyDown(F10) => self.toggle_panel(m, direct),
+            // 面板開著：按鍵只給面板（路由仍記下實體鍵的按住狀態，關面板後要先全放開）。
+            Input::KeyDown(k) | Input::KeyUp(k) if self.panel.open => {
+                let down = matches!(input, Input::KeyDown(_));
+                if RESERVED.contains(&k) {
+                    if k == F9 && down {
+                        self.toggle_training();
+                    }
+                    return;
+                }
+                self.router.key(k, down);
+                let effects = self.panel.key(k, down, self.router.settings());
+                self.panel_effects(effects, m, direct);
+            }
             Input::KeyDown(ESC) if self.paused || View::read(m).battle => {
                 self.esc_frontend = true;
                 let on = !self.paused;
@@ -295,13 +466,21 @@ impl<P: Platform> Desktop<P> {
                 self.mouse_event(mask);
             }
             Input::Pad { player, state } => {
+                // Start：面板開著時關面板，否則切換暫停。
                 if self.router.pad(player as usize, state) {
-                    let on = !self.paused;
-                    self.set_paused(on, m, direct);
+                    if self.panel.open {
+                        self.close_panel(m, direct);
+                    } else {
+                        let on = !self.paused;
+                        self.set_paused(on, m, direct);
+                    }
                 }
             }
             Input::FocusLost => {
                 self.router.focus_lost();
+                if let Some(Effect::Notice(n)) = self.panel.focus_lost() {
+                    self.show_notice(n);
+                }
                 self.set_paused(true, m, direct);
             }
             Input::Quit => self.quit = true,
@@ -315,6 +494,7 @@ impl<P: Platform> Desktop<P> {
     fn hold(&mut self, m: &Machine, direct: bool) -> Flow<()> {
         screen::scanout(m, &mut self.frame);
         screen::dim(&mut self.frame);
+        self.decorate();
         self.platform.present(&self.frame);
         while self.paused {
             let now = self.clock();
@@ -324,6 +504,10 @@ impl<P: Platform> Desktop<P> {
             }
             if self.quit {
                 return Err(Halt::Quit);
+            }
+            // 面板、提示或手把名稱變了就重送。
+            if self.paused && self.decorate() {
+                self.platform.present(&self.frame);
             }
         }
         // 繼續後在下一次回掃重送畫面。
@@ -346,6 +530,7 @@ impl<P: Platform> Desktop<P> {
             if self.presented != Some(r) {
                 self.presented = Some(r);
                 screen::scanout(m, &mut self.frame);
+                self.decorate();
                 self.platform.present(&self.frame);
                 self.frames += 1;
             }

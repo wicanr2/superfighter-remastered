@@ -12,12 +12,14 @@ pub mod keymap;
 pub mod keyboard;
 pub mod mouse;
 pub mod pad;
+pub mod panel;
 pub mod real_platform;
 pub mod router;
 pub mod screen;
 pub mod settings;
 pub mod sites;
 pub mod sound;
+pub mod text;
 pub mod virtual_platform;
 
 use std::path::Path;

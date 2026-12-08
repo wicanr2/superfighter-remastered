@@ -203,6 +203,7 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | [osxcross 映像](rust-remake/tools/docker/osxcross.Dockerfile)、[macOS 建置](rust-remake/tools/desktop/build_macos.sh) | 規格 051 R5：x86_64／arm64 交叉編譯、lipo 與 Mach-O 靜態檢查；映像含 Apple SDK，不推送、不匯出，不代替真機 |
 | [Rust 第二期 053](docs/spec/053-rust-phase2.md)、[設定檔](rust-remake/crates/sf-desktop/src/settings.rs)、[輸入路由](rust-remake/crates/sf-desktop/src/router.rs)、[手把](rust-remake/crates/sf-desktop/src/pad.rs)、[輸入整合測試](rust-remake/crates/sf-desktop/tests/controls.rs) | Go 版功能移植的範圍與順序；與 Go 版同格式的設定檔、玩家對戰中的鍵盤綁定與斬的快捷、gilrs 手把、前端暫停；整合測試從正常入口以快捷進入規格 004 的已驗路徑 |
 | [Rust 練習模式](rust-remake/crates/sf-game/src/training.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/training.rs) | 規格 053 C：照規格 032 鎖血、停時、電腦中立，介入點寫在原位址的翻譯函式內，預設關閉；測試從正常入口驗雙打擋傷、單打電腦中立與關閉後恢復 |
+| [Rust 設定面板](rust-remake/crates/sf-desktop/src/panel.rs)、[畫面文字](rust-remake/crates/sf-desktop/src/text.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/panel.rs) | 規格 053 A：F10 面板的兩頁、重綁、各角色四格與手把指派，內嵌 Noto Sans CJK TC 的疊加層與提示；測試從正常入口在對戰中重綁，驗按鍵隔離、新鍵生效與設定讀回 |
 | [rust-remake/tools/ida/](rust-remake/tools/ida/seed_then_export.py)、[函式印出](rust-remake/tools/re/dump_func.py)、[位址索引](rust-remake/re/addresses.json) | IDA 補建入口與全量清單、含位址語意的函式印出 |
 | [開機探針](rust-remake/tools/oracle/boot_probe/main.go)、[覆蓋率探針](rust-remake/tools/oracle/coverage_probe/main.go)、[執行包裝](rust-remake/tools/oracle/run.sh) | dosgolem 端的進入點狀態、DOS 配置與函式覆蓋率；輸出只在 workplace |
 | [集中 HD 接入 049](docs/spec/049-hd-batch-integration.md) | 使用者恢復開發並要求一次正式接入、最後集中抽樣；統合多景與標題／選角／結果既有證據，保留原版操作及回退 |
