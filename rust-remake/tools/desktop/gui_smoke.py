@@ -1,8 +1,12 @@
 """Xvfb 內啟動 sf-desktop，以 XTest 鍵盤事件走正常玩家路徑並截圖。只在 Docker 內執行。
 
-用法：gui_smoke.py BINARY ORIG OUT [--wine] [--audio SOUNDFONT] [--hd 素材目錄]
+用法：gui_smoke.py BINARY ORIG OUT [--wine] [--audio SOUNDFONT] [--hd 素材目錄] [--packaged] [--expect-notice]
 --wine 以 Wine 執行 Windows 版（不能代替 Windows 真機驗收）。
 --hd 以 `--hd=目錄 --hd-on` 啟動；展示對戰中 HD 畫格的顏色應遠多於 256，F12 切回原貌後不超過 256。
+--packaged 從解開的發行包啟動：不帶原版與存檔參數，程式自己找執行檔旁（macOS 為 .app 內）的
+  original、assets/hd 與 SoundFont，存檔在使用者資料目錄；ORIG 給包內的 original 目錄（只用來核對雜湊）。
+  搭配 `--hd auto` 只加 `--hd-on`，`--audio packaged` 錄音但不指定 SoundFont。
+--expect-notice 沒有原版資料的發行包：應出現說明畫面，Esc 後以 2 結束，標準錯誤寫明找不到原版目錄。
 --audio 啟動私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，以 parec 錄 monitor；
 結束後量標題與展示對戰兩段的音量。錄到的是實際輸出，不能代替喇叭與人耳。
 步驟：開機到標題截圖；閒置進展示對戰截圖；按任一鍵中止展示回標題；F9 開關練習並核對視窗標題；F10 面板兩頁截圖後 Esc 關閉；左鍵選「離開」、Enter，
@@ -17,6 +21,8 @@ TITLE = "快打至尊 " + (Path(__file__).resolve().parents[2] / "VERSION").read
 wine = "--wine" in sys.argv[4:]
 soundfont = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else None
 hd = sys.argv[sys.argv.index("--hd") + 1] if "--hd" in sys.argv else None
+packaged = "--packaged" in sys.argv[4:]
+expect_notice = "--expect-notice" in sys.argv[4:]
 out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ, DISPLAY=":91")
 if wine:
@@ -97,7 +103,9 @@ def start_audio():
     home.mkdir(exist_ok=True)
     rt.mkdir(mode=0o700, exist_ok=True)
     (home / ".asoundrc").write_text("pcm.!default { type pulse }\nctl.!default { type pulse }\n")
-    env.update(HOME=str(home), XDG_RUNTIME_DIR=str(rt), SF_SOUNDFONT=soundfont)
+    env.update(HOME=str(home), XDG_RUNTIME_DIR=str(rt))
+    if soundfont != "packaged":
+        env["SF_SOUNDFONT"] = soundfont
     pulse = subprocess.Popen(["pulseaudio", "-n", "--daemonize=no", "--exit-idle-time=-1", "--use-pid-file=no",
                               "-L", "module-native-protocol-unix",
                               "-L", f"module-null-sink sink_name=cap rate={RATE} channels=2"],
@@ -124,6 +132,10 @@ def audio_stats(raw, start, a, b):
     return (sum(x * x for x in v) / n) ** 0.5 / 32768, max(abs(x) for x in v) / 32768
 
 
+class NoticeDone(Exception):
+    """說明畫面模式核對完畢，不走後面的玩家路徑。"""
+
+
 t0 = time.monotonic()
 before = tree_hash(orig)
 save = Path("/tmp/sf-save")
@@ -140,13 +152,24 @@ try:
         subprocess.run(["wineboot", "-i"], env=env, capture_output=True, timeout=180)
         subprocess.run(["wineserver", "-w"], env=env, capture_output=True, timeout=180)
         note("Wine 前綴建立")
-        cmd = ["wine", str(binary), "Z:" + str(orig).replace("/", "\\"), "Z:" + str(save).replace("/", "\\")]
-        if hd:
-            cmd[2:2] = ["--hd=Z:" + hd.replace("/", "\\"), "--hd-on"]
+        if packaged:
+            cmd = ["wine", str(binary)] + (["--hd-on"] if hd else [])
+        else:
+            cmd = ["wine", str(binary), "Z:" + str(orig).replace("/", "\\"), "Z:" + str(save).replace("/", "\\")]
+            if hd:
+                cmd[2:2] = ["--hd=Z:" + hd.replace("/", "\\"), "--hd-on"]
+    elif packaged:
+        # 存檔目錄用預設的使用者資料目錄。
+        Path("/tmp/home").mkdir(exist_ok=True)
+        env["HOME"] = "/tmp/home"
+        env.pop("XDG_DATA_HOME", None)
+        save = Path("/tmp/home/.local/share/superfighter-rust")
+        cmd = [str(binary)] + (["--hd-on"] if hd else [])
     else:
         cmd = [str(binary), str(orig), str(save)]
         if hd:
             cmd[1:1] = ["--hd=" + hd, "--hd-on"]
+    note(f"啟動 {cmd}")
     game = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     win = ""
     # xdotool 的正規式在 C locale 比不到中文，列出全部視窗再核對名稱。
@@ -159,8 +182,25 @@ try:
     assert win, "視窗沒有出現"
     note(f"視窗 {win}")
     xdo("windowfocus", "--sync", win)
+    if wine and packaged:
+        found_save = sorted(Path("/tmp/wineprefix/drive_c/users").glob("*/AppData/Roaming/superfighter-rust"))
+        assert found_save, "Wine 的 APPDATA 下沒有存檔目錄"
+        save = found_save[0]
     assert save.is_dir(), "存檔目錄沒有建立"
-    result["checks"].append("視窗出現，存檔目錄建立")
+    result["checks"].append(f"視窗出現，存檔目錄 {save} 建立")
+    if expect_notice:
+        time.sleep(2)
+        n, size = shot("notice")
+        assert n > 8, "說明畫面沒有文字"
+        assert game.poll() is None, "說明畫面自己關閉了"
+        xdo("key", "Escape")
+        code = game.wait(timeout=15)
+        stdout, stderr = game.communicate()
+        note(f"結束碼 {code}；stderr {stderr.strip()!r}")
+        assert code == 2, (code, stderr)
+        assert "找不到原版目錄" in stderr, stderr
+        result["checks"].append(f"沒有原版資料：說明畫面 {n} 色，Esc 後以 2 結束，標準錯誤寫明找不到原版目錄")
+        raise NoticeDone()
     time.sleep(3)
     n, size = shot("title")
     marks["title"] = time.monotonic()
@@ -285,6 +325,8 @@ try:
         result["checks"].append(f"實際輸出：標題 RMS {title[0]:.3f}、展示對戰 RMS {demo[0]:.3f}、削波 0")
     assert tree_hash(orig) == before, "原版目錄改變"
     result["checks"].append("原版目錄雜湊不變")
+    result["ok"] = True
+except NoticeDone:
     result["ok"] = True
 except Exception as e:
     result["ok"] = False

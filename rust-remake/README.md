@@ -145,7 +145,20 @@ SF_ORIG=$PWD/workplace/orig SF_SOUNDFONT=/work/soundfont/FluidR3_GM.sf2 SF_WAV_O
   SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r2 rust-remake/tools/cargo.sh test --release -p sf-desktop --test audio -- --nocapture
 ```
 
-執行：`sf-desktop [--training] [--hd=HD 素材目錄] [--hd-on] [原版目錄] [存檔目錄]`。原版目錄只讀；省略時找環境變數 `SF_ORIG` 與執行檔旁的 `original/`。存檔目錄放遊戲寫回的 FIGHT.CFG，省略時用作業系統的使用者資料目錄下的 `superfighter-rust`。存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與各角色四格快捷，格式同 Go 版（規格 053 B）。F10 開關設定面板（規格 053 A）：F8 切換「手把／角色四格」與「鍵盤組態」兩頁，Tab／↑↓ 選欄位，←→／Enter 變更，鍵盤欄按 Enter 後按新鍵重綁、Delete 清空、Esc 取消；變更立即存檔。對戰中 Esc 或手把 Start 暫停，視窗失焦也暫停；F9 或 `--training` 開練習模式（雙方鎖滿血、停止倒數、電腦中立，下一個可操作回合生效，狀態與提示顯示在視窗標題）；F11 切換全螢幕。HD 素材是 Go 版同一套 `assets/hd`，依序找 `--hd=目錄`、環境變數 `SF_HD`、執行檔旁的 `assets/hd`，與原檔核對通過才可用；F12 切換原貌／HD，預設原貌，`--hd-on` 啟動即開（規格 053 E）。目前 HD 換對戰的背景、角色、影子、介面與回合、勝負字樣；標題、選角與結果畫面仍是原貌。回合開場（ROUND／FIGHT 的開合）與收場（倒地、勝利姿態）每格顯示一次回掃（規格 051 速度模型）。SoundFont 依序找環境變數 `SF_SOUNDFONT`、執行檔旁的 `FluidR3_GM.sf2`、`/usr/share/sounds/sf2/FluidR3_GM.sf2`；找不到時只有語音與音效，沒有音樂。
+發行包（規格 053 F）。版號在 `VERSION`；先提交，建置收據記錄提交與是否有未提交變更：
+
+```sh
+rust-remake/tools/release/build.sh          # dist 編譯設定，三平台二進位與收據 → workplace/rust-remake/release-bin/<版號>/
+docker run --rm --network none --memory 3g --cpus 2 --pids-limit 128 --log-opt max-size=10m --log-opt max-file=3 \
+  -u "$(id -u):$(id -g)" -v "$PWD:/project:ro" -v "$PWD/workplace/rust-remake:/work" \
+  -v "$PWD/workplace/orig:/orig:ro" -v "$PWD/dist-all:/dist" -e CARGO_HOME=/work/cargo-home -w /project/rust-remake \
+  sf-rust-desktop:1.99.1-bookworm-r2 python3 -I /project/rust-remake/tools/release/package.py licenses   # 之後依序 packages、audit
+rust-remake/tools/release/package_smoke.sh  # 解開六個包，Linux／Wine 包內啟動，macOS 靜態檢查
+```
+
+每個平台兩包：engine 不含原版資料，可散布；full-local 另含 125 個原版檔，只留本機。兩者都附 HD 素材、FluidR3_GM 與第三方授權。輸出在 `dist-all/<版號>/`（不進 Git）。
+
+執行：`sf-desktop [--training] [--hd=HD 素材目錄] [--hd-on] [原版目錄] [存檔目錄]`，`--version` 印出版號（`VERSION`）。原版目錄只讀；省略時依序找環境變數 `SF_ORIG`、執行檔旁（macOS `.app` 另找 `Contents/Resources`）的 `original/`、存檔目錄的 `original/`。啟動前以 125 個檔案的清單（`internal/gamefiles/source-manifest.json`）逐檔核對大小與 SHA-256，找不到或不符時在視窗中說明原因，不啟動遊戲。存檔目錄放遊戲寫回的 FIGHT.CFG，省略時用作業系統的使用者資料目錄下的 `superfighter-rust`。存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與各角色四格快捷，格式同 Go 版（規格 053 B）。F10 開關設定面板（規格 053 A）：F8 切換「手把／角色四格」與「鍵盤組態」兩頁，Tab／↑↓ 選欄位，←→／Enter 變更，鍵盤欄按 Enter 後按新鍵重綁、Delete 清空、Esc 取消；變更立即存檔。對戰中 Esc 或手把 Start 暫停，視窗失焦也暫停；F9 或 `--training` 開練習模式（雙方鎖滿血、停止倒數、電腦中立，下一個可操作回合生效，狀態與提示顯示在視窗標題）；F11 切換全螢幕。HD 素材是 Go 版同一套 `assets/hd`，依序找 `--hd=目錄`、環境變數 `SF_HD`、執行檔旁（或 `.app` 的 `Contents/Resources`）的 `assets/hd`，與原檔核對通過才可用；F12 切換原貌／HD，預設原貌，`--hd-on` 啟動即開（規格 053 E）。HD 換對戰的背景、角色、特效、影子、介面與回合、勝負字樣，以及標題、選角、結果報紙與接關。回合開場（ROUND／FIGHT 的開合）與收場（倒地、勝利姿態）每格顯示一次回掃（規格 051 速度模型）。SoundFont 依序找環境變數 `SF_SOUNDFONT`、執行檔旁（或 `.app` 的 `Contents/Resources`）的 `FluidR3_GM.sf2`、`/usr/share/sounds/sf2/FluidR3_GM.sf2`；找不到時只有語音與音效，沒有音樂。
 
 ## 現況
 

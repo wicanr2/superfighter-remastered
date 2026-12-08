@@ -19,35 +19,43 @@ pub enum Line {
     Gap,
 }
 
-/// 依版面寬度斷行：中日韓文字逐字可斷，英數字串整段不斷。
+/// 依版面寬度斷行：中日韓文字逐字可斷；英數字串整段不斷，路徑在分隔符之後可斷；
+/// 單一段比整行還寬時逐字斷開。
 fn wrap(size: f32, s: &str, width: f32) -> Vec<String> {
+    let mut pieces: Vec<String> = Vec::new();
+    let mut word = String::new();
+    for c in s.chars() {
+        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | ':' | '(' | ')' | '/' | '\\') {
+            word.push(c);
+            if matches!(c, '/' | '\\') {
+                pieces.push(std::mem::take(&mut word));
+            }
+        } else {
+            if !word.is_empty() {
+                pieces.push(std::mem::take(&mut word));
+            }
+            pieces.push(c.to_string());
+        }
+    }
+    if !word.is_empty() {
+        pieces.push(word);
+    }
     let mut out = Vec::new();
     let mut line = String::new();
-    let mut word = String::new();
-    let flush_word = |line: &mut String, word: &mut String, out: &mut Vec<String>| {
-        if word.is_empty() {
-            return;
+    for p in pieces {
+        let parts: Vec<String> =
+            if text::text_width(size, &p) > width { p.chars().map(|c| c.to_string()).collect() } else { vec![p] };
+        for part in parts {
+            let joined = format!("{line}{part}");
+            if !line.is_empty() && text::text_width(size, &joined) > width {
+                out.push(std::mem::take(&mut line).trim_end().to_string());
+                line = part.trim_start().to_string();
+            } else {
+                line = joined;
+            }
         }
-        let joined = format!("{line}{word}");
-        if !line.is_empty() && text::text_width(size, &joined) > width {
-            out.push(std::mem::take(line).trim_end().to_string());
-            *line = word.trim_start().to_string();
-        } else {
-            *line = joined;
-        }
-        word.clear();
-    };
-    for c in s.chars() {
-        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/' | '\\' | ':' | '(' | ')') {
-            word.push(c);
-            continue;
-        }
-        flush_word(&mut line, &mut word, &mut out);
-        word.push(c);
-        flush_word(&mut line, &mut word, &mut out);
     }
-    flush_word(&mut line, &mut word, &mut out);
-    if !line.is_empty() {
+    if !line.trim().is_empty() {
         out.push(line);
     }
     out
@@ -92,12 +100,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn wrap_breaks_cjk_and_keeps_paths_whole() {
-        let lines = wrap(24.0, "請把原版檔案放進 /home/player/games/superfighter/original 資料夾，再重新啟動程式。", 300.0);
+    fn wrap_breaks_cjk_and_paths_within_width() {
+        let s = "請把原版檔案放進 /home/player/games/superfighter/original 資料夾，再重新啟動程式。";
+        let lines = wrap(24.0, s, 300.0);
         assert!(lines.len() > 1);
-        assert!(lines.iter().any(|l| l.contains("/home/player/games/superfighter/original")), "{lines:?}");
-        assert!(lines.iter().all(|l| text::text_width(24.0, l) <= 300.0 || !l.contains(' ')), "{lines:?}");
-        assert_eq!(lines.concat().replace(' ', ""), "請把原版檔案放進/home/player/games/superfighter/original資料夾，再重新啟動程式。");
+        assert!(lines.iter().all(|l| text::text_width(24.0, l) <= 300.0), "{lines:?}");
+        assert_eq!(lines.concat().replace(' ', ""), s.replace(' ', ""));
+        // 路徑只在分隔符之後斷開，檔名與資料夾名不拆。
+        assert!(lines.iter().any(|l| l.contains("superfighter/")), "{lines:?}");
+        // 很長的 Windows 路徑與沒有分隔符的長字串也收在寬度內。
+        let long = r"Z:\work\package-smoke\v.2.0.0-20261209\patch\Superfighter-Rust-v.2.0.0-20261209-windows-x86_64\original";
+        for s in [long, &"A".repeat(200)] {
+            let lines = wrap(20.0, s, 864.0);
+            assert!(lines.iter().all(|l| text::text_width(20.0, l) <= 864.0), "{lines:?}");
+            assert_eq!(lines.concat(), s);
+        }
     }
 
     #[test]
