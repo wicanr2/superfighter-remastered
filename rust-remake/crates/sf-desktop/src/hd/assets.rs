@@ -14,6 +14,7 @@ use serde::Deserialize;
 use sf_machine::dos::read_original;
 use sf_machine::sha256::sha256;
 
+use super::banners::BannerArt;
 use super::hud::HudArt;
 use super::shadows::{self, ShadowArt};
 
@@ -122,6 +123,8 @@ pub struct Assets {
     pub shadow: Result<ShadowArt, String>,
     /// HD 介面用的原檔；讀不到或不符時寫明原因，介面照原版點畫。
     pub hud: Result<HudArt, String>,
+    /// 開場與勝負字樣用的原檔；讀不到或不符時寫明原因，字樣照原版點畫。
+    pub banners: Result<BannerArt, String>,
 }
 
 fn hex32(s: &str) -> Result<[u8; 32], String> {
@@ -364,7 +367,7 @@ impl Assets {
         }
         let shadow = original(orig, "SHADOW.XLP", shadows::SOURCE_SHA256)
             .and_then(|x| ShadowArt::new(x, &original(orig, "BOARD.COL", shadows::BOARD_COL_SHA256)?));
-        Ok(Assets { dir: dir.to_path_buf(), backgrounds, atlases: m.atlases, poses, index, palettes, alternate, tables, shadow, hud: HudArt::load(orig) })
+        Ok(Assets { dir: dir.to_path_buf(), backgrounds, atlases: m.atlases, poses, index, palettes, alternate, tables, shadow, hud: HudArt::load(orig), banners: BannerArt::load(orig) })
     }
 
     /// (角色, 圖號, 群組) 的姿態。`kind` 0／1 是一般圖檔的色盤組，2 是勝利圖檔。

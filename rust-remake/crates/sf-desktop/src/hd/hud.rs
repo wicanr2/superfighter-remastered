@@ -27,8 +27,13 @@ const SOURCES: [(&str, &str); 4] = [
     ("BOARD.COL", "33e622fa0d23ed7875b4c33e16a7e2bcc0cda4d849a419bcbe185e1db5456e71"),
 ];
 
+/// 原檔 `name` 應有的 SHA-256（必須是 `SOURCES` 中的一個）。
+pub(super) fn source_sha(name: &str) -> &'static str {
+    SOURCES.iter().find(|s| s.0 == name).map(|s| s.1).expect("介面來源清單沒有這個檔")
+}
+
 /// 原版名字字圖對應的文字（Go 版 `HUD.Select` 的標籤）。
-const NAMES: [&str; 11] =
+pub(super) const NAMES: [&str; 11] =
     ["JAAN", "SARORKOV", "BULLET", "PHO HUANG", "FRANK", "ONIMALU", "LAN", "KING TAI CHI", "WIDOW", "JOKER", "INDIAN JOE"];
 
 /// 介面點陣：320×32。
@@ -493,7 +498,7 @@ pub struct HudCache {
 }
 
 impl HudCache {
-    fn get(&mut self, key: &str, w: u32, h: u32) -> Arc<Rgba> {
+    pub(super) fn get(&mut self, key: &str, w: u32, h: u32) -> Arc<Rgba> {
         let k = (key.to_string(), w, h);
         if let Some(a) = self.scaled.get(&k) {
             return a.clone();

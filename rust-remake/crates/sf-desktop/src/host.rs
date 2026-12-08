@@ -617,6 +617,7 @@ impl<P: Platform> Desktop<P> {
                 }
             }
             Wait::Spin => now + SPIN_YIELD,
+            Wait::Frame => clock::retrace_time(clock::retraces_at(now) + 1),
         }
     }
 }

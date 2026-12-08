@@ -16,6 +16,10 @@ pub enum Wait {
     FrameTick,
     /// 原版在此忙碌輪詢、不等硬體。桌面版讓出一小段時間，避免佔滿處理器。
     Spin,
+    /// 回合開場一格（15CFDh）：原版不等硬體，速度取決於處理器。桌面版每格等到下一次回掃
+    /// 開始（一定前進），每格顯示一次。dosgolem 的開場每格 13.6–18.0 萬道指令，依它的計時
+    /// （每 636,085 道指令一個 tick）是 11.7–15.6 ms，與一次回掃的 14.3 ms 相近。
+    Frame,
 }
 
 fn classify(what: &str) -> Wait {
@@ -24,6 +28,7 @@ fn classify(what: &str) -> Wait {
         "wait_tick" => Wait::Tick,
         "frame_wait" => Wait::FrameTick,
         "joystick_wait" | "pause_wait" | "ending_wait" | "name_entry" | "table_wait" => Wait::Spin,
+        "round_intro_step" => Wait::Frame,
         _ => Wait::None,
     }
 }
@@ -60,6 +65,7 @@ mod tests {
         assert_eq!(t[&0x15D9F], Wait::None);
         assert_eq!(t[&0x15DF0], Wait::Spin);
         assert_eq!(t[&0x17228], Wait::Spin);
+        assert_eq!(t[&0x15CFD], Wait::Frame);
         assert_eq!(t.values().filter(|&&w| w == Wait::Retrace).count(), 12);
         assert_eq!(t.values().filter(|&&w| w == Wait::Tick).count(), 4);
     }

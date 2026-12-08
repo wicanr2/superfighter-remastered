@@ -5,13 +5,15 @@
 //! - 角色圖（本體、附帶圖、飛行道具）依角色、圖號、圖檔群組（一般或勝利，比對記憶體中的
 //!   圖檔指標表）與色盤組找姿態，核對原圖的寬高與 SHA-256，再核對 DAC 的 16 色。同角色時
 //!   第二人可用 MAN.COL 換色；本體用第二色盤時，可由主色盤原稿換色（Go 版規格 041、045）。
-//! - 其他寫入（影子、介面、回合字樣、火花……）照原版的點與色號放大畫上，順序不變。
+//! - 影子、介面、開場字樣與送顯示後直寫的勝負字樣以原檔核對後改畫 HD（`shadows`、`hud`、
+//!   `banners`）；其他寫入（星星、火花、數字……）照原版的點與色號放大畫上，順序不變。
 //! - 任何一項不符、素材未載入或未完成，整個畫格退回原貌；不畫半套。
 //!
 //! 定位照 Go 版 `renderdata.Sprite.Placement`，含原版以 byte 為單位裁切造成的位移，以及
 //! 雙向翻轉時保留左裁切的來源起點（規格 040）。
 
 pub mod assets;
+pub mod banners;
 pub mod hud;
 pub mod image;
 pub mod loader;
@@ -25,6 +27,7 @@ use sf_machine::sha256::sha256;
 use sf_machine::{linear, DrawEvent, DrawKind, Machine, Sprite, SpritePart, DATA_SEG, VRAM_SEG};
 
 use self::assets::{Assets, Palette16};
+use self::banners::Banner;
 use self::image::{over, pack, resize, unpremultiply, Rgba};
 use self::loader::{Loaded, Request};
 use self::shadows::ShadowItem;
@@ -95,6 +98,8 @@ enum Item {
     Shadow(ShadowItem),
     /// 已核對的介面疊圖：生命條、計時、字樣與勝場改畫 HD，其餘點照原版。
     Hud(hud::HudItem),
+    /// 已核對的開場字樣：窗口內改畫 HD 字。
+    Banner(Banner),
     /// 照原版畫的點：（畫面緩衝位移, 色號）。
     Writes(Vec<(u16, u8)>),
 }
@@ -131,7 +136,7 @@ pub struct Hd {
     building: Option<Capture>,
     ready: Option<Arc<Capture>>,
     /// 最近一次合成用的畫格與顯示起點列、可見列數。
-    shown: Option<(Arc<Capture>, Vec<(u16, u8)>, i32, i32)>,
+    shown: Option<(Arc<Capture>, Vec<(u16, u8)>, Vec<Banner>, i32, i32)>,
     /// 實際重畫（不含快取命中）的次數、總時間與最長時間（微秒）。
     pub stats: Stats,
     /// 最近一次沿用上一格時，不經繪製事件改變的點：（點數, 第一點, 最後一點）。
@@ -139,8 +144,10 @@ pub struct Hd {
     /// 送顯示時畫面緩衝的內容，加上之後直寫 A000h 的點：實際 A000h 應與它相同，
     /// 不同表示畫面已由不經事件的寫入換掉（標題、結果報紙等整張畫面）。
     expected: Option<Box<[u8]>>,
-    /// 送顯示之後直寫 A000h 的點（勝負字樣），照原版點疊在 HD 畫格上。
+    /// 送顯示之後直寫 A000h 的點（勝負字樣），照原版點疊在 HD 畫格上；已核對的字圖範圍內
+    /// 改畫 HD 字（`post_banners`）。
     post: Vec<(u16, u8)>,
+    post_banners: Vec<Banner>,
     /// 上次送顯示時畫面緩衝的內容。
     buffer: Option<Box<[u8]>>,
     /// 上次送顯示之後、沒有進行中畫格時寫到畫面緩衝的點（回合結束重畫名字與勝場）。
@@ -297,6 +304,7 @@ impl Hd {
             untracked: (0, 0, 0),
             expected: None,
             post: Vec::new(),
+            post_banners: Vec::new(),
             buffer: None,
             loose: Vec::new(),
             loose_items: Vec::new(),
@@ -320,6 +328,7 @@ impl Hd {
         self.orphan = None;
         self.expected = None;
         self.post.clear();
+        self.post_banners.clear();
         self.buffer = None;
         self.loose.clear();
         self.loose_items.clear();
@@ -365,6 +374,7 @@ impl Hd {
                 self.expected = snap.clone();
                 self.buffer = snap;
                 self.post.clear();
+                self.post_banners.clear();
                 self.loose.clear();
                 self.loose_items.clear();
                 self.loose_error = None;
@@ -390,6 +400,12 @@ impl Hd {
                             x[off as usize] = v;
                         }
                     }
+                    // 勝負字樣（13963h）：字圖與寫入都核對過才改畫 HD 字，否則照原版點。
+                    if let (DrawKind::Glyph { bank, entry }, Ok(art)) = (kind, &self.assets.banners) {
+                        if let Ok(b) = banners::victory(art, e, bank, entry, &vram, m) {
+                            self.post_banners.push(b);
+                        }
+                    }
                     self.post.extend(vram);
                 }
                 if self.building.is_none() {
@@ -412,6 +428,10 @@ impl Hd {
                     DrawKind::Board => match &self.assets.hud {
                         Ok(_) if linear(e.raster.dst.0, 0) != back => Err("介面目的地未對應，保留原貌".into()),
                         Ok(art) => hud::resolve(art, e, &writes, m).map(Item::Hud),
+                        Err(_) => Ok(Item::Writes(writes)),
+                    },
+                    DrawKind::RoundBanner { phase, .. } => match &self.assets.banners {
+                        Ok(art) => banners::round(art, e, phase, back, &writes, m).map(Item::Banner),
                         Err(_) => Ok(Item::Writes(writes)),
                     },
                     _ => Ok(Item::Writes(writes)),
@@ -650,7 +670,7 @@ impl Hd {
 
     /// 最近一次合成的場景、顯示起點列與可見列數。
     pub fn shown(&self) -> Option<(u8, i32, i32)> {
-        let (c, _, start, height) = self.shown.as_ref()?;
+        let (c, _, _, start, height) = self.shown.as_ref()?;
         Some((*c.scene.as_ref().ok()?, *start, *height))
     }
 
@@ -662,7 +682,7 @@ impl Hd {
     /// 最近一次合成中照原版畫的點：（畫面緩衝位移, 最後的色號），不含之後被 HD 角色圖範圍
     /// 蓋到的點，含送顯示後直寫 A000h 的點。這些點在 HD 畫格中應與原貌同色。
     pub fn written(&self) -> Vec<(u16, u8)> {
-        let Some((c, post, _, _)) = &self.shown else { return Vec::new() };
+        let Some((c, post, banners, _, _)) = &self.shown else { return Vec::new() };
         let mut map: HashMap<u16, u8> = HashMap::new();
         for i in &c.items {
             match i {
@@ -680,23 +700,32 @@ impl Hd {
                     map.retain(|&off, _| !h.replaced(off));
                     map.extend(h.kept.iter().copied());
                 }
+                Item::Banner(b) => map.retain(|&off, _| !b.replaced(off)),
             }
         }
         map.extend(post.iter().copied());
+        map.retain(|&off, _| !banners.iter().any(|b| b.replaced(off)));
         let mut out: Vec<(u16, u8)> = map.into_iter().collect();
         out.sort_unstable();
         out
     }
 
+    /// 最近一次合成中換成 HD 字的字樣（開場與勝負）。
+    pub fn banners(&self) -> Vec<String> {
+        let Some((c, _, post, _, _)) = &self.shown else { return Vec::new() };
+        let opening = c.items.iter().filter_map(|i| if let Item::Banner(b) = i { Some(b) } else { None });
+        opening.chain(post).map(|b| b.label.clone()).collect()
+    }
+
     /// 最近一次合成中換成柔邊黑影的影子數。
     pub fn shadows(&self) -> usize {
-        let Some((c, _, _, _)) = &self.shown else { return 0 };
+        let Some((c, _, _, _, _)) = &self.shown else { return 0 };
         c.items.iter().filter(|i| matches!(i, Item::Shadow(_))).count()
     }
 
     /// 最近一次合成中換成 HD 的介面疊圖：（計時, 兩人生命, 兩人顯示的勝場）。
     pub fn huds(&self) -> Vec<(u16, [u16; 2], [u16; 2])> {
-        let Some((c, _, _, _)) = &self.shown else { return Vec::new() };
+        let Some((c, _, _, _, _)) = &self.shown else { return Vec::new() };
         c.items
             .iter()
             .filter_map(|i| if let Item::Hud(h) = i { Some((h.state.timer, h.state.health, h.state.display)) } else { None })
@@ -705,7 +734,7 @@ impl Hd {
 
     /// 最近一次合成中換成 HD 的角色圖：（玩家, 是否本體, 角色, 圖號）。
     pub fn sprites(&self) -> Vec<(u8, bool, u8, u8)> {
-        let Some((c, _, _, _)) = &self.shown else { return Vec::new() };
+        let Some((c, _, _, _, _)) = &self.shown else { return Vec::new() };
         c.items
             .iter()
             .filter_map(|i| match i {
@@ -747,8 +776,8 @@ impl Hd {
                 return Err("影子色盤未對應，保留原貌".into());
             }
         }
-        // 介面換成 HD 的前提：色號 A0h–AFh 是 BOARD.COL 的介面色。
-        if capture.items.iter().any(|i| matches!(i, Item::Hud(_))) {
+        // 介面與字樣換成 HD 的前提：色號 A0h–AFh 是 BOARD.COL 的介面色。
+        if capture.items.iter().any(|i| matches!(i, Item::Hud(_) | Item::Banner(_))) || !self.post_banners.is_empty() {
             let want = self.assets.hud.as_ref().map(|a| a.palette).map_err(|e| e.clone())?;
             if m.vga.dac[0xA0 * 3..0xB0 * 3] != want {
                 return Err("介面色盤轉換中，保留原貌".into());
@@ -833,7 +862,7 @@ impl Hd {
         let us = t.elapsed().as_micros() as u64;
         self.stats.add(us);
         self.last = Some((capture.serial, self.post.len(), w, h, Box::new(*dac), pic.clone()));
-        self.shown = Some((capture, self.post.clone(), start_row, height as i32));
+        self.shown = Some((capture, self.post.clone(), self.post_banners.clone(), start_row, height as i32));
         Ok(pic)
     }
 
@@ -897,6 +926,7 @@ impl Hd {
                     put(&mut px, &h.kept);
                     hud::paint(h, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y);
                 }
+                Item::Banner(b) => banners::paint(b, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y),
                 // 兩人的影子一起畫，重疊處取較濃的一個（同 Go 版單一影子紋理）。
                 Item::Shadow(_) if shadows_done => {}
                 Item::Shadow(_) => {
@@ -972,8 +1002,13 @@ impl Hd {
                 }
             }
         }
-        // 送顯示之後直寫 A000h 的點（勝負字樣）蓋在最上面。
-        put(&mut px, &self.post);
+        // 送顯示之後直寫 A000h 的點（勝負字樣）蓋在最上面；已核對的字圖改畫 HD 字。
+        let kept: Vec<(u16, u8)> =
+            self.post.iter().copied().filter(|&(off, _)| !self.post_banners.iter().any(|b| b.replaced(off))).collect();
+        put(&mut px, &kept);
+        for b in &self.post_banners {
+            banners::paint(b, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y);
+        }
         Picture { w, h, px }
     }
 }

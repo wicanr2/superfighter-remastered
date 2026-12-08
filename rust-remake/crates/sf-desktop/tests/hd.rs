@@ -19,6 +19,8 @@ use sf_machine::hash::Fnv64;
 use sf_machine::{AudioRequest, DrawEvent, Event, Flow, Halt, Host, Machine, ReadKind};
 
 const BATTLE: u32 = 0x15D9F;
+/// 15CFDh：開場一格（回合字樣的開合）。
+const OPENING: u32 = 0x15CFD;
 /// 13963h：回合結束時在畫面中央寫勝負字樣（直接寫 A000h）。
 const ANNOUNCE: u32 = 0x13963;
 const ENTER: Scan = Scan::new(0x1C);
@@ -38,6 +40,8 @@ struct Record {
     shadows: usize,
     /// 換成 HD 的介面疊圖數（各核對畫格合計）。
     huds: usize,
+    /// 換成 HD 字的字樣：（核對編號, 字樣）。
+    banners: Vec<(u64, Vec<String>)>,
     /// 含送顯示後直寫（勝負字樣）的 HD 畫格：（核對編號, 直寫點數）。
     posted: Vec<(u64, usize)>,
     /// 宣告勝負（13963h）時的同步點序號。
@@ -46,6 +50,8 @@ struct Record {
     untracked: (usize, u16, u16),
     /// 對戰格中 HD 狀態文字的變化：（對戰格, 文字）。
     battle_reasons: Vec<(u64, String)>,
+    /// 開場格（15CFDh）中 HD 狀態文字的變化：（開場格, 文字）。
+    opening_reasons: Vec<(u64, String)>,
     /// 宣告之後 HD 狀態文字的變化。
     reasons: Vec<String>,
     /// HD 最後的狀態文字。
@@ -109,7 +115,8 @@ impl Scripted {
         // 同一格的原貌放大與 HD 存到 SF_WORK/hd-shots（只在本機工作區，不進版控）。
         // 第一張含勝負字樣的 HD 畫格也存。
         let first_post = n > 100_000 && hd.posted() > 0 && self.rec.posted.is_empty();
-        if let (Some(work), true) = (std::env::var_os("SF_WORK"), [100, 150, 300].contains(&n) || first_post) {
+        let shot = [100, 150, 300, 200_020, 200_040, 200_060].contains(&n) || first_post;
+        if let (Some(work), true) = (std::env::var_os("SF_WORK"), shot) {
             let dir = Path::new(&work).join("hd-shots");
             std::fs::create_dir_all(&dir).unwrap();
             let mut original = Vec::with_capacity((w * h * 3) as usize);
@@ -134,6 +141,10 @@ impl Scripted {
         self.rec.sprites += hd.sprites().len();
         self.rec.shadows += hd.shadows();
         self.rec.huds += hd.huds().len();
+        let banners = hd.banners();
+        if !banners.is_empty() {
+            self.rec.banners.push((n, banners));
+        }
         if hd.posted() > 0 {
             self.rec.posted.push((n, hd.posted()));
         }
@@ -164,6 +175,20 @@ impl Host for Scripted {
             if self.after_announce > 0 && self.total >= a + self.after_announce {
                 return Err(Halt::Quit);
             }
+        }
+        if site == OPENING {
+            if n <= 8 {
+                if let Some(hd) = self.d.hd.as_mut() {
+                    assert!(hd.wait_loaded(std::time::Duration::from_secs(120)), "HD 素材 120 秒內沒有載完");
+                }
+            }
+            if let Some(hd) = self.d.hd.as_ref() {
+                if self.rec.opening_reasons.last().map(|r| &r.1) != Some(&hd.reason) {
+                    self.rec.opening_reasons.push((n, hd.reason.clone()));
+                }
+            }
+            // 開場每格等一次回掃，這時送出的是上一格：核對編號從 200000 起。
+            self.check(200_000 + n);
         }
         if site == BATTLE {
             let mut h = Fnv64::default();
@@ -393,7 +418,18 @@ fn round_end_announcement_stays_hd() {
         rec.presents.iter().map(|p| p.0).eq(base.presents.iter().map(|p| p.0)),
         "原貌畫格與沒有 HD 時不同"
     );
-    let after: Vec<_> = rec.checks.iter().filter(|c| c.0 > 100_000).collect();
+    let after: Vec<_> = rec.checks.iter().filter(|c| (100_000..200_000).contains(&c.0)).collect();
+    let opening: Vec<_> = rec.checks.iter().filter(|c| c.0 > 200_000).collect();
+    let labels = |range: std::ops::Range<u64>| {
+        rec.banners.iter().filter(|b| range.contains(&b.0)).flat_map(|b| b.1.iter().cloned()).collect::<std::collections::BTreeSet<_>>()
+    };
+    eprintln!(
+        "開場核對 {} 個 HD 畫格（第一格 {:?}），HD 字樣 {:?}；宣告後 HD 字樣 {:?}",
+        opening.len(),
+        opening.first().map(|c| c.0 - 200_000),
+        labels(200_000..300_000),
+        labels(100_000..200_000)
+    );
     eprintln!(
         "對戰 {} 格後在第 {a} 個同步點宣告勝負；之後核對 {} 個 HD 畫格，含字樣 {} 個（直寫點 {:?}）",
         rec.states.len(),
@@ -402,9 +438,16 @@ fn round_end_announcement_stays_hd() {
         rec.posted.iter().map(|p| p.1).collect::<std::collections::BTreeSet<_>>()
     );
     eprintln!("宣告後的 HD 狀態：{:?}；不經事件改變的點 {:?}", rec.reasons, rec.untracked);
+    eprintln!("開場的 HD 狀態：{:?}", rec.opening_reasons);
     assert!(!after.is_empty(), "宣告勝負後沒有 HD 畫格");
     assert!(!rec.posted.is_empty(), "宣告勝負後的 HD 畫格沒有字樣");
     assert!(after.iter().all(|c| c.2 > 300), "宣告後的 HD 畫格：{after:?}");
-    // 勝負字樣的點照原版畫，且與原貌同色（check 已逐點核對）。
+    // 勝負字樣是直寫 A000h 的點，核對過字圖與寫入後改畫 HD 字。
     assert!(rec.posted.iter().all(|p| p.1 > 100));
+    assert!(labels(100_000..200_000).contains("DRAW GAME"), "宣告後沒有 HD 的 DRAW GAME");
+    // 開場：素材載完後每格都是 HD，ROUND 1 的展開、收合與 FIGHT ! 都換成 HD 字。
+    assert!(opening.len() >= 55, "開場的 HD 畫格太少：{}", opening.len());
+    assert!(opening.iter().all(|c| c.2 > 300), "開場 HD 畫格與原貌放大太接近");
+    let seen = labels(200_000..300_000);
+    assert!(seen.contains("ROUND 1") && seen.contains("FIGHT !"), "開場字樣：{seen:?}");
 }
