@@ -61,6 +61,216 @@
    "site": "15D16",
    "what": "round_loop_entry",
    "note": "對戰迴圈入口（檢查點）；選角之後由 106B8h、1072Bh、10752h 呼叫"
+  },
+  {
+   "site": "1006D",
+   "what": "frame_wait",
+   "note": "對戰每格結尾：SF.COM 補丁的 10064h 等 BIOS tick 不等於 ds:22h（10064h–1006Bh 迴圈）之後"
+  },
+  {
+   "site": "11727",
+   "what": "wait_retrace",
+   "note": "116C1h 寫 DAC 前等垂直回掃（11722h 迴圈）之後"
+  },
+  {
+   "site": "15D9F",
+   "what": "frame_begin",
+   "note": "對戰每格開頭（補丁後為 call 10059h）（檢查點）"
+  },
+  {
+   "site": "11631",
+   "what": "battle_load_stage",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13277",
+   "what": "sub_13277",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "15206",
+   "what": "sub_15206",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "1522A",
+   "what": "install_kbd_isr",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13377",
+   "what": "sub_13377",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13284",
+   "what": "sub_13284",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "133F4",
+   "what": "sub_133F4",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "133C5",
+   "what": "sub_133C5",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13C38",
+   "what": "sub_13C38",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "1149C",
+   "what": "sub_1149C",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "115C7",
+   "what": "sub_115C7",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "114EE",
+   "what": "sub_114EE",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13DCE",
+   "what": "sub_13DCE",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13F29",
+   "what": "round_timer",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "15CFD",
+   "what": "round_intro_step",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "148A7",
+   "what": "sub_148A7",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "129C9",
+   "what": "sub_129C9",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13E09",
+   "what": "sub_13E09",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "1411E",
+   "what": "sub_1411E",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "141E0",
+   "what": "sub_141E0",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13FAA",
+   "what": "sub_13FAA",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13570",
+   "what": "sub_13570",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13E5C",
+   "what": "present_13e5c",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "11C14",
+   "what": "sub_11C14",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "118BE",
+   "what": "read_controls",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "1538C",
+   "what": "sub_1538C",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "12202",
+   "what": "sub_12202",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "11D18",
+   "what": "sub_11D18",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "11E83",
+   "what": "sub_11E83",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13FEC",
+   "what": "sub_13FEC",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13DE4",
+   "what": "sub_13DE4",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "11FEE",
+   "what": "sub_11FEE",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "15CCA",
+   "what": "sub_15CCA",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "136AF",
+   "what": "sub_136AF",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "13963",
+   "what": "sub_13963",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "140DD",
+   "what": "sub_140DD",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "15370",
+   "what": "restore_kbd_isr",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "114B5",
+   "what": "sub_114B5",
+   "note": "對戰函式入口（檢查點）"
+  },
+  {
+   "site": "1814A",
+   "what": "sub_1814A",
+   "note": "對戰函式入口（檢查點）"
   }
  ],
  "reads": [
@@ -275,6 +485,56 @@
     "DX"
    ],
    "note": "展示選角 10F9Dh：INT 33h AX=3"
+  },
+  {
+   "site": "1005C",
+   "kind": "bios_tick",
+   "capture": "before",
+   "values": [
+    "AX"
+   ],
+   "note": "對戰每格開頭：SF.COM 補丁的 10059h 經 10050h 讀到的 BIOS tick（存 ds:22h 之前）"
+  },
+  {
+   "site": "114F2",
+   "kind": "bios_tick",
+   "capture": "before",
+   "values": [
+    "mem16:0000:046C"
+   ],
+   "note": "114EEh 讀 BIOS tick"
+  },
+  {
+   "site": "11954",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "11956",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "展示對戰 118BEh：INT 33h AX=3"
+  },
+  {
+   "site": "17E8C",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "17E88h：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "17E9B",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "17E9D",
+   "values": [
+    "AX"
+   ],
+   "note": "17E88h：INT 16h AH=0"
   }
  ]
 }

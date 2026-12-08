@@ -37,24 +37,25 @@
    }
   },
   {
-   "id": "r3-battle",
+   "id": "r3-battle-gaps",
    "layer": "port",
-   "title": "對戰未翻譯",
-   "acceptance": "正常選角進一場雙打到勝負，逐同步點相同。",
+   "title": "對戰中的暫停與搖桿未翻譯",
+   "acceptance": "Esc 暫停與恢復、展示中按鍵中止、平手各有一份 trace 逐同步點相同；搖桿控制方式 0、1 翻譯並以 trace 對拍，或在規格 051 記明桌面版不提供的理由。",
    "verify": {
     "kind": "present",
     "paths": [
      "rust-remake/crates/sf-game/src"
     ],
-    "pattern": "Unported\\(0x15D16\\)"
+    "pattern": "Unported\\(0x(15DF0|117A3|11827)\\)"
    },
-   "body": "對戰迴圈 15D16h 在正常啟動鏈下已由 SF.COM 改成每 BIOS tick 一格，見規格 052；招式比對經 INT 62h。入口已是檢查點，四份選角 trace 都停在這裡（雙打、單打、密技、展示）。對戰開始時 1522Ah 把 INT 9 換成 1524Ch，結束時 15370h 寫回；Rust 版以 Machine::int9 記錄，Game::sync 目前遇到 1524Ch 回 Unported。1524Ch 與 15296h、15303h 已讀過，尚未翻譯。單打的 160AAh、1070Ah、17538h 與雙打的 160AAh 也在對戰之後，一併處理。"
+   "body": "對戰本身已由四份 trace 對拍，見規格 051「R3 收據：對戰」。對戰迴圈在 ds:3EF1h 位元 2（Esc 切換）時進 15DF0h，原地輪詢該位元，等鍵盤中斷在再按 Esc 時清除；Rust 版回報 Unported。這段迴圈沒有同步點，要先在 sites.json 加點，錄製器才能在暫停中送鍵。118BEh 的控制方式 0、1 讀搖桿（117A3h、11827h），dosgolem 的搖桿埠尚未查證。平手（13963h 寫 NAME.XBB 第 10h 項）與展示中止的路徑已翻譯，缺 trace。"
   },
   {
    "id": "r4-full-flow",
    "layer": "port",
    "title": "單打、接關、結局等全流程未翻譯",
    "acceptance": "re/functions.json 中所有遊戲函式為 CONFORMED 或標明不需翻譯。",
+   "body": "對戰結束後的流程從 modes.rs 的 Unported(0x106EC)（單打：結果、接關、下一場）與 Unported(0x1074E)（雙打）接續；單打的 160AAh、1070Ah、17538h 與雙打的 160AAh 都在這之後。",
    "verify": {
     "kind": "manual",
     "note": "R2 後改綁 functions.json 的狀態統計"

@@ -4,7 +4,7 @@
 use crate::{audio, ds, Game};
 use sf_machine::{Flow, Halt, ReadKind, DATA_SEG};
 
-fn dos_failure(what: &str, err: sf_machine::dos::DosError) -> Halt {
+pub(crate) fn dos_failure(what: &str, err: sf_machine::dos::DosError) -> Halt {
     Halt::Exit(format!("{what}：DOS 錯誤 {}", err.0))
 }
 

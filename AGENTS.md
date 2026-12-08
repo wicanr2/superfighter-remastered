@@ -190,9 +190,9 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | 已建立檔案 | 唯一職責 |
 |---|---|
 | [ADR 0001](docs/adr/0001-rust-native-core.md) | 2026-12-08 Rust 原生核心重寫的決定與被取代的契約 |
-| [Rust 原生核心 051](docs/spec/051-rust-native-core.md) | Rust 重寫的架構、記憶體與執行模型、lockstep 對拍契約、階段與 R2 收據，DRAFT |
+| [Rust 原生核心 051](docs/spec/051-rust-native-core.md) | Rust 重寫的架構、記憶體與執行模型、lockstep 對拍契約、階段與 R2、R3 收據，DRAFT |
 | [啟動鏈 052](docs/spec/052-launcher-chain.md)、[Rust 重現](rust-remake/crates/sf-game/src/launcher.rs) | NOKEY／SF.COM 對 SF.EXE 的可見效果、補丁表、INT 62h 與 Rust 版作法；開機到標題 CONFORMED |
-| [trace 錄製器](rust-remake/tools/oracle/trace_rec/main.go)、[同步點](rust-remake/re/sites.json)、[比較域](rust-remake/re/compare-domain.txt)、[輸入腳本](rust-remake/re/inputs/) | dosgolem 端 `sf-rust-trace/1` 錄製，與 Rust 共用的同步點、比較域與 `sf-rust-input/1` 按鍵腳本 |
+| [trace 錄製器](rust-remake/tools/oracle/trace_rec/main.go)、[同步點](rust-remake/re/sites.json)、[比較域](rust-remake/re/compare-domain.txt)、[輸入腳本](rust-remake/re/inputs/)、[對戰按鍵產生器](rust-remake/tools/gen_battle_input.py) | dosgolem 端 `sf-rust-trace/1` 錄製，與 Rust 共用的同步點、比較域與 `sf-rust-input/1` 按鍵腳本 |
 | [trace 重播](rust-remake/crates/sf-trace/src/lib.rs)、[sf-replay](rust-remake/crates/sf-trace/src/bin/sf-replay.rs)、[對拍測試](rust-remake/crates/sf-trace/tests/lockstep.rs)、[逐 byte 比對](rust-remake/tools/diff_dump.py) | Rust 端重播與第一個不符處定位 |
 | [補丁寫入探針](rust-remake/tools/oracle/patch_probe/main.go)、[常駐記憶體存檔](rust-remake/tools/oracle/resident_dump/main.go)、[常駐碼反組譯](rust-remake/tools/ida/disasm_blob.py) | 啟動鏈證據蒐集；輸出只在 workplace |
 | [rust-remake/README.md](rust-remake/README.md)、[worklist.json](rust-remake/worklist.json)、[檢查工具](rust-remake/tools/worklist.py) | Rust workspace 入口、未完成項與 verify 檢查 |

@@ -1237,3 +1237,14 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 更正：ds:1230h 的值是 02h、03h（雙打兩邊都不是電腦），不是先前從 FIGHT.CFG 第 20h byte 推測的 3、3。FIGHT.CFG 是否寫入 ds:1230h 尚未查證。
 - 文件：規格 051 加選角收據與 Shift 差異；位址索引加 19 個 DS 欄位、15 個函式；worklist 移除 `r3-versus-select`，`r3-battle` 改綁 `Unported(0x15D16)`。
 - 環境：錄製、建置、測試、JSON 改寫都在容器內。主機只用 perl、sed 改原始碼與文件。本輪提交 `c144598` 並推送。
+
+## 2026-12-08（續四）：對戰通過對拍
+
+- 翻譯：對戰迴圈 15D16h 從讀檔、開場、每格處理、收場、勝負字樣到整場結束還原 INT 9 與顯示。新增 load.rs（讀檔與勝利動作）、kbd.rs（1522Ah、1524Ch、15370h）、input.rs（118BEh 與方向歷史）、ai.rs（11988h、11AD2h 與選指令稿）、fighter.rs（動作推進、選動作、第二組動作）、physics.rs（129C9h 推擠與鏡頭）、combat.rs（命中、傷害、招式、投技、血條、命中停頓）、draw.rs（背景、影子、角色、飛行道具、星星與火花、字圖）、score.rs（13A40h 計分畫面）。P1／P2 兩份重複的函式以 `Side` 寫成一份，不對稱處照原版保留並註明。
+- 錄製器：`-stop-at` 接受 `SITE:N`，在第 N 次記錄後停止。sites.json 的同步點由 12 個增為 54 個，讀取點由 21 個增為 26 個。
+- 對戰按鍵：新增 `tools/gen_battle_input.py`，以 15D9Fh 計格產生雙打與單打腳本。單打用固定動作組、蹲踢、跳擊、方向序列加拳、後退加蹲踢、蹲姿拳腳都輸給電腦；按住前進連打拳贏下第 1 回合，走到計分畫面。試驗腳本與 trace 只在 `workplace/rust-remake/exp/` 與 `oracle/exp-*`。
+- 結果：開發用 trace-battle-dev-v1（雙打選角後無輸入 20 格）先對上。之後四份正式 trace 第一次重播即全部相符：雙打 3168 格、60404 同步點；單打 360 格、8500；單打勝回合 783 格、17537；展示 418 格、9468。收據、雜湊與未涵蓋分支見規格 051「R3 收據：對戰」。
+- 反向對照：把單打 trace 的一次拳改成腳，下一個讀輸入點 #1616 program 區不同。rush 打法兩次錄製除輸入雜湊行外逐 byte 相同。
+- 測試：lockstep 加四個對戰案例，共 11 個。`Cargo.toml` 加 `[profile.test] opt-level = 2`，保留溢位檢查；全部 lockstep 約 2 分鐘，未最佳化時雙打一份就要約 8 分鐘。
+- 文件：規格 051 加對戰收據並改 R3 狀態；位址索引新增 42 個 DS 欄位與 70 個程式位址，改寫 2 個 DS 欄位與 3 個程式位址的說明（169Ah 改名 `ko_flags`）；worklist 移除 `r3-battle`，新增 `r3-battle-gaps`（Esc 暫停 15DF0h、搖桿 117A3h／11827h、平手與展示中止的 trace），`r4-full-flow` 記下對戰後的接續點 106ECh、1074Eh。
+- 環境：錄製、建置、測試、雜湊與 JSON 產生都在容器內。本輪前段在主機執行過一次 `python3 --version`，未讀寫專案檔；其餘主機操作只有 perl、sed 與 cp 改文件和原始碼。原版、trace 與試驗輸出只在 `workplace/rust-remake/`。

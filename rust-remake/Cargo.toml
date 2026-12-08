@@ -10,3 +10,7 @@ publish = false
 
 [profile.release]
 debug = 1
+
+# 對戰 trace 有數萬個同步點，未最佳化時雙打要跑數分鐘。測試仍保留溢位檢查與 debug_assert。
+[profile.test]
+opt-level = 2

@@ -49,13 +49,23 @@ SF_ORIG=/path/to/原版目錄 rust-remake/tools/cargo.sh run -p sf-trace --bin s
   /orig /work/oracle/trace-boot-v2/trace.txt
 ```
 
-標題選單之後的路徑需要輸入。`-input` 指定 `re/inputs/` 的按鍵腳本，`-stop-at` 可列多個同步點，停在先到的那個：
+標題選單之後的路徑需要輸入。`-input` 指定 `re/inputs/` 的按鍵腳本，`-stop-at` 可列多個同步點，停在先到的那個；寫成 `SITE:N` 時在該點第 N 次記錄後停止：
 
 ```sh
 rust-remake/tools/oracle/run.sh trace_rec trace-title-idle-v1 -stop-at 10752 -budget 600000000
 rust-remake/tools/oracle/run.sh trace_rec trace-title-keys-v2 -stop-at 106B8,1072B,10D42,10752 \
   -input /project/rust-remake/re/inputs/title-menu-v1.txt
 ```
+
+對戰的按鍵腳本由 `tools/gen_battle_input.py` 產生，以對戰每格開頭 15D9Fh 計格：
+
+```sh
+rust-remake/tools/py.sh rust-remake/tools/gen_battle_input.py 15000 versus > rust-remake/re/inputs/battle-versus-v1.txt
+rust-remake/tools/oracle/run.sh trace_rec trace-battle-versus-v1 -stop-at 114B5 -budget 12000000000 \
+  -input /project/rust-remake/re/inputs/battle-versus-v1.txt
+```
+
+錄製器每秒約 280 萬指令，一場兩回合的雙打約 14 分鐘；Rust 重播同一份 trace 約一到兩分鐘。
 
 `SF_ORIG` 也讓 `cargo.sh test --workspace` 跑 `lockstep` 測試，重播 `workplace/rust-remake/oracle/` 下的 trace（清單見 `crates/sf-trace/tests/lockstep.rs`），缺檔的略過。出現不符時，兩端在同一序號存下比較域再比對：
 
@@ -70,4 +80,4 @@ rust-remake/tools/py.sh rust-remake/tools/diff_dump.py workplace/rust-remake/ora
 
 ## 現況
 
-R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 進行中：標題選單（閒置逾時、鍵盤選擇）與選角（雙打、單打電腦對手、密技、展示）六份 trace 逐點相同，停在對戰迴圈入口 15D16h；滑鼠路徑與對戰以後尚未翻譯。
+R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 的完成條件已達：標題選單（閒置逾時、鍵盤選擇）、選角（雙打、單打電腦對手、密技、展示），以及雙打、單打（輸與贏回合後的計分畫面）、展示四場對戰到整場結束，共十份 trace 逐點相同。尚未翻譯：滑鼠路徑、對戰中的 Esc 暫停與搖桿、對戰結束之後的流程。

@@ -296,7 +296,7 @@ func main() {
 	out := flag.String("out", "", "輸出目錄")
 	scratch := flag.String("scratch", "", "可寫暫存目錄")
 	re := flag.String("re", "/project/rust-remake/re", "sites.json 與 compare-domain.txt 所在目錄")
-	stopAt := flag.String("stop-at", "102CA", "第一次到達這些同步點之一後停止，以逗號分隔")
+	stopAt := flag.String("stop-at", "102CA", "到達這些同步點之一後停止，以逗號分隔；寫成 SITE:N 時在第 N 次記錄後停止")
 	budget := flag.Uint64("budget", 400_000_000, "最多執行指令數")
 	dumpAt := flag.Int("dump-at", -1, "另存此序號同步點的完整比較域")
 	input := flag.String("input", "", "輸入腳本（sf-rust-input/1），在指定同步點按下或放開鍵")
@@ -340,9 +340,18 @@ func main() {
 
 	started, stop := false, false
 	seq := 0
-	stopSites := map[uint32]bool{}
+	// stopSites 的值是第幾次記錄後停止。
+	stopSites := map[uint32]int{}
 	for _, s := range strings.Split(*stopAt, ",") {
-		stopSites[hexAddr(s)] = true
+		site, n, ok := strings.Cut(s, ":")
+		stopSites[hexAddr(site)] = 1
+		if ok {
+			v, err := strconv.Atoi(n)
+			if err != nil || v < 1 {
+				panic("-stop-at 次數不對：" + s)
+			}
+			stopSites[hexAddr(site)] = v
+		}
 	}
 	stopHit := ""
 	hits := map[uint32]int{}
@@ -440,8 +449,11 @@ func main() {
 			fmt.Fprintf(w, "S %d %05X %s %d %s %016x %s\n", seq, site, what, o.Steps(), strings.Join(hs, " "), fnv64(d), hex.EncodeToString(display(o)))
 			seq++
 			hits[site]++
-			if stopSites[site] {
+			if n := stopSites[site]; n > 0 && hits[site] >= n {
 				stopHit = fmt.Sprintf("%05X", site)
+				if n > 1 {
+					stopHit += fmt.Sprintf(":%d", n)
+				}
 				stop = true
 				return
 			}

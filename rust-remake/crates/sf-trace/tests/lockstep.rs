@@ -70,3 +70,28 @@ fn select_cheat_bosses() {
 fn select_demo() {
     lockstep("trace-select-demo-v1");
 }
+
+/// 雙打對戰：選角同 select_versus，兩人以 tools/gen_battle_input.py 的按鍵打兩回合，
+/// 經收場、勝負字樣到整場結束還原顯示（114B5h）。
+#[test]
+fn battle_versus() {
+    lockstep("trace-battle-versus-v1");
+}
+
+/// 單打對戰：選角同 select_single_cpu_opponent，P2 由電腦（11AD2h）控制，打兩回合到整場結束。
+#[test]
+fn battle_single_cpu() {
+    lockstep("trace-battle-single-v1");
+}
+
+/// 單打對戰：P1 按住右連打拳，贏下一回合，走到計分畫面（13A40h）；共三回合。
+#[test]
+fn battle_single_round_win_tally() {
+    lockstep("trace-battle-single-rush-v1");
+}
+
+/// 展示對戰：標題閒置進展示，兩邊都由電腦（11988h、11AD2h）控制；第一回合結束即結束整場。
+#[test]
+fn battle_demo() {
+    lockstep("trace-battle-demo-v1");
+}

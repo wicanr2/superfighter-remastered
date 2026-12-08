@@ -4,16 +4,25 @@
 //! 資料一律放在 [`sf_machine::Machine`] 的原版記憶體佈局，讓對拍可以逐 byte 比較。
 //! 翻譯順序與閘門見 `docs/spec/051-rust-native-core.md`。
 
+pub mod ai;
 pub mod audio;
 pub mod battle;
 pub mod boot;
+pub mod combat;
+pub mod draw;
 pub mod ds;
+pub mod fighter;
 pub mod files;
 pub mod gfx;
+pub mod input;
+pub mod kbd;
 pub mod launcher;
+pub mod load;
 pub mod modes;
 pub mod mouse;
+pub mod physics;
 pub mod rng;
+pub mod score;
 pub mod select;
 pub mod title;
 
@@ -86,7 +95,7 @@ impl<'h> Game<'h> {
             match e {
                 Event::Scancode(code) => match self.m.int9 {
                     None => self.host.bios_key(code),
-                    // 對戰迴圈裝上的 1524Ch 尚未翻譯。
+                    Some(kbd::ISR) => kbd::isr(self, code),
                     Some(isr) => return Err(Halt::Unported(isr)),
                 },
             }
