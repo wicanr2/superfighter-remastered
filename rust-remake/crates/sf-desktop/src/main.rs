@@ -1,7 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! 《快打至尊》Rust 重寫版的桌面程式（原貌）。
 //!
-//! 用法：`sf-desktop [原版目錄] [存檔目錄]`
+//! 用法：`sf-desktop [--training] [原版目錄] [存檔目錄]`
 //!
 //! - 原版目錄：玩家自備、含 `SF.EXE` 等原檔的目錄，只讀。省略時依序找環境變數 `SF_ORIG`、
 //!   執行檔旁的 `original/`。
@@ -9,6 +9,7 @@
 //!
 //! - 存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與快捷（與 Go 版同格式），讀不了時用預設。
 //! - 對戰中 Esc 或手把 Start 暫停，再按一次繼續；視窗失焦也暫停。F11 切換全螢幕。關閉視窗即結束。
+//! - F9 或 `--training` 開練習模式：雙方鎖滿血、停止倒數、電腦中立，下一個可操作回合生效。
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -69,6 +70,9 @@ impl App {
             let mut s = self.slot.lock().unwrap();
             screen::blit(&s.frame, &mut buffer, size.width, size.height);
             s.fresh = false;
+            if let Some(t) = s.title.take() {
+                window.set_title(&t);
+            }
         }
         let _ = buffer.present();
     }
@@ -199,7 +203,13 @@ fn save_dir(arg: Option<String>) -> Option<PathBuf> {
 }
 
 fn main() -> ExitCode {
-    let mut args = std::env::args().skip(1);
+    let (flags, rest): (Vec<String>, Vec<String>) = std::env::args().skip(1).partition(|a| a.starts_with("--"));
+    let training = flags.iter().any(|a| a == "--training");
+    if let Some(bad) = flags.iter().find(|a| *a != "--training") {
+        eprintln!("不認得的選項：{bad}");
+        return ExitCode::from(2);
+    }
+    let mut args = rest.into_iter();
     let Some(orig) = original_dir(args.next()) else {
         eprintln!("找不到原版目錄：請以第一個參數或環境變數 SF_ORIG 指定含 SF.EXE 的目錄");
         return ExitCode::from(2);
@@ -255,6 +265,7 @@ fn main() -> ExitCode {
         let platform = RealPlatform::new(rx, game_slot, notify, sounds);
         let mut desktop = Desktop::new(platform, tick_base);
         desktop.router.set_settings(settings);
+        desktop.set_training(training);
         let result = run(&orig, &save, &mut desktop);
         let _ = done_tx.send(result);
         let _ = finished.send_event(UserEvent::Finished);

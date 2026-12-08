@@ -107,6 +107,7 @@ pub fn fight(g: &mut Game) -> Flow<bool> {
     loop {
         // 15D9Fh 補丁為 `call 10059h`：記下 BIOS tick，格數加一。
         g.sync(0x15D9F)?;
+        crate::training::frame(g);
         let tick = g.read(0x1005C, ReadKind::BiosTick)?[0] as u16;
         g.set_ds16(ds::DELAY_COUNT, tick);
         g.set_ds16(ds::FRAME_COUNTER, g.ds16(ds::FRAME_COUNTER).wrapping_add(1));
@@ -166,6 +167,7 @@ pub fn fight(g: &mut Game) -> Flow<bool> {
 
 /// 15E3Fh：回合結束。展示模式直接結束整場；否則播收場、判定下一回合。回傳是否再打一回合。
 fn finish_round(g: &mut Game) -> Flow<bool> {
+    crate::training::stop_round(g);
     if g.ds16(ds::TOP_MODE) == 4 {
         return Ok(false);
     }

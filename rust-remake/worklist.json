@@ -43,18 +43,6 @@
    }
   },
   {
-   "id": "phase2-training",
-   "layer": "port",
-   "title": "第二期：練習模式未移植",
-   "body": "規格 032：F9 與 --training；鎖滿血、停時、AI 中立，介入點在 15C1Ch／15C95h、13F41h、118F2h／11927h 與回合邊界。寫在 sf-game 的翻譯函式內，開關關閉時 lockstep 照樣相符。",
-   "acceptance": "開關關閉時全部 lockstep 相符；開啟時依規格 032 的驗證閘門（單打、雙打鎖血與停時，關閉後恢復）。",
-   "verify": {
-    "kind": "absent",
-    "pattern": "pub struct Training",
-    "paths": ["rust-remake/crates/sf-game/src"]
-   }
-  },
-  {
    "id": "phase2-draw-events",
    "layer": "port",
    "title": "第二期：繪製事件未交給 Host",

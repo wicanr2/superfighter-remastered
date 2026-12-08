@@ -1321,3 +1321,13 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - worklist：`phase2-port-go-features` 拆為 `phase2-panel`、`phase2-training`、`phase2-draw-events`、`phase2-hd`、`phase2-release`、`phase2-gamepad-device`。
 - 單打通關迴圈：第 19 份錄完，名單 FC20h。
 - 環境：建置、測試、GUI 都在容器內。本輪一次在主機誤執行 `python3 -`（沒有輸入，沒有執行任何程式碼）。以 perl `s|…|…|` 改文件時，模式中的 `\|` 被當成選擇分支，把替換文字插到 host.rs、README、AGENTS 的第 1 行，已逐一還原並改用 Edit 工具。
+
+## 2026-12-08（續十）：第二期練習模式
+
+- 規格 053 C：照 Go 版規格 032 移植。`sf-game/src/training.rs` 在 15D9Fh 補血並啟用，介入點寫在原位址的翻譯函式內：15C95h／15C1Ch（`combat::damage`）、118F2h／11927h（`input::read_controls`）、13F41h（`draw::tick_timer`）、15E3Fh（`battle::finish_round`）。BOARD.XBB 在第一次要求時才讀並核對雜湊。
+- 介面：sf-machine 新增 `Event::Training(bool)`、`TrainingState` 與 `Host::training`（預設不做事）。桌面版 F9 切換、`--training` 啟動即開，狀態經新的 `Platform::status` 顯示在視窗標題。原先在 `Dos` 另加的 `original_dir()` 與既有方法重複，建置失敗後刪除。
+- 驗證：開關關閉時 20 份 lockstep 全部逐點相同（通關 trace 未錄完而略過）。整合測試 `tests/training.rs`：雙打兩側擋傷、滿血、計時不變，關閉後恢復扣血；單打電腦輸入在練習中每格為 0，關閉後恢復。第一次跑雙打只有一側擋傷：角色 x 是有號數，被摔出左邊界時為 -2，以 u16 比較時走路方向判斷錯誤，改為 i16 後通過。
+- GUI：gui_smoke 回到標題後按 F9 兩次，核對視窗標題的等待與恢復。Linux `linux-training-v1`、Windows（Wine）`windows-training-v1` 通過；Linux 這次又有 `snd_pcm_avail_delay` EIO 與欠載，當時通關迴圈同時執行。
+- worklist：移除 `phase2-training`。
+- 單打通關迴圈：第 20 份錄完，第 21 回合進行中。
+- 環境：建置、測試、GUI 與 worklist 檢查都在容器內。改 worklist 時先在容器內以 json 重寫，輸出會重排其他條目的陣列版面，改用 Edit 只刪該條目，暫存檔已刪除。

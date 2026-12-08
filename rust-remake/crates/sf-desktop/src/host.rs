@@ -15,7 +15,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use sf_machine::{AudioRequest, Event, Flow, Halt, Host, Machine, ReadKind, DATA_SEG};
+use sf_machine::{AudioRequest, Event, Flow, Halt, Host, Machine, ReadKind, TrainingState, DATA_SEG};
 
 use crate::bios_kbd::BiosKeyboard;
 use crate::clock;
@@ -54,6 +54,8 @@ pub trait Platform {
     fn present(&mut self, frame: &Frame);
     /// 交給音訊輸出。沒有音訊輸出時不做事。
     fn sound(&mut self, _s: Sound) {}
+    /// 前端狀態文字（暫停、練習），視窗程式放在標題列。
+    fn status(&mut self, _text: &str) {}
 }
 
 /// 音效請求的統計。
@@ -112,12 +114,18 @@ pub struct Desktop<P: Platform> {
     paused_total: u64,
     /// 這次 Esc 由前端處理，放開也不送給遊戲。
     esc_frontend: bool,
+    /// 練習模式：前端的開關，與遊戲最後回報的狀態（規格 053 C）。
+    training_want: bool,
+    pub training: TrainingState,
+    status: String,
 }
 
 /// Esc：前端暫停中按下就繼續；玩家操作的對戰中按下就暫停；其他時候交給原版（選角離開、設定選單）。
 const ESC: Scan = Scan::new(0x01);
 /// 前端保留、不送給遊戲的鍵：F9（練習）、F10（設定）、F12（擷取）。F11 由視窗程式處理。
 const RESERVED: [Scan; 3] = [Scan::new(0x43), Scan::new(0x44), Scan::new(0x58)];
+/// F9：切換練習模式。
+const F9: Scan = Scan::new(0x43);
 /// 15D9Fh：對戰每格一次的同步點，快捷在這裡推進。
 const BATTLE_FRAME: u32 = 0x15D9F;
 
@@ -146,6 +154,9 @@ impl<P: Platform> Desktop<P> {
             pause_started: 0,
             paused_total: 0,
             esc_frontend: false,
+            training_want: false,
+            training: TrainingState::default(),
+            status: String::new(),
         }
     }
 
@@ -209,6 +220,42 @@ impl<P: Platform> Desktop<P> {
         }
         self.paused = on;
         self.platform.sound(Sound::Pause(on));
+        self.update_status();
+    }
+
+    /// F9：只送開關給遊戲，遊戲在下一個可操作回合才啟用（Go 版相同）。按住的輸入要先全放開。
+    fn toggle_training(&mut self) {
+        self.training_want = !self.training_want;
+        self.pending.push(Event::Training(self.training_want));
+        self.router.disarm();
+    }
+
+    /// 設定練習模式的開關（命令列 `--training`）。與目前相同時不做事。
+    pub fn set_training(&mut self, on: bool) {
+        if on != self.training_want {
+            self.toggle_training();
+        }
+    }
+
+    /// 暫停與練習的狀態文字，有變化才交給平台。
+    fn update_status(&mut self) {
+        let t = &self.training;
+        let mut parts = Vec::new();
+        if self.paused {
+            parts.push("暫停".to_string());
+        }
+        if t.requested && t.active {
+            parts.push("練習中：雙方鎖血、停止倒數、電腦中立（F9 關閉）".to_string());
+        } else if t.requested {
+            parts.push(format!("練習：{}", t.reason));
+        } else if t.modified {
+            parts.push("本次執行曾開啟練習".to_string());
+        }
+        let text = if parts.is_empty() { "快打至尊".to_string() } else { format!("快打至尊（{}）", parts.join("；")) };
+        if text != self.status {
+            self.platform.status(&text);
+            self.status = text;
+        }
     }
 
     /// 直接交一個輸入，在下一個同步點生效。測試以同步點計數驅動輸入時用。
@@ -233,6 +280,7 @@ impl<P: Platform> Desktop<P> {
                 self.set_paused(on, m, direct);
             }
             Input::KeyUp(ESC) if self.esc_frontend => self.esc_frontend = false,
+            Input::KeyDown(F9) => self.toggle_training(),
             Input::KeyDown(k) | Input::KeyUp(k) if RESERVED.contains(&k) => {}
             Input::KeyDown(k) => self.router.key(k, true),
             Input::KeyUp(k) => self.router.key(k, false),
@@ -405,6 +453,11 @@ impl<P: Platform> Host for Desktop<P> {
 
     fn bios_key(&mut self, code: u8) {
         self.bios.scancode(code);
+    }
+
+    fn training(&mut self, state: &TrainingState) {
+        self.training = *state;
+        self.update_status();
     }
 
     fn audio(&mut self, req: AudioRequest, m: &Machine) {

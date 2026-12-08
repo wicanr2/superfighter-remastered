@@ -4,7 +4,7 @@
 --wine 以 Wine 執行 Windows 版（不能代替 Windows 真機驗收）。
 --audio 啟動私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，以 parec 錄 monitor；
 結束後量標題與展示對戰兩段的音量。錄到的是實際輸出，不能代替喇叭與人耳。
-步驟：開機到標題截圖；閒置進展示對戰截圖；按任一鍵中止展示回標題；左鍵選「離開」、Enter，
+步驟：開機到標題截圖；閒置進展示對戰截圖；按任一鍵中止展示回標題；F9 開關練習並核對視窗標題；左鍵選「離開」、Enter，
 程式以 0 結束。另核對原版目錄雜湊不變、存檔目錄在啟動時建立。
 """
 import hashlib, json, os, struct, subprocess, sys, time, zlib
@@ -185,6 +185,17 @@ try:
     n, _ = shot("title-again")
     assert hp_bars() < 0.1, "按鍵後仍在對戰"
     result["checks"].append("按鍵中止展示回到標題")
+    # F9 開關練習：標題選單不是可操作回合，只顯示等待；再按一次關閉，標題恢復。
+    xdo("key", "F9")
+    time.sleep(1)
+    waiting = xdo("getwindowname", win)
+    xdo("key", "F9")
+    time.sleep(1)
+    restored = xdo("getwindowname", win)
+    note(f"F9 視窗標題：{waiting!r} → {restored!r}")
+    assert waiting == "快打至尊（練習：等待可操作回合）", waiting
+    assert restored == "快打至尊", restored
+    result["checks"].append("F9 開關練習，視窗標題顯示等待與恢復")
     xdo("key", "Left")
     time.sleep(0.5)
     shot("quit-selected")

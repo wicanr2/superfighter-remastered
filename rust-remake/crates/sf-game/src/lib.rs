@@ -29,6 +29,7 @@ pub mod rng;
 pub mod score;
 pub mod select;
 pub mod title;
+pub mod training;
 
 pub use sf_machine;
 
@@ -41,11 +42,13 @@ pub struct Game<'h> {
     pub audio: audio::Driver,
     /// 正常啟動鏈的 `SF.COM` 常駐部分。
     pub launcher: launcher::SfCom,
+    /// 練習模式（原版沒有）。預設關閉，只由宿主的 [`Event::Training`] 開啟。
+    pub training: training::Training,
 }
 
 impl<'h> Game<'h> {
     pub fn new(m: Machine, host: &'h mut dyn Host, launcher: launcher::SfCom) -> Self {
-        Game { m, host, audio: audio::Driver::new(), launcher }
+        Game { m, host, audio: audio::Driver::new(), launcher, training: training::Training::default() }
     }
 
     pub fn ds8(&self, off: u16) -> u8 {
@@ -107,6 +110,7 @@ impl<'h> Game<'h> {
                     Some((want, handler)) if want & mask != 0 => return Err(Halt::Unported(handler)),
                     _ => {}
                 },
+                Event::Training(on) => training::request(self, on),
             }
         }
         Ok(())

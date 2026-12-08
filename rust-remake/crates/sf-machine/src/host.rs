@@ -58,6 +58,24 @@ pub enum Event {
     /// 滑鼠驅動的事件（INT 33h 事件遮罩；位置沒變的移動為 0）。遊戲以 AX=0Ch 登記的遮罩
     /// 涵蓋這次事件時執行登記的回呼。位置與按鍵狀態由之後的 `mouse_state` 讀取提供。
     Mouse(u16),
+    /// 練習模式的開關（規格 053 C，原版沒有）。只改要求，下一個可操作回合的 15D9Fh 才生效。
+    /// 對拍與探索的 Host 不送，所以原版路徑不受影響。
+    Training(bool),
+}
+
+/// 練習模式的狀態，有變化時以 [`Host::training`] 回報。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TrainingState {
+    pub requested: bool,
+    pub active: bool,
+    /// 本次執行曾經啟用。之後關閉也保留：這次的畫面與紀錄不能當作未修改的原版。
+    pub modified: bool,
+    /// 啟用時的計時，鎖住期間每次倒數後恢復成它。
+    pub timer: u16,
+    /// 每名玩家被擋下的傷害次數。
+    pub blocked: [u64; 2],
+    /// 要求了但沒有啟用的原因；空字串表示沒有。
+    pub reason: &'static str,
 }
 
 /// 遊戲對 seg001 音效 driver 的請求。依規格 050、051，driver 只對齊到呼叫層：
@@ -107,4 +125,6 @@ pub trait Host {
     /// 音效 driver 的請求。原版此刻呼叫 driver；`m` 是呼叫當下的記憶體，供宿主取出曲子與 PCM。
     /// 預設不做事：對拍與探索都不發聲。
     fn audio(&mut self, _req: AudioRequest, _m: &Machine) {}
+    /// 練習模式的狀態變了。預設不做事。
+    fn training(&mut self, _state: &TrainingState) {}
 }

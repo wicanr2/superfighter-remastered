@@ -100,6 +100,8 @@ pub fn tick_timer(g: &mut Game) -> Flow<()> {
     if t != 0 {
         g.set_ds16(crate::battle::ROUND_TIMER, t - 1);
     }
+    // 13F41h `mov ax, [000Ch]` 之前：練習模式在這裡恢復凍結的計時。
+    crate::training::hold_timer(g);
     // aam：只看低 byte。
     let al = g.ds16(crate::battle::ROUND_TIMER) as u8;
     draw_digit(g, al / 10, 0x8BD1);

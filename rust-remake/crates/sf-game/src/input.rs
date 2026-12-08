@@ -56,6 +56,8 @@ pub fn read_controls(g: &mut Game) -> Flow<()> {
             3 => g.set_ds8(RAW, g.ds8(kbd::KEY_VALUE + 1)),
             _ => {}
         }
+        // 118F2h／11927h `mov al, [3EBAh]` 之前：練習模式在這裡把電腦的輸入清為中立。
+        crate::training::neutral_cpu(g, control);
         g.set_ds8(s.b(HELD), g.ds8(RAW));
         record(g, s);
         let cur = g.ds8(s.b(HELD));

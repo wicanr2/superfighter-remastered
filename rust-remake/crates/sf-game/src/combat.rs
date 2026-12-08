@@ -309,6 +309,8 @@ pub fn damage(g: &mut Game, v: Side, action: u16) {
     let bx = (bx << 4).wrapping_add(column as u16);
     let cx = g.ds8(a.moves() + 0x1E8 + bx) as u16;
     g.set_ds16(v.w(STUN), g.ds16(v.w(STUN)).wrapping_add(cx));
+    // 15C95h／15C1Ch `add cx, [16A0h／16A2h]` 之前：練習模式在這裡擋下傷害。
+    let cx = crate::training::block_damage(g, v, cx);
     let cx = cx.wrapping_add(g.ds16(v.w(PENDING)));
     g.set_ds16(v.w(PENDING), cx);
     if cx >= g.ds16(v.w(HEALTH)) {

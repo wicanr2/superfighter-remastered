@@ -13,6 +13,8 @@ use crate::sound::Sound;
 pub struct FrameSlot {
     pub frame: Frame,
     pub fresh: bool,
+    /// 新的視窗標題（前端狀態），視窗執行緒取走後設定。
+    pub title: Option<String>,
 }
 
 pub struct RealPlatform {
@@ -70,6 +72,12 @@ impl Platform for RealPlatform {
             s.frame.fallback = frame.fallback;
             s.fresh = true;
         }
+        (self.notify)();
+    }
+
+    fn status(&mut self, text: &str) {
+        eprintln!("狀態：{text}");
+        self.slot.lock().unwrap().title = Some(text.to_string());
         (self.notify)();
     }
 
