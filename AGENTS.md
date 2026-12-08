@@ -1,5 +1,23 @@
 # 快打至尊 Remastered
 
+## 研究中介資料封存與還原
+
+使用者於 2026-10-26 指定沿用壓縮封存、完整還原驗證、再清除散檔的方式。這次維護沿用既有開發或結案狀態。原始資料、正式交付、存檔、IDA、驗證報告、文件直接引用檔案與目前建置必要資料留在原位。
+
+歷史中介檔存於 `workplace/maintenance-evidence-20261026.tar.gz`，原始路徑與逐檔 SHA-256 見 [封存索引](workplace/maintenance-evidence-20261026.json)，實際完整還原見 [驗證](workplace/maintenance-restore-check-20261026.json)。保留的歷史報告可能引用已封存的原始輸出，重跑前先還原所需檔案。
+
+工具為 [tools/archive-workplace.py](tools/archive-workplace.py)。在 `python:3.13-bookworm` 容器內，專案唯讀掛 `/project`、既有 `workplace/` 可寫掛 `/project/workplace`，使用 UID/GID 1000:1000、無網路、資源限制、逾時與 `--rm`，執行：
+
+```sh
+python /project/tools/archive-workplace.py restore --destination /project \
+  --path 'workplace/索引中的檔案路徑'
+```
+
+省略 `--path` 可完整還原全部封存檔案，須先準備未壓縮資料與暫存所需空間。工具核對封存 SHA-256，還原成獨立檔案，保留權限與時間戳記，拒絕覆寫不同內容。唯讀重新校驗可執行 `python /project/tools/archive-workplace.py verify`。清單以索引為準；既有不同擁有者檔案、特殊 socket／FIFO 及現行必要資料保留，沒有遞迴修改擁有權。
+
+維護結果見 [總表](workplace/maintenance-cleanup-20261026.json)、[Docker 盤點](workplace/maintenance-docker-20261026.json) 及 [工作歷程](WORKLOG.md)。
+
+
 ## 工作目錄與遠端
 
 - 唯一開發工作樹為 `/home/anr2/cht/快打至尊/superfighter-remastered`。Git 命令、程式編輯與 Docker 的 `/project` 掛載皆使用此目錄。
@@ -157,7 +175,7 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 
 正式 v1 推廣片錄製入口為 [三魔王正常錄影](tools/record_promo_bosses.py)，合成與檢查使用 [v1 影片工具](tools/promo_v1.py)，範圍沿 [036](docs/spec/036-release-packages.md)。原始錄影與配樂僅留 dist-all 的本機 promo，不入 Git。交付總稽核為 [v1 稽核工具](tools/audit_release_v1.py)，原始來源、舊交付、影片與四架構分開核對。
 
-本機 EGL 擷取工具鏈見 [Dockerfile.local-capture](tools/Dockerfile.local-capture)，是既有 eob-remake-wine-verify 的錄影擴充，新增 PulseAudio、FFmpeg、Mesa EGL、VirtualGL 3.1.4 及 Intel VAAPI。建置前將 [VirtualGL 官方固定版本](https://github.com/VirtualGL/virtualgl/releases/download/3.1.4/virtualgl_3.1.4_amd64.deb)保存於 workplace/flow-study-v1/virtualgl_3.1.4_amd64.deb，Dockerfile 核對固定 SHA；以專案根目錄為 context 建置 superfighter-local-capture:noble-egl-20261021-r2。r2 增加硬體編碼，取代僅軟體編碼的 r1；r1 只供已留存試錄重現。執行時 UID 1000，只授予 renderD128 及該裝置的群組，以 --renderer egl --encoder h264_vaapi 錄影；實際 GPU 型號、image ID、套件版本與已驗範圍記入 CONTEXT 指定收據。本機 Intel MTL 已通過 EGL 與 VAAPI 探針，不把 Xvfb 本身當成硬體加速。
+本機 EGL 擷取工具鏈見 [Dockerfile.local-capture](tools/Dockerfile.local-capture)，是既有 eob-remake-wine-verify 的錄影擴充，新增 PulseAudio、FFmpeg、Mesa EGL、VirtualGL 3.1.4 及 Intel VAAPI。建置前將 [VirtualGL 官方固定版本](https://github.com/VirtualGL/virtualgl/releases/download/3.1.4/virtualgl_3.1.4_amd64.deb)保存於 workplace/flow-study-v1/virtualgl_3.1.4_amd64.deb，Dockerfile 核對固定 SHA；以專案根目錄為 context 建置 superfighter-local-capture:noble-egl-20261021-r2。r2 增加硬體編碼，取代僅軟體編碼的 r1；r1 已於 2026-10-26 清理；舊試錄保留原工具鏈身分，重播前須依 Git 歷史重建該版映像。執行時 UID 1000，只授予 renderD128 及該裝置的群組，以 --renderer egl --encoder h264_vaapi 錄影；實際 GPU 型號、image ID、套件版本與已驗範圍記入 CONTEXT 指定收據。本機 Intel MTL 已通過 EGL 與 VAAPI 探針，不把 Xvfb 本身當成硬體加速。
 
 | 已建立檔案 | 唯一職責 |
 |---|---|

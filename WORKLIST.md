@@ -1,5 +1,8 @@
 # 快打至尊 Remastered：工作清單
 
+2026-10-26 儲存維護：89,759 個歷史中介檔已壓縮為 6.43 GiB，完整還原通過後清除 89,759 個散檔，淨釋出 11.73 GiB。清單與還原入口見 [AGENTS](AGENTS.md#研究中介資料封存與還原) 及 [清理總表](workplace/maintenance-cleanup-20261026.json)。
+
+
 現況以 [CONTEXT](CONTEXT.md)為準，規則見 [AGENTS](AGENTS.md)，歷程見 [WORKLOG](WORKLOG.md)。集中 HD 與原音接線、末輪抽樣及本機交付已完成。已確認 B 版連身衣與原音播放，不再等待相同決定。
 
 使用者已指示結案。以下未驗與未達標項目作為限制保存，不表示目前仍在安排開發或驗收。

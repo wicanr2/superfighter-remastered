@@ -1172,3 +1172,20 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 共刪除 33,228 個檔案，內容 15,295,408,488 bytes、記錄配置空間 15,403,376,640 bytes。刪除前後核對 8,813 個保留檔案 SHA，全部一致，包括七版五十六 ZIP、六支正式影片、原版、獨立執行器、IDA 資料庫、HD 素材、現行程式與離線模組。研究與錄影收據未刪除。
 - 清理後的歷史解壓路徑不再是可執行完整包。需要重跑時，依清理計畫的 archive 在全新測試目錄還原；現行版可用 tools/unpack_release.py 的 output 參數，編譯快取由 tools/build_desktop.sh 重生。CONTEXT 已加入重建入口，正式玩家入口仍為 dist-all/v.1.0.3-20261021。
 - 檔案 UID／GID、root-owned 與異常 .md 目錄檢查通過。專案 Docker 容器查詢為空；保留現行 r2 與診斷試錄重現所需 r1 工具 image，不作全域 prune。Git 只提交結案文件；來源提交、遠端與最後核對追加到 closure-cleanup.json。
+
+## 2026-10-26：研究中介資料壓縮封存與 Docker 清理
+
+2026-10-26 儲存維護：89,759 個歷史中介檔已壓縮為 6.43 GiB，完整還原通過後清除 89,759 個散檔，淨釋出 11.73 GiB。
+
+- 使用者已確認沿用前一專案的封存方式。依 dist-all 與文件職責規則作業；沒有變更遊戲規則、版本、已發布交付或目前完成聲明。
+- 89,759 檔逐檔 SHA-256、乾淨目錄完整實際還原、獨立檔案、大小／權限／時間戳記通過，再次核對原散檔未變後才清除 89,759 檔。另有 0 個已在封存內的必要來源仍保留原檔。暫存還原目錄已移除；29,764 個保留檔案核對通過，182 個文件直接引用目標仍在原位。
+- 原版、程式、美術、正式封包、影片、存檔、IDA、報告與目前必要建置來源保留。不同擁有者檔案與歷史特殊 IPC 檔保留；沒有遞迴 chown。檔案清單以索引為準。
+- Docker 僅處理已確認屬於本專案且被取代的資源，共用資源保留；詳細結果見盤點。未執行全域 prune，沒有建立映像。各次 Docker 工作以 UID/GID 1000 執行，唯讀來源、無網路、資源限制與有界逾時；容器、驗證暫存於收尾移除。沒有提交或推送，既有工作樹差異保留。
+
+入口：[清理總表](workplace/maintenance-cleanup-20261026.json)、[封存索引](workplace/maintenance-evidence-20261026.json)、[完整還原驗證](workplace/maintenance-restore-check-20261026.json)、[保留基線](workplace/maintenance-baseline-20261026.json)、[Docker 盤點](workplace/maintenance-docker-20261026.json)。封存內含研究及原版衍生資料，維持本機，不加入 Git 或公開散布。
+
+## 2026-11-04：本機磁碟清理
+
+`dist-all` 舊版封包、影片與截圖共 2,174 檔已刪，釋放 8.60 GiB。完整紀錄與驗證見 [磁碟清理](docs/disk-cleanup-20261104.md)。
+
+第二輪（同日）刪 v.1.0.3 的 `user-data` 素材副本、把歷史文字收據壓入 `workplace/cold-evidence-20261104.tar.gz`，並把相同檔案改為硬連結，專案降到 11 GB。紀錄同上。
