@@ -18,7 +18,7 @@
 | `crates/sf-machine` | 平台模型：1 MiB 記憶體、VGA、DOS 配置與檔案、MZ 載入、雜湊、同步介面 |
 | `crates/sf-game` | SF.EXE 的可讀翻譯；`launcher.rs` 重現 SF.COM 對遊戲的補丁與 INT 62h |
 | `crates/sf-trace` | 讀 dosgolem trace、重播環境值、逐同步點比對；`sf-replay` 命令列工具；`sf-explore` 從對戰快照替 P1 搜尋按鍵 |
-| `crates/sf-desktop` | 桌面版：依真實時間推進 BIOS tick 與回掃的 Host、BIOS 鍵盤、滑鼠、畫面掃描與 winit 視窗 |
+| `crates/sf-desktop` | 桌面版：依真實時間推進 BIOS tick 與回掃的 Host、BIOS 鍵盤、滑鼠、畫面掃描、winit 視窗，以及 cpal 輸出的原曲與 PCM |
 | `re/addresses.json` | 位址的附加語意與證據等級 |
 | `re/compare-domain.txt`、`re/sites.json` | 比較域與同步點，錄製器與 Rust 共用 |
 | `tools/ida/` | IDA 9.4 補建入口、全量清單匯出、常駐記憶體切片反組譯 |
@@ -26,8 +26,9 @@
 | `tools/re/classify_functions.py`、`re/functions.json` | 每個函式的子系統、首次使用階段與翻譯狀態，由清單、位址註記與覆蓋率產生 |
 | `tools/oracle/` | dosgolem 端：trace 錄製器、開機狀態、函式覆蓋率、補丁寫入與常駐記憶體探針 |
 | `tools/diff_dump.py` | 同一同步點兩端比較域的逐 byte 差異 |
-| `tools/docker/` | 桌面版的建置與 GUI 測試映像（Linux、mingw-w64、Xvfb）及 Wine 9.0 驗證映像 |
-| `tools/desktop/gui_smoke.sh` | Xvfb 內以 XTest 鍵盤事件走桌面版正常路徑並截圖，Linux 原生或 Wine |
+| `tools/docker/` | 桌面版的建置與 GUI 測試映像（Linux、mingw-w64、Xvfb、PulseAudio）、Wine 9.0 驗證映像、osxcross 交叉編譯映像 |
+| `tools/desktop/gui_smoke.sh` | Xvfb 內以 XTest 鍵盤事件走桌面版正常路徑並截圖，Linux 原生或 Wine；Linux 另錄實際音訊輸出 |
+| `tools/desktop/build_macos.sh` | osxcross 建 x86_64、arm64，lipo 合成 universal，靜態檢查 Mach-O |
 
 ## 建置與測試
 
@@ -118,21 +119,34 @@ cp workplace/rust-remake/exp/functions.json rust-remake/re/functions.json
 建置映像（需要網路，只做一次）：
 
 ```sh
-docker build -t sf-rust-desktop:1.99.1-bookworm-r1 -f rust-remake/tools/docker/desktop.Dockerfile rust-remake/tools/docker
+docker build -t sf-rust-desktop:1.99.1-bookworm-r2 -f rust-remake/tools/docker/desktop.Dockerfile rust-remake/tools/docker
 docker build -t sf-rust-wine:noble-r1 -f rust-remake/tools/docker/wine.Dockerfile rust-remake/tools/docker
+docker build -t sf-rust-osxcross:1.99.1-sdk15.5-r1 -f rust-remake/tools/docker/osxcross.Dockerfile rust-remake/tools/docker
 ```
 
-建置 Linux 與 Windows 版，再以 Xvfb 跑正常路徑：
+osxcross 映像含 Apple SDK，只在本機使用，不推送、不匯出。
+
+建置三平台，再以 Xvfb 跑正常路徑：
 
 ```sh
-SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r1 rust-remake/tools/cargo.sh build --release -p sf-desktop
-SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r1 rust-remake/tools/cargo.sh build --release --target x86_64-pc-windows-gnu -p sf-desktop
+SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r2 rust-remake/tools/cargo.sh build --release -p sf-desktop
+SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r2 rust-remake/tools/cargo.sh build --release --target x86_64-pc-windows-gnu -p sf-desktop
+rust-remake/tools/desktop/build_macos.sh
 rust-remake/tools/desktop/gui_smoke.sh linux-v1
 rust-remake/tools/desktop/gui_smoke.sh windows-v1 windows
 ```
 
-執行：`sf-desktop [原版目錄] [存檔目錄]`。原版目錄只讀；省略時找環境變數 `SF_ORIG` 與執行檔旁的 `original/`。存檔目錄放遊戲寫回的 FIGHT.CFG，省略時用作業系統的使用者資料目錄下的 `superfighter-rust`。F11 切換全螢幕。目前沒有聲音。
+macOS 版在 Linux 上只能做靜態檢查，結果在 `workplace/rust-remake/desktop-build/macos/check.txt`。
+
+音樂要 SoundFont `FluidR3_GM.sf2`（Debian 套件 fluid-soundfont-gm，MIT）。放在 `workplace/rust-remake/soundfont/` 時，音訊測試與 Linux 煙霧測試會用它；路徑寫容器內的位置：
+
+```sh
+SF_ORIG=$PWD/workplace/orig SF_SOUNDFONT=/work/soundfont/FluidR3_GM.sf2 SF_WAV_OUT=/work/audio/title-demo.wav \
+  SF_RUST_IMAGE=sf-rust-desktop:1.99.1-bookworm-r2 rust-remake/tools/cargo.sh test --release -p sf-desktop --test audio -- --nocapture
+```
+
+執行：`sf-desktop [原版目錄] [存檔目錄]`。原版目錄只讀；省略時找環境變數 `SF_ORIG` 與執行檔旁的 `original/`。存檔目錄放遊戲寫回的 FIGHT.CFG，省略時用作業系統的使用者資料目錄下的 `superfighter-rust`。F11 切換全螢幕。SoundFont 依序找環境變數 `SF_SOUNDFONT`、執行檔旁的 `FluidR3_GM.sf2`、`/usr/share/sounds/sf2/FluidR3_GM.sf2`；找不到時只有語音與音效，沒有音樂。
 
 ## 現況
 
-R0 完成：`re/functions.json` 分類 327 個函式，已翻譯 235、音效 driver 呼叫層 10、部分翻譯 1、未翻譯 81，未翻譯與未命中的都寫明原因。R1、R2 完成，含按鍵與滑鼠注入。R3 的完成條件已達：標題選單（閒置逾時、鍵盤與滑鼠選擇）、選角（雙打、單打電腦對手、密技、展示、滑鼠），雙打、單打、展示四場對戰到整場結束，以及對戰中暫停、展示中止、平手。搖桿已翻譯，但 dosgolem 沒有搖桿，錄不到。R4 進行中：雙打結果報紙到回標題、單打落敗後的接關（再戰、放棄）、排行榜（未進榜、進榜輸入名字）、操作設定與離開程式逐點相同；結局已翻譯，單打通關 trace 以 `sf-explore` 逐回合產生中。R5 進行中：Linux 原生與 Windows（Wine）桌面版從啟動、展示對戰到離開通過煙霧測試；音訊與 macOS 未做。
+R0 完成：`re/functions.json` 分類 327 個函式，已翻譯 235、音效 driver 呼叫層 10、部分翻譯 1、未翻譯 81，未翻譯與未命中的都寫明原因。R1、R2 完成，含按鍵與滑鼠注入。R3 的完成條件已達：標題選單（閒置逾時、鍵盤與滑鼠選擇）、選角（雙打、單打電腦對手、密技、展示、滑鼠），雙打、單打、展示四場對戰到整場結束，以及對戰中暫停、展示中止、平手。搖桿已翻譯，但 dosgolem 沒有搖桿，錄不到。R4 進行中：雙打結果報紙到回標題、單打落敗後的接關（再戰、放棄）、排行榜（未進榜、進榜輸入名字）、操作設定與離開程式逐點相同；結局已翻譯，單打通關 trace 以 `sf-explore` 逐回合產生中。R5 在 Docker 內可驗的部分完成：Linux 原生與 Windows（Wine）桌面版從啟動、展示對戰到離開通過煙霧測試，Linux 錄到實際的音樂與 PCM 輸出；macOS universal 版通過靜態檢查。Windows、macOS 真機與人耳抽聽未做。

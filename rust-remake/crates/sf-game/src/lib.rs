@@ -45,7 +45,7 @@ pub struct Game<'h> {
 
 impl<'h> Game<'h> {
     pub fn new(m: Machine, host: &'h mut dyn Host, launcher: launcher::SfCom) -> Self {
-        Game { m, host, audio: audio::Driver::default(), launcher }
+        Game { m, host, audio: audio::Driver::new(), launcher }
     }
 
     pub fn ds8(&self, off: u16) -> u8 {

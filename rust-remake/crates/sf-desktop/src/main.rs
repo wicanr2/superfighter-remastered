@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use sf_desktop::real_platform::{FrameSlot, RealPlatform};
 use sf_desktop::screen::{self, Placement};
-use sf_desktop::{clock, keymap, run, Desktop, Input};
+use sf_desktop::{audio_out, clock, keymap, run, Desktop, Input};
 use sf_machine::Halt;
 use softbuffer::{Context, Surface};
 use winit::application::ApplicationHandler;
@@ -217,13 +217,28 @@ fn main() -> ExitCode {
     let notify = event_loop.create_proxy();
     let finished = event_loop.create_proxy();
     let game_slot = slot.clone();
+    // 音訊：開不了裝置或找不到 SoundFont 時照常執行，只是沒有聲音或沒有音樂。
+    let (audio, sounds) = match audio_out::open() {
+        Ok((out, tx)) => (Some(out), Some(tx)),
+        Err(e) => {
+            eprintln!("沒有聲音：{e}");
+            (None, None)
+        }
+    };
+    if let (Some(out), Some(tx)) = (&audio, &sounds) {
+        match audio_out::find_soundfont() {
+            Some(path) => audio_out::load_soundfont(path, out.rate, tx.clone()),
+            None => eprintln!("找不到 SoundFont {}，音樂不發聲", audio_out::SOUNDFONT_NAME),
+        }
+    }
     // DOS 時間從主機時刻起算（UTC；只影響亂數初值與相對等待）。
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let tick_base = clock::ticks_since_midnight(seconds);
     std::thread::spawn(move || {
-        let platform = RealPlatform::new(rx, game_slot, Box::new(move || {
+        let notify = Box::new(move || {
             let _ = notify.send_event(UserEvent::Frame);
-        }));
+        });
+        let platform = RealPlatform::new(rx, game_slot, notify, sounds);
         let mut desktop = Desktop::new(platform, tick_base);
         let result = run(&orig, &save, &mut desktop);
         let _ = done_tx.send(result);
@@ -236,7 +251,7 @@ fn main() -> ExitCode {
     }
     app.send(Input::Quit);
     drop(app);
-    match done_rx.recv_timeout(Duration::from_secs(3)) {
+    let code = match done_rx.recv_timeout(Duration::from_secs(3)) {
         Ok(Ok(Halt::Exit(msg))) => {
             if !msg.is_empty() {
                 println!("{msg}");
@@ -256,5 +271,11 @@ fn main() -> ExitCode {
             eprintln!("遊戲執行緒沒有在 3 秒內結束");
             ExitCode::from(1)
         }
+    };
+    if let Some(a) = audio {
+        if !a.close(Duration::from_secs(2)) {
+            eprintln!("音訊裝置沒有在 2 秒內關閉，直接結束");
+        }
     }
+    code
 }

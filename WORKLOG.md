@@ -1289,3 +1289,19 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 單打通關迴圈：已贏下五場（對手依序含 7、8、9 號），第六場對 6 號進行中，名單 FC74h。
 - 文件：規格 051 狀態列、R0 與 R5 表列與兩節、速度模型實測、已知差異的五項 R5 定案（初始記憶體殘值、DOS 時間、遊戲埠、畫面更新關閉、滑鼠初值）與鍵盤假 Shift；README、AGENTS、CONTEXT、WORKLIST 同步。
 - 環境：建置、測試、錄製、GUI 與 JSON、文件改寫都在容器內；兩個新映像只為本專案建立。主機只用 cp、sed、cat 與 git。
+
+## 2026-12-08（續八）：桌面版音訊與 macOS 建置
+
+- 提交 `e7850b3`（續七），未推送。
+- 呼叫層改為請求：`sf_machine::Host` 加 `audio(req, m)` 與 `AudioRequest`（初始化音樂、初始化數位、播放曲子、停止曲子、播放 PCM、關閉）。`sf_game::audio` 去掉命令記錄，`Driver` 只留安裝狀態與 197CEh 設定的三個庫段；`sample_source` 依 1981Eh 選樣本。對拍 Host 不處理請求。全部測試 55 個通過，lockstep 20 個案例都相符（`workplace/rust-remake/exp/test-all-audio.log`）。
+- 發聲：新增 `sound.rs` 與 `audio_out.rs`。桌面 Host 在請求當下複製曲子或 PCM，經通道送給 cpal 0.18.2 的音訊執行緒。曲子以 rustysynth 1.3.8 與 FluidR3_GM 即時合成，各軌遇 FF 2F 各自回起點；PCM 依 199AEh–199D5h 的控制值播放，四位元 8000 Hz 線性內插。裝置偵測與 PCM 忙碌仍回 0，遊戲只走對拍過的分支；原版在控制值 1、2 與 101D6h 讓遊戲等，桌面版不等，記在規格 051「刻意不照做」。
+- 音量：第一版音樂 1.0、PCM 0.6 離線合成削波 4 點，峰值 1.0；改為 0.6、0.5 後峰值 0.823、削波 0。
+- 測試：`tests/audio.rs` 從入口跑 60 秒，曲子 3 首、PCM 50 個、沒有讀不出的請求，離線合成量音量與回呼耗時。合成器原本在回呼內建立，該次命令耗時 5.68 ms，改在載入 SoundFont 的背景執行緒建立後，命令處理最長 0.03 ms。
+- GUI 音訊：`sf-rust-desktop` 映像升為 r2，加入 PulseAudio 與 ALSA 的 pulse 外掛。gui_smoke 在 Linux 起私有 null sink，parec 錄實際輸出，量標題與展示對戰的音量並查削波。裝置預設緩衝下 7 次中 4 次欠載、5 次有全零段，3 次有反覆的 `snd_pcm_avail_delay` EIO；改為每次回呼約 20 ms 後 4 次中 1 次欠載、2 次有全零段、沒有 EIO。測試容器限 2 顆 CPU，伺服器與截圖處理同在容器內，原因沒有和環境分離。同一錯誤訊息改為只印第 2 的冪次。
+- 離開：v1 按 Enter 後 15 秒內沒有結束，沒有取得執行緒狀態，之後 11 次未重現。主執行緒離開時只在關閉音訊串流時等其他執行緒，改為另一執行緒關閉、最多等 2 秒；gui_smoke 逾時會記下各執行緒的等待點與程式輸出。
+- macOS：新增 `tools/docker/osxcross.Dockerfile`（`sf-rust-osxcross:1.99.1-sdk15.5-r1`，trixie 基底，因 crazymax/osxcross:15.5-debian 的工具要 glibc 2.38）與 `tools/desktop/build_macos.sh`。x86_64、arm64 以 lipo 合成 universal，靜態檢查通過：最低系統 11.0、arm64 有 LC_CODE_SIGNATURE、只依賴系統框架（含 CoreAudio、AudioToolbox）。映像含 Apple SDK，不推送、不匯出。
+- 收據：Linux `linux-audio-buf1`–`buf4`、Windows（Wine，沒有音訊裝置的路徑）`windows-audio-v2`、macOS `desktop-build/macos/check.txt`。三平台二進位都含 SoundFont 檔名與音訊錯誤訊息字串。
+- worklist：移除 `r5-audio`、`r5-macos`，新增人工項 `r5-real-machines`（Windows、macOS 真機與人耳抽聽）。
+- 單打通關迴圈：第 17 回合，名單 FC24h，對手 2 號。
+- 文件：規格 051 的狀態列、結構、Host 介面、R5 列與「R5：桌面前端」，已知差異加音效裝置與兩項 remake-owned；README、AGENTS、CONTEXT、WORKLIST 同步。
+- 環境：建置、測試、錄音、交叉編譯與 JSON、文件改寫都在容器內；兩個新映像（desktop r2、osxcross）只為本專案建立。cpal 原始碼在主機以 grep、sed 讀取 cargo 快取的單一檔案。本輪在主機以 `python3 -c` 讀了數次煙霧測試的 result.json，只讀、沒有寫入，之後改用 `tools/py.sh`。

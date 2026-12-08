@@ -20,31 +20,14 @@
    }
   },
   {
-   "id": "r5-audio",
+   "id": "r5-real-machines",
    "layer": "frontend",
-   "title": "桌面版沒有聲音",
-   "body": "sf-desktop 已有視窗、鍵盤、滑鼠與速度模型（規格 051「R5」）。桌面 Host 對音效裝置偵測回報沒有裝置，遊戲因此不發音樂與 PCM 請求；音效 driver 呼叫層的請求記在 sf_game::audio::Driver::log，桌面版尚未讀取。",
-   "acceptance": "依規格 050 播放原曲與原四位元 PCM：裝置偵測依設定回報，播放、停止、循環與 PCM 忙碌旗標由桌面 Host 依實際播放提供；暫停、失焦與關閉時停止。正常對戰實際播音，人耳抽聽另記。",
+   "title": "桌面版沒有 Windows、macOS 真機收據，聲音沒有人耳抽聽",
+   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。",
+   "acceptance": "Windows 與 macOS（Intel、Apple Silicon）真機從啟動、展示對戰到離開，原版目錄雜湊不變；各平台抽聽標題音樂、對戰音樂與語音；記錄系統、硬體與結果。",
    "verify": {
-    "kind": "present",
-    "paths": [
-     "rust-remake/crates/sf-desktop/src"
-    ],
-    "pattern": "音效裝置尚未接上"
-   }
-  },
-  {
-   "id": "r5-macos",
-   "layer": "frontend",
-   "title": "桌面版沒有 macOS 建置",
-   "body": "Linux 原生與 Windows（mingw 交叉編譯、Wine 9.0 煙霧測試）已建置，見 rust-remake/tools/desktop/gui_smoke.sh。macOS 依 osxcross 流程。",
-   "acceptance": "Docker 內以 osxcross 建出 x86_64 與 arm64 的 sf-desktop，合成 universal 檔，靜態核對 Mach-O 架構與動態依賴；真機啟動另記。",
-   "verify": {
-    "kind": "absent",
-    "paths": [
-     "rust-remake/tools/desktop"
-    ],
-    "pattern": "apple-darwin"
+    "kind": "manual",
+    "note": "要在使用者的機器上進行"
    }
   },
   {

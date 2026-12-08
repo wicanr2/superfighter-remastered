@@ -60,6 +60,25 @@ pub enum Event {
     Mouse(u16),
 }
 
+/// 遊戲對 seg001 音效 driver 的請求。依規格 050、051，driver 只對齊到呼叫層：
+/// 宿主可依請求以原曲與原 PCM 發聲，對拍不比較。位址都是 IDA 線性位址。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AudioRequest {
+    /// 1839Eh：FIGHT.CFG 位移 20h 的字（音樂裝置設定）。為 0 時 driver 不啟用音樂。
+    InitMidi { requested: u16 },
+    /// 197CEh：FIGHT.CFG 位移 21h 的字（數位音效設定）。為 0 時 driver 不啟用 PCM。
+    InitDigital { requested: u16 },
+    /// 18318h：播放 `seg:off` 的曲子（標準 MIDI 檔）。之前已先發出 [`AudioRequest::StopMusic`]。
+    PlayMusic { seg: u16, off: u16 },
+    /// 18381h：停止音樂。
+    StopMusic,
+    /// 1981Eh、19873h：播放 `seg:off` 的 PCM 記錄。`control` 是原版的 bx（播放控制），
+    /// `repeats` 是 cx（次數，0 為不停循環）。
+    PlaySample { seg: u16, off: u16, control: u16, repeats: u16 },
+    /// 184ADh：關閉 driver。
+    Shutdown,
+}
+
 /// 遊戲停止執行的原因。翻譯函式以 `Result<_, Halt>` 傳遞，讓對拍在第一個不符處停下。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Halt {
@@ -85,4 +104,7 @@ pub trait Host {
     /// INT 9 仍是 BIOS 時送達的掃描碼。BIOS 把它翻成字元放進 0040:001Eh 的環形緩衝，
     /// 遊戲之後以 [`ReadKind::KeyBuffer`]／[`ReadKind::KeyRead`] 讀取，所以緩衝屬於宿主。
     fn bios_key(&mut self, code: u8);
+    /// 音效 driver 的請求。原版此刻呼叫 driver；`m` 是呼叫當下的記憶體，供宿主取出曲子與 PCM。
+    /// 預設不做事：對拍與探索都不發聲。
+    fn audio(&mut self, _req: AudioRequest, _m: &Machine) {}
 }

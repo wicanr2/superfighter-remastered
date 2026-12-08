@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 
 use crate::host::{Input, Platform};
 use crate::screen::Frame;
+use crate::sound::Sound;
 
 #[derive(Default)]
 pub struct VirtualPlatform {
@@ -15,6 +16,8 @@ pub struct VirtualPlatform {
     pub last: Option<Frame>,
     /// 每個畫格送出時呼叫，可用來存檔或檢查。
     pub on_present: Option<Box<dyn FnMut(u64, &Frame)>>,
+    /// 收到的音效命令與時刻。
+    pub sounds: Vec<(u64, Sound)>,
 }
 
 impl VirtualPlatform {
@@ -59,5 +62,9 @@ impl Platform for VirtualPlatform {
             f(self.now, frame);
         }
         self.last = Some(frame.clone());
+    }
+
+    fn sound(&mut self, s: Sound) {
+        self.sounds.push((self.now, s));
     }
 }

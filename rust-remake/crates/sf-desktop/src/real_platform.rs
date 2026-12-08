@@ -1,11 +1,12 @@
 //! 實際時鐘的 [`Platform`]：遊戲執行緒以它等待，輸入由視窗執行緒經通道送來，畫格放進共用槽。
 
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::host::{Input, Platform};
 use crate::screen::Frame;
+use crate::sound::Sound;
 
 /// 遊戲執行緒放最新畫格、視窗執行緒取用的槽。`fresh` 表示視窗還沒畫過它。
 #[derive(Default)]
@@ -21,11 +22,18 @@ pub struct RealPlatform {
     /// 有新畫格時通知視窗執行緒重畫。
     notify: Box<dyn FnMut() + Send>,
     closed: bool,
+    /// 音訊執行緒的命令通道；沒有音訊輸出時為 `None`。
+    sounds: Option<Sender<Sound>>,
 }
 
 impl RealPlatform {
-    pub fn new(inputs: Receiver<Input>, slot: Arc<Mutex<FrameSlot>>, notify: Box<dyn FnMut() + Send>) -> Self {
-        RealPlatform { start: Instant::now(), inputs, slot, notify, closed: false }
+    pub fn new(
+        inputs: Receiver<Input>,
+        slot: Arc<Mutex<FrameSlot>>,
+        notify: Box<dyn FnMut() + Send>,
+        sounds: Option<Sender<Sound>>,
+    ) -> Self {
+        RealPlatform { start: Instant::now(), inputs, slot, notify, closed: false, sounds }
     }
 }
 
@@ -63,5 +71,13 @@ impl Platform for RealPlatform {
             s.fresh = true;
         }
         (self.notify)();
+    }
+
+    fn sound(&mut self, s: Sound) {
+        if let Some(tx) = &self.sounds {
+            if tx.send(s).is_err() {
+                self.sounds = None;
+            }
+        }
     }
 }

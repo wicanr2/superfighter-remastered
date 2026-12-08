@@ -15,7 +15,7 @@ pub mod vga;
 
 use std::path::Path;
 
-pub use host::{Event, Flow, Halt, Host, ReadKind};
+pub use host::{AudioRequest, Event, Flow, Halt, Host, ReadKind};
 pub use memory::{linear, Memory};
 
 /// `SF.EXE` 的 SHA-256。不同版本的位址與資料表不同，不接受其他檔案。

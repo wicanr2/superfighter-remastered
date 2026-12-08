@@ -1,6 +1,6 @@
 # 051：Rust 原生核心與逐 tick 對拍
 
-狀態：DRAFT。R0 函式分類完成。R1 與 R2（開機到標題選單）已達完成條件，R1 含按鍵與滑鼠注入；R3 的完成條件已達：標題選單鍵盤與逾時路徑、選角，雙打、單打、展示的對戰到整場結束，以及暫停、展示中止、平手都已逐點一致。R4 進行中：雙打結果到回標題、單打落敗後的接關與排行榜、操作設定與離開程式已逐點一致；結局已翻譯，單打通關 trace 錄製中。R5 進行中：Linux 與 Windows 桌面版可從啟動玩到離開，音訊與 macOS 未做。決定來源見 [ADR 0001](../adr/0001-rust-native-core.md)。
+狀態：DRAFT。R0 函式分類完成。R1 與 R2（開機到標題選單）已達完成條件，R1 含按鍵與滑鼠注入；R3 的完成條件已達：標題選單鍵盤與逾時路徑、選角，雙打、單打、展示的對戰到整場結束，以及暫停、展示中止、平手都已逐點一致。R4 進行中：雙打結果到回標題、單打落敗後的接關與排行榜、操作設定與離開程式已逐點一致；結局已翻譯，單打通關 trace 錄製中。R5 在 Docker 內可驗的部分完成：Linux 與 Windows（Wine）桌面版可從啟動玩到離開並播放原曲與 PCM，macOS universal 版通過靜態檢查；Windows、macOS 真機與人耳抽聽未做。決定來源見 [ADR 0001](../adr/0001-rust-native-core.md)。
 
 ## 範圍
 
@@ -33,7 +33,7 @@ rust-remake/
   crates/sf-machine     平台模型：1 MiB 記憶體、VGA、DOS 記憶體與檔案、MZ 載入、比較域、Host 介面
   crates/sf-game        原版函式的可讀重寫；ds.rs 記 DS 位移的語意與等級；launcher.rs 重現規格 052
   crates/sf-trace       讀 dosgolem trace，重播並比對；sf-replay 命令列工具
-  crates/sf-desktop     桌面宿主：真實時間、BIOS 鍵盤、滑鼠、畫面掃描與視窗（R5）
+  crates/sf-desktop     桌面宿主：真實時間、BIOS 鍵盤、滑鼠、畫面掃描、視窗與音訊（R5）
   re/functions.json     函式分類：子系統、首次使用階段、翻譯與對拍狀態（R0）
   re/addresses.json     位址索引：原始定位、附加語意、推論等級、出處
   re/compare-domain.txt 比較域，Go 錄製器與 Rust 共用
@@ -58,13 +58,14 @@ rust-remake/
 - `Host::sync(site)`：同步點。原版在此等硬體（回掃、BIOS tick）或到達檢查點。回傳在此交付的輸入事件（掃描碼、滑鼠事件）。
 - `Host::read(site, kind)`：環境讀取。值取決於外界：BIOS tick、滑鼠重設與位置、BIOS 鍵盤緩衝、PCM 忙碌、音效裝置偵測。
 - `Host::bios_key(code)`：INT 9 仍是 BIOS 時送達的掃描碼。BIOS 鍵盤緩衝屬於宿主，遊戲之後經 `read` 讀取。
+- `Host::audio(req, m)`：音效 driver 呼叫層的請求（`AudioRequest`）。不影響遊戲狀態；對拍 Host 不處理，桌面 Host 轉成聲音。
 
 同步點與讀取點逐一列在 `re/sites.json`，每點註明原指令位址、取值方式與證據。新增時兩端同時生效。
 
 Host 有兩種實作：
 
 - 對拍 Host（`sf_trace::Replay`）：依 trace 交付原版當時讀到的值與輸入，並比對狀態。
-- 桌面 Host（`sf_desktop::Desktop`）：依真實時間推進 BIOS tick 與回掃，交付鍵盤與滑鼠，在回掃時把畫面送給視窗執行緒（R5）。
+- 桌面 Host（`sf_desktop::Desktop`）：依真實時間推進 BIOS tick 與回掃，交付鍵盤與滑鼠，在回掃時把畫面送給視窗執行緒，把音效請求轉成聲音送給音訊執行緒（R5）。
 
 按鍵只在同步點送達，交給當下 INT 9 的擁有者：
 
@@ -141,7 +142,7 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 | R2 開機與選單 | `start`、初始化、標題 | 正常啟動到標題選單逐點一致 | 完成：trace-boot-v2 的 52 個同步點全同 |
 | R3 對戰 | 標題選單、選角、對戰迴圈、角色、碰撞、AI、HUD | 單打與雙打各一場完整對戰逐點一致 | 完成條件已達：標題選單、選角、雙打／單打／展示對戰、暫停、展示中止、平手逐點一致；搖桿已翻譯，對拍環境沒有搖桿；滑鼠落點改選與點選見 R1 收據 |
 | R4 全流程 | 結果、接關、魔王、結局、離開 | 每條分支至少一條 trace 逐點一致 | 進行中：結果報紙、接關（再戰、放棄）、排行榜（未進榜、進榜輸入名字）、操作設定、離開程式逐點一致；結局已翻譯，單打通關 trace 錄製中 |
-| R5 原貌前端 | 視窗、鍵盤、原音、速度模型、三平台建置 | 正常玩家從啟動玩到離開，原版檔案雜湊不變 | 進行中：Linux 原生與 Windows（Wine）從啟動、展示對戰到離開通過，原版目錄雜湊不變；音訊與 macOS 未做。見「R5：桌面前端」 |
+| R5 原貌前端 | 視窗、鍵盤、原音、速度模型、三平台建置 | 正常玩家從啟動玩到離開，原版檔案雜湊不變 | Docker 內可驗的部分完成：Linux 原生與 Windows（Wine）從啟動、展示對戰到離開通過，原版目錄雜湊不變；Linux 錄到實際音訊輸出；macOS universal 版通過靜態檢查。Windows、macOS 真機與人耳抽聽未做。見「R5：桌面前端」 |
 | 第二期 | HD、手把、快捷、練習模式 | 另開規格 | 未開始 |
 
 逐點一致只證明 trace 涵蓋的路徑。完成聲明限於已跑過的 trace。
@@ -348,21 +349,41 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 | `mouse.rs` | INT 33h 位置、按鍵與回呼遮罩；座標為 640×200 虛擬座標 |
 | `screen.rs` | 依 `Vga::geometry` 掃出 320×200 RGB，4:3 置中縮放，外圍畫邊框色 |
 | `virtual_platform.rs`、`real_platform.rs` | 虛擬時鐘（測試）與實際時鐘（視窗執行緒經通道送輸入） |
+| `sound.rs` | 音效請求的資料讀取與發聲：SMF 解析與逐軌循環的定序器、Compact PCM 的趟次與四位元解碼、播放控制值、混音 |
+| `audio_out.rs` | cpal 0.18 預設輸出裝置、SoundFont 尋找與背景載入、錯誤訊息節流、離開時限時關閉 |
 | `main.rs` | winit 0.30 視窗、softbuffer 0.4 點陣輸出；F11 全螢幕，其餘鍵依 `keymap.rs` 送給遊戲 |
 
-按鍵在同步點交給遊戲；INT 9 是 BIOS 時，讀取當下到達的鍵直接進 BIOS 緩衝。滑鼠位置隨時更新，回呼在同步點交付，連續的滑鼠事件合併為一次回呼。遊戲連續讀取超過 256 次而不經同步點時視為忙碌輪詢（排行榜等 30 秒、等 PCM 播完），每次讀取讓出 1 ms。視窗失焦時放開全部按鍵與滑鼠鍵。
+按鍵在同步點交給遊戲；INT 9 是 BIOS 時，讀取當下到達的鍵直接進 BIOS 緩衝。滑鼠位置隨時更新，回呼在同步點交付，連續的滑鼠事件合併為一次回呼。遊戲連續讀取超過 256 次而不經同步點時視為忙碌輪詢（如排行榜等 30 秒），每次讀取讓出 1 ms。視窗失焦時放開全部按鍵與滑鼠鍵。
 
-建置與測試都在 Docker：`tools/docker/desktop.Dockerfile`（`sf-rust-desktop:1.99.1-bookworm-r1`：Linux 建置依賴、mingw-w64、Xvfb、xdotool）與 `tools/docker/wine.Dockerfile`（`sf-rust-wine:noble-r1`，Wine 9.0；bookworm 的 Wine 8.0 沒有 Rust 標準庫需要的 bcryptprimitives.dll）。`tools/desktop/gui_smoke.sh` 在 Xvfb 以 XTest 鍵盤事件走正常路徑：視窗出現、標題截圖、閒置進展示對戰（以 1P 生命條判斷）、按鍵中止回標題、左鍵選離開、Enter 後以 0 結束，最後核對原版目錄雜湊不變。Linux 原生與 Windows（Wine）兩份收據都通過，存在 `workplace/rust-remake/desktop-smoke/`。Wine 不能代替 Windows 真機驗收；macOS 與音訊未做。
+音訊：呼叫層（`sf_game::audio`，規格 050）把請求交給 `Host::audio`：初始化音樂、初始化數位、播放曲子、停止曲子、播放 PCM、關閉。桌面 Host 在請求當下從遊戲記憶體複製曲子或 PCM，轉成 `Sound` 經通道送給 cpal 的音訊執行緒，之後遊戲覆寫緩衝不影響播放中的聲音。
+
+- 音樂：初始化請求值的低位元組 1–6 為開，數位以請求值非 0 為開。SMF（tick 計時）以 rustysynth 1.3.8 即時合成；各軌遇 FF 2F 各自回到起點（18945h），FF 51 改速度。SoundFont 依序找環境變數 `SF_SOUNDFONT`、執行檔旁、`/usr/share/sounds/sf2/` 的 `FluidR3_GM.sf2`，與規格 050 用的是同一檔（Debian fluid-soundfont-gm 3.1-5.3，SHA-256 `74594e8f…1cb0`，MIT）。找不到時只有 PCM。
+- PCM：樣本由 1981Eh 依 197CEh 設定的三個庫段選取。記錄 +1Bh 為長度、+20h 起為資料；第一趟從 +21h 起，之後各趟從 +20h，長度 0 不發聲（19A0Fh）。四位元先高後低，8000 Hz，值 n 換成 (n−7.5)/8，線性內插到裝置取樣率。重複次數 0 為無限，否則取低位元組，0 當 256。
+- 播放控制（199AEh–199D5h，三個裝置函式相同）：3 先停再播，播放中的是 3 時只接受 3；4 在播放中忽略；0、2 先停再播；1 排入佇列，上限 8 個。原版在 1、2 讓遊戲等，見「刻意不照做」。
+- 混音：音樂增益 0.6、PCM 0.5，相加後截在 ±1。
+- 輸出：預設裝置，要求每次回呼約 20 ms（48 kHz 為 960 畫格；ALSA 的緩衝是兩個週期），裝置不接受或沒給範圍時用裝置預設。合成器在載入 SoundFont 的背景執行緒建好，再送進音訊執行緒。
+
+`tests/audio.rs` 以虛擬時鐘從入口跑 60 秒（標題與展示對戰）：曲子 3 首、PCM 請求 50 個，全部有 Compact PCM 表頭，沒有讀不出的請求；展示對戰的 48 個請求中控制值 0 有 27 個、1 有 2 個、3 有 19 個。以 48 kHz 離線合成，峰值 0.823、削波 0，標題 RMS 0.099、展示對戰 RMS 0.091。同一測試量回呼內的耗時：命令處理最長 0.03 ms，每 10 ms 一塊的合成最長 1.9–3.4 ms，60 秒音訊合計 0.55–0.92 秒（測試機負載下）。合成器原本在回呼內建立，該次命令耗時 5.68 ms，因此移出。
+
+建置與測試都在 Docker：`tools/docker/desktop.Dockerfile`（`sf-rust-desktop:1.99.1-bookworm-r2`：Linux 建置依賴、mingw-w64、Xvfb、xdotool；r2 加入 PulseAudio 與 ALSA 的 pulse 外掛）與 `tools/docker/wine.Dockerfile`（`sf-rust-wine:noble-r1`，Wine 9.0；bookworm 的 Wine 8.0 沒有 Rust 標準庫需要的 bcryptprimitives.dll）。`tools/desktop/gui_smoke.sh` 在 Xvfb 以 XTest 鍵盤事件走正常路徑：視窗出現、標題截圖、閒置進展示對戰（以 1P 生命條判斷）、按鍵中止回標題、左鍵選離開、Enter 後以 0 結束，最後核對原版目錄雜湊不變。Linux 原生與 Windows（Wine）兩份收據都通過，存在 `workplace/rust-remake/desktop-smoke/`。Wine 容器沒有音訊裝置，程式報告沒有聲音後照常從啟動走到離開（`windows-audio-v2`），這是沒有裝置時的路徑。Wine 不能代替 Windows 真機驗收。
+
+Linux 的 gui_smoke 另起私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，parec 錄 monitor，量標題與展示對戰兩段。定版程式連跑 4 次（`desktop-smoke/linux-audio-buf1`–`buf4`）都通過：標題 RMS 0.102–0.103、展示對戰 RMS 0.073–0.170（展示的角色隨機），削波 0。錄到的是程式實際送出的聲音，不能代替喇叭與人耳。
+
+- 斷音：測試容器限 2 顆 CPU，PulseAudio 伺服器、Xvfb 與截圖處理都在容器內。用裝置預設緩衝時，7 次中 4 次回報欠載，5 次有 11–101 ms 的全零段；其中 3 次另有 `snd_pcm_avail_delay` 反覆回 EIO（206 到 2048 次以上），EIO 與全零段的時點不對應，之間聲音照常。改為每次回呼約 20 ms 後，4 次中 1 次回報欠載，2 次有 29–40 ms 的全零段，沒有 EIO。部分全零段沒有對應的欠載回報，可能出在伺服器端；斷音與 EIO 的原因都沒有和測試環境分離，實機的情形未知。
+- 錯誤訊息：同一訊息只印第 1、2、4、8…次。
+- 離開：改版途中第一次錄音（v1）按 Enter 後 15 秒內沒有結束，當時沒有記錄執行緒狀態；之後 11 次未重現。離開時主執行緒只在關閉音訊串流時等其他執行緒：cpal 要 join 音訊執行緒並關閉裝置。關閉因此移到另一執行緒，最多等 2 秒〔強推論：卡住當時的等待點沒有取得〕。gui_smoke 逾時會記下各執行緒的等待點與程式輸出。
+
+macOS：`tools/docker/osxcross.Dockerfile`（`sf-rust-osxcross:1.99.1-sdk15.5-r1`，工具鏈取自 crazymax/osxcross:15.5-debian；映像含 Apple SDK，只供本機使用，不推送、不匯出）與 `tools/desktop/build_macos.sh` 建出 x86_64 與 arm64，以 lipo 合成 universal。靜態檢查寫進 `workplace/rust-remake/desktop-build/macos/check.txt`：兩種架構、最低系統 11.0、SDK 15.5，arm64 有 LC_CODE_SIGNATURE，動態依賴只有 `/usr/lib` 與 `/System/Library`（含 CoreAudio、AudioToolbox）；universal 檔 SHA-256 `0eb8d2a3…8b35`。Linux 上無法執行 macOS 程式，真機啟動與發聲未驗。
 
 ## 已知差異
 
 ### 刻意不照做
 
-（尚無）
+- 音效裝置：桌面 Host 對裝置偵測回 0、PCM 忙碌回 0，與對拍環境相同，聲音由 `Host::audio` 的請求另外發出。有裝置的實機上，遊戲會等音效：控制值 1 在 198C3h 等前一段播完，控制值 2 在 19AA9h 等這一段播完，101D6h 載入下一個 PCM 前等播完。桌面版都不等，控制值 1 改為排入佇列。有裝置的分支沒有對拍收據，照做會讓遊戲時序離開已驗的路徑。
 
 ### 對拍環境與桌面環境不同
 
-- dosgolem 沒有音效裝置，driver 偵測回 0，driver 全程不啟動。對拍涵蓋不到「有裝置」的分支；桌面版有裝置時，依賴 driver 狀態的遊戲分支要另外驗證。音效依規格 050 只在呼叫層對齊。
+- dosgolem 沒有音效裝置，driver 偵測回 0，driver 全程不啟動。桌面版同樣回報沒有裝置（見「刻意不照做」），遊戲只走對拍過的分支。音效依規格 050 只在呼叫層對齊。
 - 進入點前空閒記憶體的殘值由 trace 的 `I` 記錄給出，全部 trace 相同：runtime 線性 1158Ch 起的 `30 01`。桌面版沿用這組值（`sf_desktop::INITIAL_MEMORY`），真機的殘值未查證。
 - INT 9 是 BIOS 時，dosgolem 不送 IRQ1，按鍵直接進 BIOS 鍵盤緩衝；真機由 BIOS 的 INT 9 放進同一個緩衝。兩者對比較域沒有差別，緩衝本身不在比較域。dosgolem 這條路徑也不更新 BDA 的 Shift 旗標（0040:0017h），錄製器自行追蹤 Shift；IDA 清單中 SF.EXE 沒有任何指令引用 0040:0017h。桌面版的 `bios_key` 依 IBM BIOS 鍵盤表與 Shift 狀態把掃描碼換成字元。
 - 排行榜以 INT 21h AH=2Ch 的 DOS 時間等待（17C71h）。dosgolem 的時間是固定起點加 BIOS tick 數乘 5.493 百分之一秒，隨指令數前進；真機隨實際時間前進。對拍時讀到的時間由 trace 給出。桌面版的 BIOS tick 從主機的 UTC 時刻換算起點，之後隨實際時間前進，DOS 時間由同一計數換算；只影響亂數初值與相對等待。
@@ -375,6 +396,8 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 ### remake-owned
 
 - 音效 driver 的硬體時序：依 MPU-401、PIT、喇叭的公開規格近似。
+- 桌面版的發聲：音樂以 FluidR3_GM 合成（不是原機音源），PCM 線性內插到裝置取樣率，音樂與 PCM 的增益 0.6、0.5，控制值 1 的佇列上限 8 個，每次回呼約 20 ms。
+- 桌面版的錯誤處理：音訊錯誤訊息的節流（同一訊息印第 2 的冪次），離開時關閉音訊最多等 2 秒。
 - 桌面版的忙碌輪詢讓出時間（1 ms）與判定門檻（連續 256 次讀取），以及鍵盤自動重複在批次交付時的時刻：真機的忙碌迴圈不讓出處理器，這些值不影響遊戲狀態的演進順序，只影響處理器用量與按鍵到達的同步點。
 
 ## 權利

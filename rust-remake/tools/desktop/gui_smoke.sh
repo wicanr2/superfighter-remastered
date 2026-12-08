@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Docker 內 Xvfb 跑桌面版正常玩家路徑。
 # 用法：tools/desktop/gui_smoke.sh 輸出名稱 [windows]
-# linux：workplace/rust-remake/target/release/sf-desktop，映像 sf-rust-desktop:1.99.1-bookworm-r1。
+# linux：workplace/rust-remake/target/release/sf-desktop，映像 sf-rust-desktop:1.99.1-bookworm-r2；
+#   workplace/rust-remake/soundfont/FluidR3_GM.sf2 存在時另錄實際音訊輸出並量音量。
 # windows：target/x86_64-pc-windows-gnu/release/sf-desktop.exe 以 Wine 執行，映像 sf-rust-wine:noble-r1；
 # 不能代替 Windows 真機驗收。
 set -euo pipefail
@@ -11,7 +12,8 @@ work="$project/workplace/rust-remake"
 orig="$project/workplace/orig"
 name="${1:?輸出名稱}"
 case "${2:-linux}" in
-  linux) bin=target/release/sf-desktop; image=sf-rust-desktop:1.99.1-bookworm-r1; extra=() ;;
+  linux) bin=target/release/sf-desktop; image=sf-rust-desktop:1.99.1-bookworm-r2; extra=()
+    if test -f "$work/soundfont/FluidR3_GM.sf2"; then extra=(--audio /work/soundfont/FluidR3_GM.sf2); fi ;;
   windows) bin=target/x86_64-pc-windows-gnu/release/sf-desktop.exe; image=sf-rust-wine:noble-r1; extra=(--wine) ;;
   *) echo "平台只能是 linux 或 windows" >&2; exit 2 ;;
 esac

@@ -1,7 +1,9 @@
 """Xvfb 內啟動 sf-desktop，以 XTest 鍵盤事件走正常玩家路徑並截圖。只在 Docker 內執行。
 
-用法：gui_smoke.py BINARY ORIG OUT [--wine]
+用法：gui_smoke.py BINARY ORIG OUT [--wine] [--audio SOUNDFONT]
 --wine 以 Wine 執行 Windows 版（不能代替 Windows 真機驗收）。
+--audio 啟動私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，以 parec 錄 monitor；
+結束後量標題與展示對戰兩段的音量。錄到的是實際輸出，不能代替喇叭與人耳。
 步驟：開機到標題截圖；閒置進展示對戰截圖；按任一鍵中止展示回標題；左鍵選「離開」、Enter，
 程式以 0 結束。另核對原版目錄雜湊不變、存檔目錄在啟動時建立。
 """
@@ -10,6 +12,7 @@ from pathlib import Path
 
 binary, orig, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 wine = "--wine" in sys.argv[4:]
+soundfont = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else None
 out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ, DISPLAY=":91")
 if wine:
@@ -81,14 +84,54 @@ def hp_bars():
     return hit / total
 
 
+RATE = 48000
+
+
+def start_audio():
+    """私有 PulseAudio：null sink「cap」為預設輸出，parec 把它的 monitor 錄成 16 位元立體聲。"""
+    home, rt = Path("/tmp/home"), Path("/tmp/pulse-rt")
+    home.mkdir(exist_ok=True)
+    rt.mkdir(mode=0o700, exist_ok=True)
+    (home / ".asoundrc").write_text("pcm.!default { type pulse }\nctl.!default { type pulse }\n")
+    env.update(HOME=str(home), XDG_RUNTIME_DIR=str(rt), SF_SOUNDFONT=soundfont)
+    pulse = subprocess.Popen(["pulseaudio", "-n", "--daemonize=no", "--exit-idle-time=-1", "--use-pid-file=no",
+                              "-L", "module-native-protocol-unix",
+                              "-L", f"module-null-sink sink_name=cap rate={RATE} channels=2"],
+                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        if subprocess.run(["pactl", "info"], env=env, capture_output=True).returncode == 0:
+            break
+        time.sleep(0.1)
+    subprocess.run(["pactl", "set-default-sink", "cap"], env=env, check=True, capture_output=True)
+    rec = subprocess.Popen(["parec", "-d", "cap.monitor", "--format=s16le", f"--rate={RATE}", "--channels=2",
+                            "--latency-msec=20"], env=env, stdout=open(out / "audio.raw", "wb"))
+    note("PulseAudio 與錄音啟動")
+    return pulse, rec, time.monotonic()
+
+
+def audio_stats(raw, start, a, b):
+    """錄音中 [a, b)（monotonic 秒）一段的 RMS 與峰值，滿刻度為 1。"""
+    i, j = (max(0, int((x - start) * RATE)) * 4 for x in (a, b))
+    seg = raw[i:j]
+    n = len(seg) // 2
+    if n == 0:
+        return 0.0, 0.0
+    v = struct.unpack(f"<{n}h", seg[:n * 2])
+    return (sum(x * x for x in v) / n) ** 0.5 / 32768, max(abs(x) for x in v) / 32768
+
+
 t0 = time.monotonic()
 before = tree_hash(orig)
 save = Path("/tmp/sf-save")
 xvfb = subprocess.Popen(["Xvfb", ":91", "-screen", "0", "1280x1024x24", "-nolisten", "tcp"], stderr=subprocess.DEVNULL)
 game = None
+pulse = rec = None
+marks = {}
 result = {"checks": []}
 try:
     time.sleep(1)
+    if soundfont:
+        pulse, rec, rec_start = start_audio()
     if wine:
         subprocess.run(["wineboot", "-i"], env=env, capture_output=True, timeout=180)
         subprocess.run(["wineserver", "-w"], env=env, capture_output=True, timeout=180)
@@ -112,6 +155,14 @@ try:
     result["checks"].append("視窗出現，存檔目錄建立")
     time.sleep(3)
     n, size = shot("title")
+    marks["title"] = time.monotonic()
+    if soundfont:
+        # PulseAudio 端看到的串流：緩衝延遲由 ALSA 的緩衝大小決定。
+        info = subprocess.run(["pactl", "list", "sink-inputs"], env=env, capture_output=True, text=True).stdout
+        (out / "sink-inputs.txt").write_text(info)
+        result["sink_input"] = [l.strip() for l in info.splitlines()
+                                if l.strip().startswith(("Buffer Latency", "Sink Latency", "Sample Specification", "Resample method"))]
+        note(f"PulseAudio 串流：{result['sink_input']}")
     assert hp_bars() < 0.1, "標題畫面誤判為對戰"
     assert size == (960, 720), size
     assert n > 16, "標題畫面顏色太少"
@@ -125,7 +176,10 @@ try:
         n, _ = shot("demo")
         bars = hp_bars()
     assert bars >= 0.5, "展示對戰沒有出現"
+    marks["demo"] = time.monotonic()
+    time.sleep(3)
     result["checks"].append(f"閒置後展示對戰 {n} 色，1P 生命條亮黃 {bars:.0%}")
+    marks["abort"] = time.monotonic()
     xdo("key", "space")
     time.sleep(4)
     n, _ = shot("title-again")
@@ -135,11 +189,42 @@ try:
     time.sleep(0.5)
     shot("quit-selected")
     xdo("key", "Return")
-    code = game.wait(timeout=15)
+    try:
+        code = game.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        # 沒有結束：記下各執行緒的名稱、狀態與核心等待點，供除錯。
+        threads = []
+        for t in sorted(Path(f"/proc/{game.pid}/task").iterdir()):
+            stat = (t / "stat").read_text().rsplit(")", 1)[1].split()[0]
+            threads.append(f"{t.name} {(t / 'comm').read_text().strip()} {stat} {(t / 'wchan').read_text().strip()}")
+        result["threads"] = threads
+        game.kill()
+        o, er = game.communicate()
+        result["game_output"] = (o + er)[-4000:]
+        raise
     stdout, stderr = game.communicate()
     note(f"結束碼 {code}；stdout {stdout.strip()!r}；stderr {stderr.strip()!r}")
     assert code == 0, (code, stderr)
     result["checks"].append("左鍵選離開、Enter 後以 0 結束")
+    if soundfont:
+        assert "沒有聲音" not in stderr and "不發聲" not in stderr, stderr
+        rec.terminate()
+        rec.wait(timeout=10)
+        raw = (out / "audio.raw").read_bytes()
+        seconds = len(raw) / 4 / RATE
+        wall = time.monotonic() - rec_start
+        title = audio_stats(raw, rec_start, marks["title"] + 4, marks["title"] + 18)
+        demo = audio_stats(raw, rec_start, marks["demo"] - 1, marks["abort"])
+        v = struct.unpack(f"<{len(raw) // 2}h", raw[:len(raw) // 2 * 2])
+        clipped = sum(1 for x in v if abs(x) >= 32767)
+        result["audio"] = {"recorded_s": round(seconds, 2), "wall_s": round(wall, 2),
+                           "title_rms": round(title[0], 4), "title_peak": round(title[1], 4),
+                           "demo_rms": round(demo[0], 4), "demo_peak": round(demo[1], 4), "clipped": clipped}
+        note(f"錄音 {seconds:.1f} s／經過 {wall:.1f} s；標題 RMS {title[0]:.4f}；展示對戰 RMS {demo[0]:.4f}；削波 {clipped}")
+        assert title[0] > 0.01, "標題音樂幾乎沒有聲音"
+        assert demo[0] > 0.01, "展示對戰幾乎沒有聲音"
+        assert clipped == 0, "有削波"
+        result["checks"].append(f"實際輸出：標題 RMS {title[0]:.3f}、展示對戰 RMS {demo[0]:.3f}、削波 0")
     assert tree_hash(orig) == before, "原版目錄改變"
     result["checks"].append("原版目錄雜湊不變")
     result["ok"] = True
@@ -157,6 +242,9 @@ finally:
         game.kill()
     if wine:
         subprocess.run(["wineserver", "-k"], env=env, capture_output=True, timeout=30)
+    for p in (rec, pulse):
+        if p and p.poll() is None:
+            p.terminate()
     xvfb.terminate()
     result["log"] = log
     result["wine"] = wine

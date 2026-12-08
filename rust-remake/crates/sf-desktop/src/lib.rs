@@ -1,9 +1,10 @@
 //! 《快打至尊》Rust 重寫版的桌面宿主（規格 051 R5）。
 //!
 //! 遊戲邏輯在 `sf-game`，本 crate 提供它看得到的外界：依真實時間推進的 BIOS tick 與垂直
-//! 回掃、BIOS 鍵盤、INT 33h 滑鼠，以及把原版畫面記憶體掃成 RGB 畫格。視窗與音訊另由
-//! [`host::Platform`] 的實作提供。
+//! 回掃、BIOS 鍵盤、INT 33h 滑鼠、把原版畫面記憶體掃成 RGB 畫格，以及依音效請求發出原曲與
+//! 原 PCM（[`sound`]）。視窗與音訊裝置另由 [`host::Platform`] 的實作與 [`audio_out`] 提供。
 
+pub mod audio_out;
 pub mod bios_kbd;
 pub mod clock;
 pub mod host;
@@ -13,6 +14,7 @@ pub mod mouse;
 pub mod real_platform;
 pub mod screen;
 pub mod sites;
+pub mod sound;
 pub mod virtual_platform;
 
 use std::path::Path;

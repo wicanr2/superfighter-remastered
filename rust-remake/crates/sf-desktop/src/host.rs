@@ -8,12 +8,14 @@
 //! - 掃描碼在同步點交給遊戲：INT 9 是遊戲的 1524Ch 時由它處理，是 BIOS 時放進本模組的
 //!   BIOS 鍵盤緩衝。INT 9 是 BIOS 時，讀取時到達的鍵直接進緩衝，因為 BIOS 中斷隨時會跑。
 //! - 滑鼠位置隨時更新；回呼事件在同步點交付。
-//! - 遊戲連續讀取多次而不經過同步點時是在忙碌輪詢（例如排行榜等 30 秒、等 PCM 播完），
+//! - 遊戲連續讀取多次而不經過同步點時是在忙碌輪詢（例如排行榜等 30 秒），
 //!   每次讀取讓出 1 ms。
+//! - 音效請求在呼叫當下從記憶體取出曲子與 PCM，交給 [`Platform::sound`]（[`crate::sound`]）。
+//!   遊戲讀到的裝置偵測結果仍是「沒有裝置」，與對拍環境相同，遊戲不等 PCM 播完。
 
 use std::collections::{BTreeMap, HashMap};
 
-use sf_machine::{Event, Flow, Halt, Host, Machine, ReadKind, DATA_SEG};
+use sf_machine::{AudioRequest, Event, Flow, Halt, Host, Machine, ReadKind, DATA_SEG};
 
 use crate::bios_kbd::BiosKeyboard;
 use crate::clock;
@@ -21,6 +23,7 @@ use crate::keyboard::{Keyboard, Scan};
 use crate::mouse::MouseState;
 use crate::screen::{self, Frame};
 use crate::sites::{self, Wait};
+use crate::sound::{self, Pcm, Song, Sound};
 
 /// 宿主收到的輸入。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,6 +48,19 @@ pub trait Platform {
     fn wait(&mut self, until: u64) -> Vec<Input>;
     /// 送出一個畫格。
     fn present(&mut self, frame: &Frame);
+    /// 交給音訊輸出。沒有音訊輸出時不做事。
+    fn sound(&mut self, _s: Sound) {}
+}
+
+/// 音效請求的統計。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SoundStats {
+    pub music: u64,
+    pub samples: u64,
+    /// 表頭不是 `Compact PCM File` 的 PCM 請求（仍照 driver 播放）。
+    pub untagged: u64,
+    /// 讀不出曲子或 PCM 的請求與原因。
+    pub rejected: Vec<String>,
 }
 
 /// 垂直回掃脈衝長度：2 掃描線（800 點 ÷ 25.175 MHz × 2）。
@@ -82,6 +98,7 @@ pub struct Desktop<P: Platform> {
     pub watch: Option<u32>,
     pub watched: Vec<u64>,
     pub frames: u64,
+    pub sounds: SoundStats,
 }
 
 impl<P: Platform> Desktop<P> {
@@ -103,6 +120,7 @@ impl<P: Platform> Desktop<P> {
             watch: None,
             watched: Vec::new(),
             frames: 0,
+            sounds: SoundStats::default(),
         }
     }
 
@@ -258,7 +276,8 @@ impl<P: Platform> Host for Desktop<P> {
                 let now = self.platform.now();
                 self.pump(now + 10_000, m, true)?;
             },
-            // 音效裝置尚未接上：回報沒有裝置，PCM 不會在播放中。
+            // 偵測回報沒有裝置，與對拍環境相同：遊戲走對拍過的分支，也不等 PCM 播完。
+            // 聲音由 [`Host::audio`] 的請求另外發出。
             ReadKind::PcmBusy | ReadKind::SoundMidi | ReadKind::SoundDigital => [0; 4],
             ReadKind::DosTime => {
                 let [cx, dx] = clock::dos_time(self.ticks(now));
@@ -271,5 +290,36 @@ impl<P: Platform> Host for Desktop<P> {
 
     fn bios_key(&mut self, code: u8) {
         self.bios.scancode(code);
+    }
+
+    fn audio(&mut self, req: AudioRequest, m: &Machine) {
+        let s = match req {
+            AudioRequest::InitMidi { requested } => Sound::Midi(sound::midi_enabled(requested)),
+            AudioRequest::InitDigital { requested } => Sound::Digital(requested != 0),
+            AudioRequest::PlayMusic { seg, off } => match Song::read(m, seg, off) {
+                Ok(song) => {
+                    self.sounds.music += 1;
+                    Sound::Music(song)
+                }
+                Err(e) => {
+                    self.sounds.rejected.push(format!("曲子 {seg:04X}:{off:04X}：{e}"));
+                    return;
+                }
+            },
+            AudioRequest::StopMusic => Sound::StopMusic,
+            AudioRequest::PlaySample { seg, off, control, repeats } => match Pcm::read(m, seg, off) {
+                Ok(pcm) => {
+                    self.sounds.samples += 1;
+                    self.sounds.untagged += !pcm.tagged as u64;
+                    Sound::Sample { pcm, control, repeats }
+                }
+                Err(e) => {
+                    self.sounds.rejected.push(format!("PCM {seg:04X}:{off:04X}：{e}"));
+                    return;
+                }
+            },
+            AudioRequest::Shutdown => Sound::Shutdown,
+        };
+        self.platform.sound(s);
     }
 }

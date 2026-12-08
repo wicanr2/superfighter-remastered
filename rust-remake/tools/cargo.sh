@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Docker 內執行 cargo。用法：tools/cargo.sh test --workspace
-# 專案唯讀掛載；建置輸出與 cargo 快取寫到 workplace/rust-remake。預設不開網路。
+# 專案唯讀掛載；建置輸出與 cargo 快取寫到 workplace/rust-remake（容器內 /work）。預設不開網路。
+# SF_SOUNDFONT、SF_WAV_OUT 原樣轉入容器，路徑要寫容器內的，例如 /work/soundfont/FluidR3_GM.sf2。
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 project="$(cd "$here/.." && pwd)"
@@ -21,5 +22,6 @@ exec docker run --rm --network none \
   -v "$work:/work" \
   "${orig_args[@]}" \
   -e SF_WORK=/work -e CARGO_HOME=/work/cargo-home -e CARGO_TARGET_DIR=/work/target \
+  -e SF_SOUNDFONT -e SF_WAV_OUT \
   -w /project/rust-remake \
   "$image" timeout 1200 cargo "$1" --offline --locked "${@:2}"

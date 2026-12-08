@@ -1,31 +1,13 @@
 //! seg001 音效 driver 的呼叫層模型。
 //!
-//! 依規格 050／051，driver 只對齊到呼叫層：遊戲發出的請求記入 [`Driver::log`]，
-//! 由前端以原曲與原 PCM 播放。driver 自有狀態（序列器、PCM 指標、CS 變數）不在
-//! 對拍比較域。裝置偵測屬於硬體環境，結果由 [`Host`](sf_machine::Host) 提供：
-//! 對拍時是 dosgolem 的「無裝置」，桌面版依玩家設定。
+//! 依規格 050／051，driver 只對齊到呼叫層：遊戲發出的請求以 [`AudioRequest`] 交給
+//! [`Host::audio`](sf_machine::Host::audio)，由宿主以原曲與原 PCM 發聲。driver 自有狀態
+//! （序列器、PCM 指標、CS 變數）不在對拍比較域。裝置偵測屬於硬體環境，結果由
+//! [`Host`](sf_machine::Host) 提供：對拍時是 dosgolem 的「無裝置」，桌面版也回報無裝置，
+//! 遊戲因此走對拍過的分支。
 
 use crate::{ds, Game};
-use sf_machine::{Flow, ReadKind};
-
-/// 遊戲對 driver 的請求，依發出順序記錄。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Command {
-    /// 1839Eh：依 FIGHT.CFG 位移 20h 的值初始化音樂裝置。
-    InitMidi { requested: u16, detected: u8 },
-    /// 197CEh：依 FIGHT.CFG 位移 21h 的值初始化數位音效，bx 為 PCM 緩衝段。
-    InitDigital { requested: u16, buffer_seg: u16, detected: u8 },
-    /// 182FDh：播放 es:di 的曲子資料。
-    PlayMusic { seg: u16, off: u16 },
-    /// 18381h：停止音樂。
-    StopMusic,
-    /// 1981Eh：播放 PCM 音效，參數見 [`play_sample`]。
-    PlaySample { ax: u16, bx: u16, cx: u16 },
-    /// 19873h：播放 `seg:off` 的 PCM 資料，參數見 [`play_buffer`]。
-    PlayBuffer { seg: u16, off: u16, bx: u16, cx: u16 },
-    /// 184ADh：關閉 driver，還原 INT 61h、INT 1、INT 8 向量與 PIT 頻率。
-    Shutdown,
-}
+use sf_machine::{AudioRequest, Flow, ReadKind};
 
 #[derive(Clone, Debug, Default)]
 pub struct Driver {
@@ -35,7 +17,19 @@ pub struct Driver {
     pub midi_type: u8,
     /// cs:byte_1979Eh：數位音效裝置類別，0 為無。
     pub digital_type: u8,
-    pub log: Vec<Command>,
+    /// cs:word_19810h、19812h、19814h（1981Eh 以 `cs:[bx+1580h]` 讀取）：三個音效庫的段值。
+    /// 197CEh 在數位音效設定非 0 時寫入，與偵測結果無關；沒寫入前是映像初值 64h、C8h、12Ch。
+    pub banks: [u16; 3],
+}
+
+impl Driver {
+    pub fn new() -> Self {
+        Driver { banks: [0x64, 0xC8, 0x12C], ..Default::default() }
+    }
+}
+
+fn request(g: &mut Game, req: AudioRequest) {
+    g.host.audio(req, &g.m);
 }
 
 /// 1839Eh → 183B7h：初始化音樂裝置。暫存器全部保存，遊戲看得到的只有 ds:4657h、ds:4665h。
@@ -49,37 +43,54 @@ pub fn init_midi(g: &mut Game, requested: u16) -> Flow<()> {
     g.audio.midi_type = detected;
     g.audio.installed = true;
     g.set_ds8(ds::DRIVER_INSTALLED, 1);
-    g.audio.log.push(Command::InitMidi { requested, detected });
+    request(g, AudioRequest::InitMidi { requested });
     Ok(())
 }
 
-/// 197CEh：初始化數位音效。
+/// 197CEh：初始化數位音效。`requested` 非 0 時先把 `buffer_seg`、`buffer_seg + 3C0h`、
+/// `buffer_seg + 500h` 存成三個音效庫段（197DBh–197EDh），再呼叫偵測函式（cs:197F8h 表）。
 pub fn init_digital(g: &mut Game, requested: u16, buffer_seg: u16) -> Flow<()> {
+    if requested != 0 {
+        let b0 = buffer_seg;
+        let b1 = b0.wrapping_add(0x3C0);
+        let b2 = b1.wrapping_add(0x140);
+        g.audio.banks = [b0, b1, b2];
+    }
     let detected = g.read(0x197FD, ReadKind::SoundDigital)?[0] as u8;
     g.audio.digital_type = detected;
-    g.audio.log.push(Command::InitDigital { requested, buffer_seg, detected });
+    request(g, AudioRequest::InitDigital { requested });
     Ok(())
 }
 
 /// 182FDh → 18318h：先停止，再在裝置存在時以 INT 61h AH=1 播放。
 pub fn play_music(g: &mut Game, seg: u16, off: u16) -> Flow<()> {
     stop_music(g)?;
-    g.audio.log.push(Command::PlayMusic { seg, off });
+    request(g, AudioRequest::PlayMusic { seg, off });
     Ok(())
 }
 
 /// 18381h：裝置存在時以 INT 61h AH=3 停止。
 pub fn stop_music(g: &mut Game) -> Flow<()> {
-    g.audio.log.push(Command::StopMusic);
+    request(g, AudioRequest::StopMusic);
     Ok(())
+}
+
+/// 1981Eh 的來源選擇：`ax` 的位元 6–7（1983Ch 的 `shr bx` 五次後 `and bx, 6`）選音效庫，
+/// 低 6 位元選庫內偏移表的第幾項（1984Eh `mov ax, [si]`）。回傳 PCM 記錄的段與位移。
+/// 第 4 個音效庫（cs:19816h）沒有任何寫入，原版讀到的是 19817h 的指令 bytes，回傳 `None`。
+pub fn sample_source(g: &Game, ax: u16) -> Option<(u16, u16)> {
+    let bank = *g.audio.banks.get(((ax >> 6) & 3) as usize)?;
+    Some((bank, g.m.mem.r16(bank, (ax & 0x3F) << 1)))
 }
 
 /// 1981Eh（far）：播放一段 PCM 音效。數位音效裝置類別為 0 時 driver 直接返回。
 ///
-/// `ax` 的位元 5–6 選音效庫段（cs:1580h 表），低 6 位元選庫內第幾段；`bx`、`cx`
-/// 原樣傳給裝置函式。呼叫層只記錄請求。
+/// 來源見 [`sample_source`]；`bx`（播放控制）、`cx`（次數）與取樣率 1F40h 傳給裝置函式。
+/// 呼叫層把請求交給宿主。
 pub fn play_sample(g: &mut Game, ax: u16, bx: u16, cx: u16) {
-    g.audio.log.push(Command::PlaySample { ax, bx, cx });
+    if let Some((seg, off)) = sample_source(g, ax) {
+        request(g, AudioRequest::PlaySample { seg, off, control: bx, repeats: cx });
+    }
 }
 
 /// 101F3h：以 bx = 0、cx = 1 播放 `ax` 號音效。
@@ -88,9 +99,9 @@ pub fn play_effect(g: &mut Game, ax: u16) {
 }
 
 /// 19873h（far）：播放 `es:di` 的 PCM 資料。數位音效裝置類別為 0 時直接返回；否則以
-/// dx = 1F40h、`bx`、`cx` 呼叫裝置函式（cs:19862h 表）。呼叫層只記錄請求。
+/// dx = 1F40h、`bx`、`cx` 呼叫裝置函式（cs:19862h 表）。呼叫層把請求交給宿主。
 pub fn play_buffer(g: &mut Game, seg: u16, off: u16, bx: u16, cx: u16) {
-    g.audio.log.push(Command::PlayBuffer { seg, off, bx, cx });
+    request(g, AudioRequest::PlaySample { seg, off, control: bx, repeats: cx });
 }
 
 /// 184ADh（far）：關閉 driver。回傳原版返回時的 AL；`al` 是呼叫前的 AL。
@@ -108,6 +119,6 @@ pub fn shutdown(g: &mut Game, al: u8) -> Flow<u8> {
     g.set_ds8(ds::DRIVER_INSTALLED, 0);
     g.audio.installed = false;
     g.audio.midi_type = 0;
-    g.audio.log.push(Command::Shutdown);
+    request(g, AudioRequest::Shutdown);
     Ok(0x08)
 }
