@@ -46,6 +46,9 @@ pub struct Machine {
     pub dos: dos::Dos,
     pub image: mz::MzImage,
     pub mouse: Mouse,
+    /// INT 9 處理常式（IDA 線性位址）。`None` 表示仍是 BIOS；遊戲在對戰迴圈以
+    /// INT 21h AH=25h 換成自己的 1524Ch（1522Ah），結束時直接寫回向量表（15370h）。
+    pub int9: Option<u32>,
 }
 
 impl Machine {
@@ -65,6 +68,7 @@ impl Machine {
             dos: dos::Dos::new(PSP, original_dir, write_dir),
             image,
             mouse: Mouse::default(),
+            int9: None,
         })
     }
 

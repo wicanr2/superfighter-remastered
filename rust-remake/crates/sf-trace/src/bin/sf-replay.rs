@@ -37,7 +37,10 @@ fn main() -> ExitCode {
     let scratch = std::env::temp_dir().join("sf-replay-write");
     match replay(&orig, &scratch, trace, dump_at) {
         Ok(r) => {
-            println!("同步點相符 {}、讀取 {}、trace 記錄 {}", r.syncs_matched, r.reads_served, r.records);
+            println!(
+                "同步點相符 {}、讀取 {}、按鍵 {}（BIOS {}）、trace 記錄 {}",
+                r.syncs_matched, r.reads_served, r.keys_delivered, r.bios_keys, r.records
+            );
             println!("停止：{:?}", r.halt);
             if let Some(dir) = dump_dir {
                 let _ = std::fs::create_dir_all(&dir);

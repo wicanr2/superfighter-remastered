@@ -1213,3 +1213,15 @@ python3 tools/build_desktop.py verify --output-dir /project/workplace/edge-clip-
 - 工具：新增 `tools/diff_dump.py`、`tools/ida/disasm_blob.py`、`tools/oracle/patch_probe`、`tools/oracle/resident_dump`。一度新增的 `tools/inv_dump.py` 與既有 `tools/re/dump_func.py` 重複，已刪除。
 - 環境：分析、建置、測試、IDA 都在容器內。主機 python3 只用於編輯文件與 JSON。未提交、未推送。
 
+
+## 2026-12-08（續二）：按鍵注入與標題選單對拍
+
+- 提交 `9b6eb8b`、`f3b4bcc` 並推送 `origin/main`。
+- 鍵盤路徑：標題選單直接讀 BDA 41Ah／41Ch 再呼叫 INT 16h；遊戲的 INT 9 處理常式 1524Ch 只在對戰迴圈內由 1522Ah 裝上、15370h 寫回。dosgolem 在 INT 9 仍指向 BIOS stub 時不送 IRQ1，第一次錄製因此報「按鍵沒有在同步點前送達」。錄製器改為依當下向量分流：BIOS 時以 `SendKeys` 把按下碼放進 BDA 緩衝，遊戲 ISR 時以 `KeyDown`／`KeyUp`。K 記錄加上 `bios`／`int9` 欄位。
+- 中斷搶先：hook 在指令前觸發，IRQ 剛好在 hook 位址送達時，IRET 回來會再觸發一次。錄製器以 step guard 比較觸發前後的 IRQ0／IRQ1 計數：同步點保留第一次、略過返回那次；讀取點丟掉被搶先的那次。重構後以舊 sites.json 重錄開機 trace（trace-boot-v3），與 trace-boot-v2 逐 byte 相同；最終版錄製器以新 sites.json 重錄 trace-boot-v4，除 sites 雜湊行外也與 v2 相同。另修正停止點之後同一批指令內仍會寫記錄的問題。
+- Rust：`Machine::int9`、`Host::bios_key`、`ReadKind::MouseState`；`Replay` 把 K 記錄改在同步點快照之後交付，並核對送往 BIOS 的鍵。新增 mouse.rs（105A4h、104D1h）、標題選單 102CAh 與 10479h、10418h，音效呼叫層加 1981Eh／101F3h。主迴圈的四個分派目標改為檢查點。
+- 錄製：sites.json 加 102D5h 回掃與四個分派入口、1035Dh／1036Ch 鍵盤、10378h／10510h 滑鼠。trace-title-idle-v1（無輸入 161 輪逾時到 10752h）與 trace-title-keys-v2（`re/inputs/title-menu-v1.txt`，右右空白左 Enter 到 1072Bh）。按鍵 trace 錄兩次逐 byte 相同。
+- 結果：兩份 trace 第一次重播即全部相符（536、171 個同步點）。反向對照：改一筆鍵值在第 149 點報 program、vram 不同；改一筆 K 的目標報路由不同。`cargo test --workspace` 全過，對拍測試改名 `tests/lockstep.rs`，含三份 trace。
+- 未涵蓋：滑鼠在 dosgolem 固定 (0,0) 無按鍵，10418h 的落點改選與 104D1h 未執行到，列為 worklist `r1-mouse-injection`。dosgolem 重設滑鼠不移動游標；真實驅動程式的重設位置未查證，記於規格 051 已知差異。
+- 文件：規格 051 更新執行模型、K 格式、輸入腳本、R3 收據與已知差異；位址索引補 8 個 DS 欄位與 9 個程式位址；worklist 移除 `r1-key-injection`、`r3-title-menu`，新增 `r1-mouse-injection`、`r3-versus-select`。`tools/re/dump_func.py` 加 `--grep`。
+- 環境：錄製、建置、測試都在容器內，sites.json 也在容器內產生。主機上用 python3 改寫過 sf-machine 的兩個原始檔、讀過一次清單 JSON 的頂層欄位；其餘原始碼與文件用 perl、sed 做文字替換。本輪提交並推送。

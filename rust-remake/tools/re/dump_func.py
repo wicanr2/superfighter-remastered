@@ -5,6 +5,7 @@
     python3 dump_func.py INVENTORY ADDRESSES 0x15d16 0x10793
     python3 dump_func.py INVENTORY ADDRESSES --range 0x1829e 0x182ce
     python3 dump_func.py INVENTORY ADDRESSES --callers 0x15d9f
+    python3 dump_func.py INVENTORY ADDRESSES --grep "2509h|int +33h"
 
 每列格式：IDA 線性位址、runtime CS:IP、原始 bytes、原指令、索引附註。
 DS 偏移以 seg002 起點換算；索引裡未達「已證實」的語意加上警示符號。
@@ -104,6 +105,14 @@ def main(argv):
         items = [i for f in inv["functions"] for i in f["instructions"] if lo <= i["ea"] < hi]
         items += [i for i in inv["orphan_code"] if lo <= i["ea"] < hi]
         print_instructions(sorted(items, key=lambda i: i["ea"]), inv, by_ds, by_lin, dseg)
+        return
+    if args[:1] == ["--grep"]:
+        pat = re.compile(args[1], re.I)
+        items = [(i, f["name"]) for f in inv["functions"] for i in f["instructions"]]
+        items += [(i, "orphan") for i in inv["orphan_code"]]
+        for i, name in sorted(items, key=lambda t: t[0]["ea"]):
+            if pat.search(i["text"]) or pat.search(i["bytes"]):
+                print("%05X in %-10s %-14s %s" % (i["ea"], name, i["bytes"][:14], i["text"]))
         return
     if args[:1] == ["--callers"]:
         ea = int(args[1], 16)

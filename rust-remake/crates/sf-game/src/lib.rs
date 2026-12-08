@@ -10,6 +10,7 @@ pub mod ds;
 pub mod files;
 pub mod gfx;
 pub mod launcher;
+pub mod mouse;
 pub mod title;
 
 pub use sf_machine;
@@ -79,8 +80,11 @@ impl<'h> Game<'h> {
         let events = self.host.sync(site, &self.m)?;
         for e in events {
             match e {
-                // INT 9 處理常式 1524Ch 尚未翻譯。
-                Event::Scancode(_) => return Err(Halt::Unported(0x1524C)),
+                Event::Scancode(code) => match self.m.int9 {
+                    None => self.host.bios_key(code),
+                    // 對戰迴圈裝上的 1524Ch 尚未翻譯。
+                    Some(isr) => return Err(Halt::Unported(isr)),
+                },
             }
         }
         Ok(())

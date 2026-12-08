@@ -1,6 +1,6 @@
 //! 進入點與開機：記憶體配置、洗牌、CPU 校準、音效與滑鼠初始化、主迴圈分派。
 
-use crate::{audio, ds, files, gfx, launcher, title, Game};
+use crate::{audio, ds, files, gfx, launcher, mouse, title, Game};
 use sf_machine::{Flow, Halt, ReadKind, DATA_SEG, PSP};
 
 /// 10793h：SF.EXE 進入點。
@@ -28,14 +28,23 @@ pub fn start(g: &mut Game) -> Flow<()> {
         files::load_sample(g, 3, 0)?;
         title::title(g)?;
         match g.ds16(ds::TOP_MODE) {
-            0 => return Err(Halt::Unported(0x106B8)),
-            1 => return Err(Halt::Unported(0x1072B)),
-            2 => return Err(Halt::Unported(0x105A4)),
-            4 => return Err(Halt::Unported(0x10752)),
+            0 => unported_mode(g, 0x106B8)?,
+            1 => unported_mode(g, 0x1072B)?,
+            2 => {
+                mouse::hide_cursor(g);
+                unported_mode(g, 0x10D42)?
+            }
+            4 => unported_mode(g, 0x10752)?,
             3 => return Err(Halt::Unported(0x10826)),
             _ => {}
         }
     }
+}
+
+/// 尚未翻譯的分派目標：入口是對拍檢查點。
+fn unported_mode(g: &mut Game, site: u32) -> Flow<()> {
+    g.sync(site)?;
+    Err(Halt::Unported(site))
 }
 
 /// 1083Dh：重設滑鼠、關閉 driver、以 INT 21h AH=4Ch 結束。

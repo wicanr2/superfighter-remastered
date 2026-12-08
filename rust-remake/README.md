@@ -49,7 +49,15 @@ SF_ORIG=/path/to/原版目錄 rust-remake/tools/cargo.sh run -p sf-trace --bin s
   /orig /work/oracle/trace-boot-v2/trace.txt
 ```
 
-`SF_ORIG` 也讓 `cargo.sh test --workspace` 跑開機對拍測試。出現不符時，兩端在同一序號存下比較域再比對：
+標題選單之後的路徑需要輸入。`-input` 指定 `re/inputs/` 的按鍵腳本，`-stop-at` 可列多個同步點，停在先到的那個：
+
+```sh
+rust-remake/tools/oracle/run.sh trace_rec trace-title-idle-v1 -stop-at 10752 -budget 600000000
+rust-remake/tools/oracle/run.sh trace_rec trace-title-keys-v2 -stop-at 106B8,1072B,10D42,10752 \
+  -input /project/rust-remake/re/inputs/title-menu-v1.txt
+```
+
+`SF_ORIG` 也讓 `cargo.sh test --workspace` 跑 `lockstep` 測試，重播 `workplace/rust-remake/oracle/` 下的 trace-boot-v2、trace-title-idle-v1、trace-title-keys-v2，缺檔的略過。出現不符時，兩端在同一序號存下比較域再比對：
 
 ```sh
 rust-remake/tools/oracle/run.sh trace_rec trace-boot-v2-dump48 -dump-at 48
@@ -62,4 +70,4 @@ rust-remake/tools/py.sh rust-remake/tools/diff_dump.py workplace/rust-remake/ora
 
 ## 現況
 
-R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。標題選單之後尚未翻譯。
+R2 完成：Rust 從進入點跑到標題選單，52 個同步點與 dosgolem 逐 byte 相同。R3 進行中：標題選單的閒置逾時與鍵盤選擇兩份 trace 逐點相同，分派到各模式入口為止；滑鼠路徑與選角以後尚未翻譯。

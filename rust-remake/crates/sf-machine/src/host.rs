@@ -13,6 +13,8 @@ pub enum ReadKind {
     BiosTick,
     /// INT 33h AX=0000h → [AX, BX]
     MouseReset,
+    /// INT 33h AX=0003h → [BX 按鍵, CX 橫座標, DX 縱座標]
+    MouseState,
     /// BIOS 鍵盤緩衝頭尾 0000:041Ah／041Ch → [頭, 尾]
     KeyBuffer,
     /// INT 16h AH=00h → [AX]
@@ -30,6 +32,7 @@ impl ReadKind {
         match self {
             ReadKind::BiosTick => "bios_tick",
             ReadKind::MouseReset => "mouse_reset",
+            ReadKind::MouseState => "mouse_state",
             ReadKind::KeyBuffer => "key_buffer",
             ReadKind::KeyRead => "key_read",
             ReadKind::PcmBusy => "pcm_busy",
@@ -42,7 +45,8 @@ impl ReadKind {
 /// 同步點交付給遊戲的外部事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
-    /// 鍵盤控制器送出的掃描碼（含放開碼）；遊戲的 INT 9 處理常式在此時執行。
+    /// 鍵盤控制器送出的掃描碼（放開碼 bit 7 為 1）。此刻 INT 9 指向誰就由誰處理：
+    /// 遊戲自己的處理常式（[`Machine::int9`](crate::Machine::int9)）或 BIOS（[`Host::bios_key`]）。
     Scancode(u8),
 }
 
@@ -66,4 +70,7 @@ pub trait Host {
     fn sync(&mut self, site: u32, m: &Machine) -> Flow<Vec<Event>>;
     /// 環境讀取。回傳原版當時讀到的值，依 [`ReadKind`] 說明的順序。
     fn read(&mut self, site: u32, kind: ReadKind, m: &Machine) -> Flow<[u16; 4]>;
+    /// INT 9 仍是 BIOS 時送達的掃描碼。BIOS 把它翻成字元放進 0040:001Eh 的環形緩衝，
+    /// 遊戲之後以 [`ReadKind::KeyBuffer`]／[`ReadKind::KeyRead`] 讀取，所以緩衝屬於宿主。
+    fn bios_key(&mut self, code: u8);
 }

@@ -4,6 +4,12 @@
 // 同步點記錄比較域各區雜湊、DAC 雜湊與顯示幾何；環境讀取點記錄原版當時讀到的值。
 // 比較域定義在 re/compare-domain.txt，與 Rust 端共用。輸出只含雜湊與環境值；
 // -dump-at 另存指定同步點的完整比較域，含原版 bytes，只能留在 workplace。
+//
+// -input 指定輸入腳本（sf-rust-input/1，放在 rust-remake/re/inputs/）。腳本指定的同步點
+// 記錄快照之後送出按鍵並寫出 K 記錄。INT 9 已由遊戲接管時以 KeyDown／KeyUp 在當下的
+// 指令數排入掃描碼，鍵盤中斷在同步點那條指令執行之前送達，錄製器逐一核對；Run 不排
+// typematic 重複碼，所以按住期間不會有腳本以外的掃描碼。INT 9 仍是 BIOS 時，按下碼直接
+// 以 BIOS 字元放進鍵盤緩衝，放開碼不產生字元。K 記錄註明 bios 或 int9。
 package main
 
 import (
@@ -165,6 +171,73 @@ func capture(o *oracle.Oracle, spec string) uint16 {
 	panic("未知取值：" + spec)
 }
 
+// biosStubSeg 是 dosgolem 預設中斷向量所在的段（machine.StubSeg）。INT 9 指向這裡表示
+// 沒有程式接管鍵盤，按鍵由 BIOS 放進鍵盤緩衝。
+const biosStubSeg = 0x0080
+
+// biosKeyName 把掃描碼換成 dosgolem 具名鍵（字元依 IBM BIOS 鍵盤表）。只收錄目前腳本
+// 用到的鍵；其他鍵直接停下，不猜字元。
+func biosKeyName(scan uint8) string {
+	names := map[uint8]string{
+		0x01: "Esc", 0x1C: "Return", 0x39: "Space",
+		0x48: "Up", 0x4B: "Left", 0x4D: "Right", 0x50: "Down",
+	}
+	name, ok := names[scan]
+	if !ok {
+		panic(fmt.Sprintf("掃描碼 %02X 沒有 BIOS 具名鍵對照", scan))
+	}
+	return name
+}
+
+// keyAction 是輸入腳本的一列：第 hit 次記錄同步點 site 之後按下或放開 scan。
+type keyAction struct {
+	site uint32
+	hit  int
+	up   bool
+	scan uint8
+	used bool
+}
+
+// parseInput 讀 sf-rust-input/1：首行為格式名，其餘每列「同步點 第幾次 down|up 掃描碼」，
+// 位址與掃描碼為十六進位，次數從 1 起算，# 之後為註解。同一同步點的多列依檔案順序送出。
+func parseInput(path string) []keyAction {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	lines := strings.Split(string(raw), "\n")
+	if strings.TrimSpace(lines[0]) != "sf-rust-input/1" {
+		panic("輸入腳本不是 sf-rust-input/1")
+	}
+	var out []keyAction
+	for n, line := range lines[1:] {
+		if i := strings.IndexByte(line, '#'); i >= 0 {
+			line = line[:i]
+		}
+		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
+		bad := func(why string) { panic(fmt.Sprintf("輸入腳本第 %d 行：%s", n+2, why)) }
+		if len(f) != 4 {
+			bad("欄位數")
+		}
+		hit, err := strconv.Atoi(f[1])
+		if err != nil || hit < 1 {
+			bad("次數")
+		}
+		if f[2] != "down" && f[2] != "up" {
+			bad("動作")
+		}
+		scan, err := strconv.ParseUint(f[3], 16, 8)
+		if err != nil || scan == 0 || scan >= 0x80 {
+			bad("掃描碼")
+		}
+		out = append(out, keyAction{site: hexAddr(f[0]), hit: hit, up: f[2] == "up", scan: uint8(scan)})
+	}
+	return out
+}
+
 func fileSHA(path string) string {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -179,9 +252,10 @@ func main() {
 	out := flag.String("out", "", "輸出目錄")
 	scratch := flag.String("scratch", "", "可寫暫存目錄")
 	re := flag.String("re", "/project/rust-remake/re", "sites.json 與 compare-domain.txt 所在目錄")
-	stopAt := flag.String("stop-at", "102CA", "第一次到達此同步點後停止")
+	stopAt := flag.String("stop-at", "102CA", "第一次到達這些同步點之一後停止，以逗號分隔")
 	budget := flag.Uint64("budget", 400_000_000, "最多執行指令數")
 	dumpAt := flag.Int("dump-at", -1, "另存此序號同步點的完整比較域")
+	input := flag.String("input", "", "輸入腳本（sf-rust-input/1），在指定同步點按下或放開鍵")
 	flag.Parse()
 	if *out == "" || *scratch == "" {
 		panic("需要 -out 與 -scratch")
@@ -194,6 +268,10 @@ func main() {
 	}
 	if err := json.Unmarshal(raw, &sites); err != nil {
 		panic(err)
+	}
+	var script []keyAction
+	if *input != "" {
+		script = parseInput(*input)
 	}
 
 	o, err := oracle.LoadProgram(filepath.Join(*root, "NOKEY.EXE"), *root, " /y")
@@ -212,13 +290,69 @@ func main() {
 	fmt.Fprintln(w, "meta sf_exe_sha256", fileSHA(filepath.Join(*root, "SF.EXE")))
 	fmt.Fprintln(w, "meta sites_sha256", fileSHA(filepath.Join(*re, "sites.json")))
 	fmt.Fprintln(w, "meta domain_sha256", fileSHA(filepath.Join(*re, "compare-domain.txt")))
+	if *input != "" {
+		fmt.Fprintln(w, "meta input_sha256", fileSHA(*input))
+	}
 
 	started, stop := false, false
 	seq := 0
-	stopSite := hexAddr(*stopAt)
+	stopSites := map[uint32]bool{}
+	for _, s := range strings.Split(*stopAt, ",") {
+		stopSites[hexAddr(s)] = true
+	}
+	stopHit := ""
+	hits := map[uint32]int{}
+
+	// hook 在指令執行前觸發。若那一步改送 IRQ0／IRQ1，指令沒有執行，IRET 回到同一位址時
+	// hook 會再觸發一次。觸發後的下一步以 step guard 比較中斷計數來分辨：
+	// 同步點保留第一次觸發（快照在中斷之前，與 Rust 版在同步點處理事件的順序相同），
+	// 略過 IRET 回來的那一次；讀取點丟掉被搶先的那次，以真正執行時的值為準。
+	// 本錄製器不送滑鼠事件，也沒有週期遠呼叫，所以非同步來源只有 IRQ0 與 IRQ1。
+	type pendingHook struct {
+		lin        uint32
+		sync       bool
+		read       string
+		irq0, irq1 uint64
+	}
+	var pend pendingHook
+	resume, resumeSet := uint32(0), false
+	expectIRQ1 := uint64(0)
+	irqs := func(o *oracle.Oracle) (uint64, uint64) {
+		t, _, _ := o.TimerHealth()
+		return t, o.IRQ1Delivered()
+	}
+	var guard func(o *oracle.Oracle) error
+	guard = func(o *oracle.Oracle) error {
+		o.SetStepGuard(nil)
+		t, k := irqs(o)
+		if t != pend.irq0 || k != pend.irq1 {
+			if pend.sync {
+				resume, resumeSet = pend.lin, true
+			}
+			return nil
+		}
+		if pend.read != "" {
+			fmt.Fprintf(w, "R %d %s\n", seq, pend.read)
+			seq++
+		}
+		if k < expectIRQ1 {
+			return fmt.Errorf("按鍵沒有在同步點 %05X 的指令之前送達：IRQ1 %d／%d", pend.lin+idaToLin, k, expectIRQ1)
+		}
+		return nil
+	}
+	arm := func(o *oracle.Oracle, lin uint32, sync bool, read string) {
+		t, k := irqs(o)
+		pend = pendingHook{lin: lin, sync: sync, read: read, irq0: t, irq1: k}
+		o.SetStepGuard(guard)
+	}
+
 	for _, s := range sites.Sync {
 		site, what := hexAddr(s.Site), s.What
+		lin := site - idaToLin
 		o.OnCall(at(site), func(o *oracle.Oracle) {
+			if stop {
+				return
+			}
 			if site == 0x10793 && !started {
 				started = true
 				// 進入點時比較域內、映像之外的非零初值（前一個程式留下的 bytes）。
@@ -241,6 +375,11 @@ func main() {
 			if !started {
 				return
 			}
+			if resumeSet && resume == lin {
+				resumeSet = false
+				arm(o, lin, true, "")
+				return
+			}
 			var hs []string
 			for _, s := range dom.include {
 				b := dom.region(o, s)
@@ -255,9 +394,44 @@ func main() {
 			}
 			fmt.Fprintf(w, "S %d %05X %s %d %s %016x %s\n", seq, site, what, o.Steps(), strings.Join(hs, " "), fnv64(d), hex.EncodeToString(display(o)))
 			seq++
-			if site == stopSite {
+			hits[site]++
+			if stopSites[site] {
+				stopHit = fmt.Sprintf("%05X", site)
 				stop = true
+				return
 			}
+			for i := range script {
+				a := &script[i]
+				if a.used || a.site != site || a.hit != hits[site] {
+					continue
+				}
+				a.used = true
+				code := a.scan
+				if a.up {
+					code |= 0x80
+				}
+				target := "int9"
+				if o.Word(oracle.Far(0, 9*4+2)) == biosStubSeg {
+					// INT 9 仍是 BIOS：dosgolem 不送 IRQ1，按下碼直接以 BIOS 的字元放進
+					// 0040:001Eh 環形緩衝，放開碼不產生字元。
+					target = "bios"
+					if !a.up {
+						if err := o.SendKeys(biosKeyName(a.scan)); err != nil {
+							panic(err)
+						}
+					}
+				} else {
+					if a.up {
+						o.KeyUp(a.scan)
+					} else {
+						o.KeyDown(a.scan)
+					}
+					expectIRQ1++
+				}
+				fmt.Fprintf(w, "K %d %02X %s\n", seq, code, target)
+				seq++
+			}
+			arm(o, lin, true, "")
 		})
 	}
 	for _, r := range sites.Reads {
@@ -267,15 +441,14 @@ func main() {
 			hook = hexAddr(r.After)
 		}
 		o.OnCall(at(hook), func(o *oracle.Oracle) {
-			if !started {
+			if !started || stop {
 				return
 			}
 			var vs []string
 			for _, v := range values {
 				vs = append(vs, fmt.Sprintf("%04X", capture(o, v)))
 			}
-			fmt.Fprintf(w, "R %d %05X %s %s\n", seq, site, kind, strings.Join(vs, " "))
-			seq++
+			arm(o, hook-idaToLin, false, fmt.Sprintf("%05X %s %s", site, kind, strings.Join(vs, " ")))
 		})
 	}
 
@@ -286,12 +459,18 @@ func main() {
 			break
 		}
 		if stop {
-			reason = "stop-at " + *stopAt
+			reason = "stop-at " + stopHit
 			break
 		}
 	}
 	fmt.Fprintf(w, "END %d %s\n", o.Steps(), reason)
 	w.Flush()
 	f.Close()
+	for _, a := range script {
+		if !a.used {
+			fmt.Fprintf(os.Stderr, "輸入腳本未用到：%05X 第 %d 次 %s %02X\n", a.site, a.hit, map[bool]string{true: "up", false: "down"}[a.up], a.scan)
+			os.Exit(1)
+		}
+	}
 	fmt.Println("ok", seq, reason)
 }

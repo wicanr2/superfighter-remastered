@@ -21,7 +21,9 @@ pub const FILE_HANDLE: u16 = 0x0016;
 pub const TOP_MODE: u16 = 0x0018;
 /// word_1A42A：每次回到標題前清零的計數。〔強推論〕
 pub const FRAME_COUNTER: u16 = 0x001A;
-/// 上次滑鼠按鍵狀態（17C71h）。〔強推論〕
+/// 標題選單色號 33h 閃爍的步數，0–15 循環（102CAh）。〔已證實〕
+pub const MENU_BLINK_STEP: u16 = 0x001C;
+/// 上次滑鼠按鍵狀態（102CAh、17C71h 比較變化）。〔已證實（標題選單用法）〕
 pub const MOUSE_BUTTONS: u16 = 0x001E;
 /// INT 33h AX=0 的回傳值，非零表示有滑鼠。〔已證實〕
 pub const MOUSE_PRESENT: u16 = 0x0020;
@@ -39,12 +41,26 @@ pub const SHUFFLE_TEMP: u16 = 0x003E;
 pub const PALETTE: u16 = 0x0048;
 /// 漸變計算用的色盤。〔強推論〕
 pub const FADE_PALETTE: u16 = 0x0348;
-/// 滑鼠游標是否顯示（104D1h 讀）。〔強推論〕
+/// 非零時游標不在畫面上：105A4h 還原背景後減 1，104D1h 畫上後清零。〔已證實（寫入點）〕
+pub const CURSOR_HIDDEN: u16 = 0x0648;
+/// 非零時 104D1h 才重畫游標；重畫期間與 105A4h 清零。〔已證實（寫入點）〕
 pub const MOUSE_CURSOR_ON: u16 = 0x064A;
 /// 101FFh 洗牌的被除數。〔已證實〕
 pub const SHUFFLE_SEED: u16 = 0x064C;
 /// 101FFh 洗牌結果的前四個數字組成的值。〔已證實〕
 pub const SHUFFLE_VALUE: u16 = 0x0650;
+/// 游標左上角在 A000h 的位移（104D1h 寫）。〔已證實〕
+pub const CURSOR_POS: u16 = 0x0654;
+/// 游標底下 16×16 的畫面背景（104D1h 存、105A4h 還原）。〔已證實〕
+pub const CURSOR_BACKGROUND: u16 = 0x0656;
+/// 游標黑色遮罩 16 字組，位元 0 處畫色號 0（104D1h）。〔已證實〕
+pub const CURSOR_BLACK_MASK: u16 = 0x07C0;
+/// 游標白色遮罩 16 字組，位元 1 處畫色號 FFh（104D1h）。〔已證實〕
+pub const CURSOR_WHITE_MASK: u16 = 0x07E0;
+/// 標題選單四個選項框，每項 x0、y0、x1、y1 四個字組（10418h、10479h）。〔已證實（用法）〕
+pub const MENU_BOXES: u16 = 0x0800;
+/// 標題選單選項框閃爍色表，每 4 byte 一組 RGB（102CAh）。〔已證實〕
+pub const MENU_BLINK_COLOURS: u16 = 0x0820;
 /// 配置失敗訊息（'$' 結尾）。〔已證實〕
 pub const MSG_NO_MEMORY: u16 = 0x0756;
 /// 音樂各曲長度表。〔強推論〕

@@ -19,6 +19,8 @@ pub enum Command {
     PlayMusic { seg: u16, off: u16 },
     /// 18381h：停止音樂。
     StopMusic,
+    /// 1981Eh：播放 PCM 音效，參數見 [`play_sample`]。
+    PlaySample { ax: u16, bx: u16, cx: u16 },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -66,4 +68,17 @@ pub fn play_music(g: &mut Game, seg: u16, off: u16) -> Flow<()> {
 pub fn stop_music(g: &mut Game) -> Flow<()> {
     g.audio.log.push(Command::StopMusic);
     Ok(())
+}
+
+/// 1981Eh（far）：播放一段 PCM 音效。數位音效裝置類別為 0 時 driver 直接返回。
+///
+/// `ax` 的位元 5–6 選音效庫段（cs:1580h 表），低 6 位元選庫內第幾段；`bx`、`cx`
+/// 原樣傳給裝置函式。呼叫層只記錄請求。
+pub fn play_sample(g: &mut Game, ax: u16, bx: u16, cx: u16) {
+    g.audio.log.push(Command::PlaySample { ax, bx, cx });
+}
+
+/// 101F3h：以 bx = 0、cx = 1 播放 `ax` 號音效。
+pub fn play_effect(g: &mut Game, ax: u16) {
+    play_sample(g, ax, 0, 1);
 }

@@ -1,6 +1,6 @@
 # 051：Rust 原生核心與逐 tick 對拍
 
-狀態：DRAFT。R1 與 R2（開機到標題選單）已達完成條件。決定來源見 [ADR 0001](../adr/0001-rust-native-core.md)。
+狀態：DRAFT。R1 與 R2（開機到標題選單）已達完成條件；R3 的標題選單鍵盤與逾時路徑已逐點一致。決定來源見 [ADR 0001](../adr/0001-rust-native-core.md)。
 
 ## 範圍
 
@@ -55,7 +55,8 @@ rust-remake/
 原版是循序程式，以忙等迴圈等硬體。Rust 版保留同樣的循序結構，忙等改成呼叫 `Host`：
 
 - `Host::sync(site)`：同步點。原版在此等硬體（回掃、BIOS tick）或到達檢查點。回傳在此交付的輸入事件。
-- `Host::read(site, kind)`：環境讀取。值取決於外界：BIOS tick、滑鼠重設、BIOS 鍵盤緩衝、PCM 忙碌、音效裝置偵測。
+- `Host::read(site, kind)`：環境讀取。值取決於外界：BIOS tick、滑鼠重設與位置、BIOS 鍵盤緩衝、PCM 忙碌、音效裝置偵測。
+- `Host::bios_key(code)`：INT 9 仍是 BIOS 時送達的掃描碼。BIOS 鍵盤緩衝屬於宿主，遊戲之後經 `read` 讀取。
 
 同步點與讀取點逐一列在 `re/sites.json`，每點註明原指令位址、取值方式與證據。新增時兩端同時生效。
 
@@ -64,7 +65,16 @@ Host 有兩種實作：
 - 對拍 Host（`sf_trace::Replay`）：依 trace 交付原版當時讀到的值與輸入，並比對狀態。
 - 桌面 Host：依真實時間與鍵盤，送畫面給視窗執行緒（R5）。
 
-非同步中斷（鍵盤 ISR）在 Rust 版只在同步點執行。對拍時 dosgolem 端也只在同步點注入按鍵，所以兩邊 ISR 執行的位置相同。按鍵注入尚未實作，見 worklist `r1-key-injection`。
+按鍵只在同步點送達，交給當下 INT 9 的擁有者：
+
+| INT 9 | 何時 | Rust 版 | dosgolem 錄製 |
+|---|---|---|---|
+| BIOS | 開機、標題選單、選角等選單 | `Host::bios_key`；字元由之後的 `key_buffer`／`key_read` 讀取取得 | 不送 IRQ1；按下碼以 BIOS 字元直接放進 0040:001Eh 環形緩衝，放開碼不產生字元 |
+| 遊戲 1524Ch | 對戰迴圈 15D16h 內：1522Ah 裝上，15370h 寫回 | `Machine::int9` 記錄擁有者，`Game::sync` 在同步點執行 ISR 翻譯 | `KeyDown`／`KeyUp` 在同步點的指令數排入，IRQ1 在同步點那條指令執行前送達 |
+
+dosgolem 的 hook 在指令執行前觸發。若那一步改送 IRQ0 或 IRQ1，指令沒有執行，IRET 回到同一位址時 hook 會再觸發。錄製器在觸發後的下一步比較中斷計數來分辨：同步點保留第一次（快照在中斷之前，與 Rust 版在同步點先比對、再處理事件的順序相同），略過 IRET 回來那次；讀取點丟掉被搶先的那次，以指令真正執行時的值為準。錄製器不送滑鼠事件，也沒有週期遠呼叫，非同步來源只有 IRQ0 與 IRQ1。滑鼠注入見 worklist `r1-mouse-injection`。
+
+輸入腳本放 `rust-remake/re/inputs/`，格式 `sf-rust-input/1`：每列「同步點 第幾次 down|up 掃描碼」，次數從該同步點第一次記錄起算，同一點多列依檔案順序送出。腳本未用完時錄製器以失敗結束。
 
 ## 對拍契約
 
@@ -72,16 +82,16 @@ trace 由 `rust-remake/tools/oracle/trace_rec` 在 dosgolem 產生，格式 `sf-
 
 | 行 | 意義 |
 |---|---|
-| `meta <鍵> <值>` | SF.EXE、sites.json、compare-domain.txt 的 SHA-256 |
+| `meta <鍵> <值>` | SF.EXE、sites.json、compare-domain.txt 與輸入腳本（有時）的 SHA-256 |
 | `I <線性> <hex>` | 進入點時比較域內、映像以外的非零初值（前一個程式留下的 bytes） |
 | `S <序號> <site> <名稱> <指令數> <各區雜湊…> <DAC 雜湊> <顯示>` | 同步點 |
 | `R <序號> <site> <種類> <值…>` | 環境讀取，十六進位 |
-| `K <序號> <掃描碼>` | 在下一個同步點交付的按鍵 |
+| `K <序號> <掃描碼> <bios\|int9>` | 前一個同步點快照之後送達的按鍵；放開碼 bit 7 為 1；末欄是原版當時 INT 9 的擁有者 |
 | `END <指令數> <原因>` | 錄製結束 |
 
 雜湊為 FNV-1a 64。DAC 以 6 位元值計算。顯示欄為 8 byte：模式、有效旗標、起點、列距、高度，公式同 dosgolem `LinearScanout`。
 
-Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每個同步點檢查位址序列與全部雜湊；每次讀取檢查位址與種類，再交付 trace 的值。第一個不符處回報不同的區域名稱。要定位到 byte 時，兩端以 `-dump-at N`／`--dump-at N` 存下同一點的比較域，再用 `rust-remake/tools/diff_dump.py` 列出不同區段及其 DS 位移與 IDA 位址。
+Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每個同步點檢查位址序列與全部雜湊，再交付緊接的 `K` 記錄；每次讀取檢查位址與種類，再交付 trace 的值。`K` 標為 `bios` 的鍵必須在下一次同步或讀取前交給 `Host::bios_key`，標為 `int9` 的鍵不得交給它。第一個不符處回報不同的區域名稱。要定位到 byte 時，兩端以 `-dump-at N`／`--dump-at N` 存下同一點的比較域，再用 `rust-remake/tools/diff_dump.py` 列出不同區段及其 DS 位移與 IDA 位址。
 
 比較域見 `re/compare-domain.txt`：
 
@@ -115,9 +125,9 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 | 階段 | 內容 | 完成條件 | 現況 |
 |---|---|---|---|
 | R0 清單 | IDA 全函式匯出、中斷入口補建、函式分類 | 每個函式有分類與狀態；未定義區段有說明 | 匯出完成；分類未做 |
-| R1 平台與 trace | `sf-machine`、`sf-trace`、dosgolem trace 產生器 | 一段正常啟動 trace 可被 Rust 端讀入並逐點比對 | 完成；按鍵注入未做 |
+| R1 平台與 trace | `sf-machine`、`sf-trace`、dosgolem trace 產生器 | 一段正常啟動 trace 可被 Rust 端讀入並逐點比對 | 完成；按鍵注入完成，滑鼠注入未做 |
 | R2 開機與選單 | `start`、初始化、標題 | 正常啟動到標題選單逐點一致 | 完成：trace-boot-v2 的 52 個同步點全同 |
-| R3 對戰 | 標題選單、選角、對戰迴圈、角色、碰撞、AI、HUD | 單打與雙打各一場完整對戰逐點一致 | 未開始 |
+| R3 對戰 | 標題選單、選角、對戰迴圈、角色、碰撞、AI、HUD | 單打與雙打各一場完整對戰逐點一致 | 進行中：標題選單的鍵盤與逾時路徑完成；滑鼠路徑、選角以後未做 |
 | R4 全流程 | 結果、接關、魔王、結局、離開 | 每條分支至少一條 trace 逐點一致 | 未開始 |
 | R5 原貌前端 | 視窗、鍵盤、原音、速度模型、三平台建置 | 正常玩家從啟動玩到離開，原版檔案雜湊不變 | 未開始 |
 | 第二期 | HD、手把、快捷、練習模式 | 另開規格 | 未開始 |
@@ -131,9 +141,26 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 | trace | `workplace/rust-remake/oracle/trace-boot-v2/trace.txt`，SHA-256 `2674e15de0e50b55486224eddee59c6c9e6adfc4c18bb9d5926247e7c492fef0` |
 | 內容 | 99 筆記錄：52 個同步點、47 次讀取；`END 27200000 stop-at 102CA` |
 | 決定性 | 加 `-dump-at 48` 重錄，trace 逐 byte 相同 |
-| Rust 結果 | `sf-replay` 與 `boot_reaches_title_in_lockstep`：52 點全同，停在 `TraceEnd` |
+| Rust 結果 | `sf-replay` 與 `lockstep` 測試的 `boot_reaches_title`：52 點全同，停在 `TraceEnd` |
 | 反向對照 | 未寫 `SF.COM` 補丁時第 48 點不同，`diff_dump.py` 列出 10 段 64 byte，與補丁表一致 |
 | 翻譯範圍 | 10793、10010、101FF、10050、10152、105DA、15F06、100DE、100B9、10181、101C9、101D6、10634、1013A、1A2A4、1A34C、1A35E、1A292、102A0；音效 driver 只到呼叫層 |
+
+### R3 收據：標題選單
+
+兩份 trace 都以 `sites.json` SHA-256 `c2acfe5dd098ae688aac0a764bb1952c0c257ffaded2db5ac213544099af7d82` 錄製。開機 trace 以前一版錄製，新增的點都在 102CAh 之後，內容不受影響；以新錄製器重錄 trace-boot-v3 與 trace-boot-v2 逐 byte 相同。
+
+| 項目 | 閒置 | 按鍵 |
+|---|---|---|
+| trace | `trace-title-idle-v1`，SHA-256 `5c9e311093e40412f5a3c2bc6cd6b525deb47dd5298c40a4237855a79aea9fc5` | `trace-title-keys-v2`，SHA-256 `9225ea5a3c4b3441d190fda788d23167c347cad01876929c0b6e09ba3dbbe343` |
+| 輸入 | 無 | `re/inputs/title-menu-v1.txt`（SHA-256 `727407a73843a79efcd3b61392a8d38aaaa382c8e5693caeb0f2a5bace04db59`）：右、右、空白、左、Enter |
+| 路徑 | 161 輪無輸入，ds:1Ah 超過 A0h，ds:18h=4，停在 10752h | ds:18h 0→1→2→（空白不動）→1，Enter 選定，停在 1072Bh |
+| 內容 | 536 同步點、369 讀取；`END 231800000 stop-at 10752` | 171 同步點、131 讀取、9 按鍵（全部 bios）；`END 76600000 stop-at 1072B` |
+| 決定性 | — | 兩次錄製逐 byte 相同（trace-title-keys-v2b） |
+| Rust 結果 | `sf-replay` 與 `lockstep` 測試全部相符，停在 `TraceEnd` | 同左，9 鍵全部交給 `Host::bios_key` |
+| 反向對照 | — | 一筆 `key_read` 由 4D00h 改 4B00h：第 149 點 program、vram 不同；一筆 `K` 由 bios 改 int9：重播回報路由不同 |
+| 翻譯範圍 | 102CA、10479、10418、105A4、104D1、101F3、1981E（呼叫層） | 同左 |
+
+滑鼠固定在 (0,0) 無按鍵，所以 10418h 的落點改選與 104D1h 都沒有執行到，見 worklist `r1-mouse-injection`。
 
 ## 已知差異
 
@@ -145,6 +172,8 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 
 - dosgolem 沒有音效裝置，driver 偵測回 0，driver 全程不啟動。對拍涵蓋不到「有裝置」的分支；桌面版有裝置時，依賴 driver 狀態的遊戲分支要另外驗證。音效依規格 050 只在呼叫層對齊。
 - 進入點前空閒記憶體的殘值由 trace 的 `I` 記錄給出。桌面版沿用同一組值，R5 定案。
+- INT 9 是 BIOS 時，dosgolem 不送 IRQ1，按鍵直接進 BIOS 鍵盤緩衝；真機由 BIOS 的 INT 9 放進同一個緩衝。兩者對比較域沒有差別，緩衝本身不在比較域。桌面版的 `bios_key` 依 IBM BIOS 鍵盤表把掃描碼換成字元。
+- dosgolem 的 INT 33h AX=0 不移動游標，初值 (0,0)。真實滑鼠驅動程式重設後的游標位置尚未查證。標題選單每輪以游標位置判斷落點，初值若在選項框內會改選；桌面版的滑鼠初值 R5 依查證結果定案。
 
 ### remake-owned
 

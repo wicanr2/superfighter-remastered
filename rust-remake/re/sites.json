@@ -26,6 +26,31 @@
    "site": "102CA",
    "what": "title_menu",
    "note": "標題選單迴圈入口"
+  },
+  {
+   "site": "102D5",
+   "what": "wait_retrace",
+   "note": "標題選單每輪等垂直回掃（102D0h 迴圈）之後"
+  },
+  {
+   "site": "106B8",
+   "what": "mode0_entry",
+   "note": "主迴圈 ds:18h=0 的分派目標入口（檢查點）"
+  },
+  {
+   "site": "1072B",
+   "what": "mode1_entry",
+   "note": "主迴圈 ds:18h=1 的分派目標入口（檢查點）"
+  },
+  {
+   "site": "10D42",
+   "what": "mode2_entry",
+   "note": "主迴圈 ds:18h=2 時 105A4h 之後的分派目標入口（檢查點）"
+  },
+  {
+   "site": "10752",
+   "what": "mode4_entry",
+   "note": "主迴圈 ds:18h=4 的分派目標入口（檢查點）"
   }
  ],
  "reads": [
@@ -114,6 +139,50 @@
     "AL"
    ],
    "note": "driver 依 FIGHT.CFG 偵測數位音效裝置的結果，0 為無"
+  },
+  {
+   "site": "1035D",
+   "kind": "key_buffer",
+   "capture": "before",
+   "values": [
+    "mem8:0000:041A",
+    "mem8:0000:041C"
+   ],
+   "note": "標題選單：BIOS 鍵盤緩衝頭尾"
+  },
+  {
+   "site": "1036C",
+   "kind": "key_read",
+   "capture": "after",
+   "after": "1036E",
+   "values": [
+    "AX"
+   ],
+   "note": "標題選單：INT 16h AH=0"
+  },
+  {
+   "site": "10378",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "1037A",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "標題選單：INT 33h AX=3"
+  },
+  {
+   "site": "10510",
+   "kind": "mouse_state",
+   "capture": "after",
+   "after": "10512",
+   "values": [
+    "BX",
+    "CX",
+    "DX"
+   ],
+   "note": "游標重畫 104D1h：INT 33h AX=3"
   }
  ]
 }

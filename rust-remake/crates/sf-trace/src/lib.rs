@@ -7,11 +7,12 @@
 //! | `I <線性> <hex>` | 進入點時比較域內、映像以外的非零初值 |
 //! | `S <序號> <site> <what> <指令數> <各區雜湊…> <DAC 雜湊> <顯示>` | 同步點 |
 //! | `R <序號> <site> <kind> <值…>` | 環境讀取，值為十六進位 |
-//! | `K <序號> <掃描碼>` | 在下一個同步點交付的按鍵 |
+//! | `K <序號> <掃描碼> <bios\|int9>` | 前一個同步點快照之後送達的按鍵，十六進位，放開碼 bit 7 為 1；末欄是原版當時 INT 9 的擁有者 |
 //! | `END <指令數> <原因>` | 錄製結束 |
 //!
 //! 格式與比較域定義見 `docs/spec/051-rust-native-core.md` 與 `rust-remake/re/`。
 
+use std::collections::VecDeque;
 use std::path::Path;
 
 use sf_game::Game;
@@ -22,7 +23,8 @@ use sf_machine::{Event, Flow, Halt, Host, Machine, ReadKind};
 pub enum Rec {
     Sync { seq: u32, site: u32, what: String, step: u64, snap: Snapshot },
     Read { seq: u32, site: u32, kind: String, values: Vec<u16> },
-    Key { seq: u32, scancode: u8 },
+    /// `bios` 為真表示原版當時 INT 9 仍是 BIOS。
+    Key { seq: u32, scancode: u8, bios: bool },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -90,6 +92,11 @@ impl Trace {
                 Some("K") => t.records.push(Rec::Key {
                     seq: f[1].parse().map_err(|_| bad("序號"))?,
                     scancode: u8::from_str_radix(f[2], 16).map_err(|_| bad("掃描碼"))?,
+                    bios: match f.get(3).copied() {
+                        Some("bios") => true,
+                        Some("int9") => false,
+                        _ => return Err(bad("按鍵目標")),
+                    },
                 }),
                 Some("END") => t.end = Some((f[1].parse().map_err(|_| bad("指令數"))?, f[2..].join(" "))),
                 Some(other) => return Err(bad(&format!("未知記錄 {other}"))),
@@ -106,6 +113,14 @@ pub struct Replay {
     pos: usize,
     pub syncs_matched: u32,
     pub reads_served: u32,
+    /// 交給遊戲的 K 記錄數。
+    pub keys_delivered: u32,
+    /// 其中送到 BIOS（INT 9 未被遊戲接管）的數目。
+    pub bios_keys: u32,
+    /// 原版送到 BIOS、Rust 尚未交給 [`Host::bios_key`] 的按鍵。
+    bios_pending: VecDeque<u8>,
+    /// Rust 交付按鍵的對象與原版不同時的說明，下一次同步或讀取時回報。
+    route_error: Option<String>,
     /// 指定序號的同步點存下 Rust 端的完整比較域，供與 Go 端 dump 逐 byte 比較。
     pub dump_at: Option<u32>,
     pub dumped: Vec<(String, Vec<u8>)>,
@@ -113,7 +128,19 @@ pub struct Replay {
 
 impl Replay {
     pub fn new(trace: Trace, domain: Domain) -> Replay {
-        Replay { trace, domain, pos: 0, syncs_matched: 0, reads_served: 0, dump_at: None, dumped: Vec::new() }
+        Replay {
+            trace,
+            domain,
+            pos: 0,
+            syncs_matched: 0,
+            reads_served: 0,
+            keys_delivered: 0,
+            bios_keys: 0,
+            bios_pending: VecDeque::new(),
+            route_error: None,
+            dump_at: None,
+            dumped: Vec::new(),
+        }
     }
 
     fn describe(&self) -> String {
@@ -128,15 +155,25 @@ impl Replay {
     fn at_end(&self) -> bool {
         self.pos >= self.trace.records.len()
     }
+
+    /// 上一個同步點送出的按鍵是否都交給了原版當時的 INT 9 擁有者。
+    fn check_route(&mut self) -> Flow<()> {
+        if let Some(e) = self.route_error.take() {
+            return Err(Halt::Mismatch(e));
+        }
+        if !self.bios_pending.is_empty() {
+            return Err(Halt::Mismatch(format!(
+                "原版當時 INT 9 是 BIOS，Rust 沒有把 {:02X?} 交給 BIOS",
+                self.bios_pending
+            )));
+        }
+        Ok(())
+    }
 }
 
 impl Host for Replay {
     fn sync(&mut self, site: u32, m: &Machine) -> Flow<Vec<Event>> {
-        let mut events = Vec::new();
-        while let Some(Rec::Key { scancode, .. }) = self.trace.records.get(self.pos) {
-            events.push(Event::Scancode(*scancode));
-            self.pos += 1;
-        }
+        self.check_route()?;
         let Some(Rec::Sync { seq, site: want, what, snap, .. }) = self.trace.records.get(self.pos).cloned() else {
             return Err(Halt::Mismatch(format!("Rust 到同步點 {site:05X}；{}", self.describe())));
         };
@@ -167,13 +204,34 @@ impl Host for Replay {
         }
         self.pos += 1;
         self.syncs_matched += 1;
+        // 錄製器在快照之後注入按鍵，原版的 INT 9 在執行同步點那條指令之前跑完。
+        let mut events = Vec::new();
+        while let Some(Rec::Key { scancode, bios, .. }) = self.trace.records.get(self.pos) {
+            events.push(Event::Scancode(*scancode));
+            if *bios {
+                self.bios_pending.push_back(*scancode);
+            }
+            self.pos += 1;
+            self.keys_delivered += 1;
+        }
         if self.at_end() {
             return Err(Halt::TraceEnd);
         }
         Ok(events)
     }
 
+    fn bios_key(&mut self, code: u8) {
+        // BIOS 緩衝的內容由之後的 key_buffer／key_read 讀取記錄提供，這裡只核對路由。
+        match self.bios_pending.pop_front() {
+            Some(want) if want == code => self.bios_keys += 1,
+            _ => {
+                self.route_error = Some(format!("Rust 把 {code:02X} 交給 BIOS，原版當時 INT 9 已由遊戲接管"));
+            }
+        }
+    }
+
     fn read(&mut self, site: u32, kind: ReadKind, _m: &Machine) -> Flow<[u16; 4]> {
+        self.check_route()?;
         match self.trace.records.get(self.pos) {
             Some(Rec::Read { site: want, kind: k, values, .. }) if *want == site && k == kind.name() => {
                 let mut out = [0u16; 4];
@@ -194,6 +252,8 @@ pub struct Report {
     pub halt: Halt,
     pub syncs_matched: u32,
     pub reads_served: u32,
+    pub keys_delivered: u32,
+    pub bios_keys: u32,
     pub records: usize,
     pub dumped: Vec<(String, Vec<u8>)>,
 }
@@ -217,5 +277,13 @@ pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>)
             Err(h) => h,
         }
     };
-    Ok(Report { halt, syncs_matched: host.syncs_matched, reads_served: host.reads_served, records, dumped: host.dumped })
+    Ok(Report {
+        halt,
+        syncs_matched: host.syncs_matched,
+        reads_served: host.reads_served,
+        keys_delivered: host.keys_delivered,
+        bios_keys: host.bios_keys,
+        records,
+        dumped: host.dumped,
+    })
 }
