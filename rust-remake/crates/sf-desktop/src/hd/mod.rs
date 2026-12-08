@@ -194,6 +194,8 @@ pub struct Hd {
     /// 上一張整張畫面的合成：（畫面狀態, 寬, 高, 結果）。
     screen_last: Option<(Screen, u32, u32, Arc<Picture>)>,
     screen_now: Option<Screen>,
+    /// 玩家的指標（原版畫面座標）；HD 選角把游標畫在這裡（[`Screen::put_cursor`]）。
+    pub pointer: Option<(u16, u16)>,
 }
 
 /// 畫面緩衝段（ds:0Eh）。
@@ -349,6 +351,7 @@ impl Hd {
             screen_size: (0, 0),
             screen_last: None,
             screen_now: None,
+            pointer: None,
         }
     }
 
@@ -719,6 +722,10 @@ impl Hd {
                 };
                 let label = s.label();
                 self.screen_now = Some(s.clone());
+                let mut s = s;
+                if let Some((x, y)) = self.pointer {
+                    s.put_cursor(x, y);
+                }
                 match self.compose_screen(s, w, h) {
                     Ok(p) => {
                         self.shown = None;

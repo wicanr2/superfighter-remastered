@@ -278,13 +278,44 @@ fn cursor_points(m: &Machine) -> Vec<(u16, u8)> {
 struct Cursor {
     points: Vec<(u16, u8)>,
     colours: [u32; 2],
+    /// 游標左上角的位移（ds:654h），也是指標點。
+    pos: u16,
 }
 
 impl Cursor {
     fn read(m: &Machine) -> Cursor {
         let dac = &m.vga.dac;
-        Cursor { points: cursor_points(m), colours: [rgb6(&dac[0..3]), rgb6(&dac[0xFF * 3..0x100 * 3])] }
+        Cursor {
+            points: cursor_points(m),
+            colours: [rgb6(&dac[0..3]), rgb6(&dac[0xFF * 3..0x100 * 3])],
+            pos: m.mem.r16(DATA_SEG, ds::CURSOR_POS),
+        }
     }
+
+    /// 同一個游標改畫在左上角 `(x, y)`；超出畫面的點不畫（原版在右緣會折到下一列）。
+    fn moved_to(&self, x: u16, y: u16) -> Cursor {
+        let points = self
+            .points
+            .iter()
+            .filter_map(|&(p, c)| {
+                let rel = p.wrapping_sub(self.pos);
+                let (nx, ny) = (x as u32 + (rel % 320) as u32, y as u32 + (rel / 320) as u32);
+                (nx < 320 && ny < 200).then_some(((ny * 320 + nx) as u16, c))
+            })
+            .collect();
+        Cursor { points, colours: self.colours, pos: (y as u32 * 320 + x as u32) as u16 }
+    }
+}
+
+/// 選角的 HD 縮圖：指標 `(x, y)` 落在第幾名角色的縮圖上，與該縮圖的左上角（原版畫面座標）。
+/// 第 0–7 名在原版格框（第 150–182 列）上方 23 列，魔王 8–10 在原版沒有格框（Go 版
+/// `selectionPortraitRect`）。
+pub fn thumb_at(x: u16, y: u16) -> Option<(usize, u16, u16)> {
+    (0..11).find_map(|i| {
+        let (tx, ty) = thumb_rect(i);
+        let (tx, ty) = (tx as u16, ty as u16);
+        (x >= tx && x < tx + 33 && y >= ty && y < ty + 33).then_some((i, tx, ty))
+    })
 }
 
 /// 10479h 的框（標題選取框）：上緣向右 x1 − x0 + 1 點，右緣向下 y1 − y0 − 1 點，再反向。
@@ -864,6 +895,17 @@ impl Screen {
         }
     }
 
+    /// 選角畫面的滑鼠游標改畫在實際指標 `(x, y)`。HD 選角時原版收到的指標位置經過換算
+    /// （縮圖與原版格框不在同一處，見 [`crate::host`]），游標要畫在玩家的指標上。
+    /// 原版沒有畫游標時不畫。
+    pub fn put_cursor(&mut self, x: u16, y: u16) {
+        if let Screen::Selection(s) = self {
+            if !s.cursor_state.points.is_empty() {
+                s.cursor_state = s.cursor_state.moved_to(x, y);
+            }
+        }
+    }
+
     /// 這個畫面用到的美術（[`load_image`] 的鍵）。
     pub fn art_keys(&self) -> Vec<String> {
         match self {
@@ -1415,6 +1457,28 @@ pub fn paint(screen: &Screen, scaled: &Scaled, w: u32, h: u32) -> Result<Vec<u32
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cursor_follows_pointer_and_thumbs() {
+        let pos = 100 * 320 + 50;
+        let c = Cursor { points: vec![(pos, 0), (pos + 320 + 1, 0xFF), (pos + 15, 0)], colours: [0, 0xFFFFFF], pos };
+        let moved = c.moved_to(60, 20);
+        assert_eq!(moved.points, vec![(20 * 320 + 60, 0), (21 * 320 + 61, 0xFF), (20 * 320 + 75, 0)]);
+        // 超出右緣與下緣的點不畫。
+        let edge = c.moved_to(310, 199);
+        assert_eq!(edge.points, vec![(199 * 320 + 310, 0)]);
+        assert_eq!(edge.pos, 199 * 320 + 310);
+        assert_eq!(thumb_at(28, 127), Some((0, 28, 127)));
+        assert_eq!(thumb_at(60, 159), Some((0, 28, 127)));
+        assert_eq!(thumb_at(61, 127), Some((1, 61, 127)));
+        assert_eq!(thumb_at(291, 159), Some((7, 259, 127)));
+        assert_eq!(thumb_at(292, 159), None);
+        assert_eq!(thumb_at(110, 164), Some((8, 110, 164)));
+        assert_eq!(thumb_at(208, 196), Some((10, 176, 164)));
+        assert_eq!(thumb_at(27, 127), None);
+        assert_eq!(thumb_at(100, 163), None);
+        assert_eq!(thumb_at(109, 170), None);
+    }
 
     #[test]
     fn cpm_runs_and_rejects() {

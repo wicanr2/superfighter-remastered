@@ -21,7 +21,9 @@ use sf_machine::{AudioRequest, DrawEvent, Event, Flow, Halt, Host, Machine, Read
 
 use crate::bios_kbd::BiosKeyboard;
 use crate::clock;
+use crate::hd::screens::{thumb_at, Screen};
 use crate::hd::Hd;
+use sf_game::ds::{MOUSE_BUTTONS, SELECT_BOXES, SELECT_CURSOR, TOP_MODE};
 use crate::keyboard::{Keyboard, Scan};
 use crate::mouse::MouseState;
 use crate::pad::{PadCommand, PadLink};
@@ -145,6 +147,12 @@ pub struct Desktop<P: Platform> {
     pub hd: Option<Hd>,
     /// 暫停中要重新掃描（切換了原貌／HD）。
     rescan: bool,
+    /// 玩家的指標（原版畫面座標）。
+    pointer: Option<(u16, u16)>,
+    /// 最後送出的畫格是 HD 選角：原版收到的指標位置要換算（[`Self::original_pointer`]）。
+    hd_selection: bool,
+    /// 點了魔王縮圖後要選的角色（[`Self::select_step`]）。
+    select_target: Option<u16>,
 }
 
 /// 疊加層的內容；相同就不重畫。
@@ -168,6 +176,8 @@ const RESERVED: [Scan; 3] = [Scan::new(0x43), Scan::new(0x44), Scan::new(0x58)];
 const F12: Scan = Scan::new(0x58);
 /// F9：切換練習模式。
 const F9: Scan = Scan::new(0x43);
+/// 111D6h：選角讀 BIOS 鍵盤緩衝（點魔王縮圖後在這裡送鍵）。
+const SELECT_KEYS: u32 = 0x111D6;
 /// 15D9Fh：對戰每格一次的同步點，快捷在這裡推進。
 const BATTLE_FRAME: u32 = 0x15D9F;
 
@@ -208,6 +218,9 @@ impl<P: Platform> Desktop<P> {
             overlay_ui: None,
             hd: None,
             rescan: false,
+            pointer: None,
+            hd_selection: false,
+            select_target: None,
         }
     }
 
@@ -393,6 +406,83 @@ impl<P: Platform> Desktop<P> {
             }
             _ => None,
         };
+        // 這一格是 HD 時依畫面決定；沒合成出 HD 的過渡畫格（換肖像、淡出、素材載入中）沿用上一格。
+        let selection = match self.hd.as_ref() {
+            Some(hd) if hd.enabled => self.frame.hd.as_ref().map(|_| matches!(hd.screen(), Some(Screen::Selection(_)))),
+            _ => Some(false),
+        };
+        if let Some(selection) = selection.filter(|&s| s != self.hd_selection) {
+            self.hd_selection = selection;
+            if !selection {
+                self.select_target = None;
+            }
+            // 指標沒動，原版收到的位置隨畫面重新換算。
+            if let Some((x, y)) = self.pointer {
+                let (ox, oy) = self.original_pointer(x, y, m);
+                let mask = self.mouse.move_to(ox, oy, &m.mouse);
+                self.mouse_event(mask);
+            }
+        }
+    }
+
+    /// HD 選角時原版收到的指標位置。HD 縮圖與原版格框不在同一處（[`thumb_at`]）：指在第
+    /// 0–7 名的縮圖上時，換成原版同一格內的相對位置；其他會落進原版格框的位置移到格框之外。
+    /// 原版的跟隨與點選照舊，魔王的縮圖另由 [`Self::select_step`] 以方向鍵選。
+    /// 其他畫面照原樣。格框取自 ds:12D7h（110E0h 的 8 格，x0、y0、x1、y1）。
+    fn original_pointer(&self, x: u16, y: u16, m: &Machine) -> (u16, u16) {
+        if !self.hd_selection {
+            return (x, y);
+        }
+        let boxes: Vec<[u16; 4]> = (0..8u16)
+            .map(|i| {
+                let b = SELECT_BOXES + i * 8;
+                [0, 2, 4, 6].map(|o| m.mem.r16(DATA_SEG, b + o))
+            })
+            .collect();
+        // 10DF6h 的判斷：x0 ≤ x < x1、y0 ≤ y < y1。
+        let inside = |b: &[u16; 4], x: u16, y: u16| b[0] <= x && b[1] <= y && b[2] > x && b[3] > y;
+        if let Some((c, tx, ty)) = thumb_at(x, y) {
+            let b = boxes.get(c).copied().unwrap_or_default();
+            if b[2] > b[0] && b[3] > b[1] {
+                return ((b[0] + (x - tx)).min(b[2] - 1), (b[1] + (y - ty)).min(b[3] - 1));
+            }
+        }
+        if !boxes.iter().any(|b| inside(b, x, y)) {
+            return (x, y);
+        }
+        let below = boxes.iter().map(|b| b[3]).max().unwrap_or(0);
+        if below < 200 && !boxes.iter().any(|b| inside(b, x, below)) {
+            return (x, below);
+        }
+        (x, boxes.iter().map(|b| b[1]).min().unwrap_or(0).saturating_sub(1))
+    }
+
+    /// 111D6h（選角讀鍵盤緩衝）：點了 HD 縮圖時，緩衝空著就送一次右鍵，游標到了再送 Enter。
+    /// 只經原版的輸入輪詢定位，不直接寫角色（Go 版 `ChooseCharacter`）；原版的右鍵在 0–10 間
+    /// 循環，左鍵到不了魔王。不是單打或雙打、游標超出範圍時取消。
+    ///
+    /// HD 選角的點擊不交給原版：原版以方向鍵移游標時（11273h、112BEh 起的重畫）收起滑鼠游標，之後
+    /// 10DF6h 把 INT 33h 的按鍵狀態（左鍵為 1）原樣當格號傳回，這時點擊就選了 1 號。
+    /// 原版還記著按鍵（ds:1Eh 非 0）時也先不送。
+    fn select_step(&mut self, m: &Machine) {
+        let Some(target) = self.select_target else { return };
+        if !self.bios.is_empty() || m.int9.is_some() || self.mouse.buttons != 0 || m.mem.r16(DATA_SEG, MOUSE_BUTTONS) != 0 {
+            return;
+        }
+        let cursor = m.mem.r16(DATA_SEG, SELECT_CURSOR);
+        if m.mem.r16(DATA_SEG, TOP_MODE) > 1 || cursor > 10 {
+            self.select_target = None;
+            return;
+        }
+        let codes: &[u8] = if cursor != target {
+            &[0xE0, 0x4D, 0xE0, 0xCD]
+        } else {
+            self.select_target = None;
+            &[0x1C, 0x9C]
+        };
+        for &b in codes {
+            self.bios.scancode(b);
+        }
     }
 
     /// F12：切換原貌／HD。只改呈現；遊戲狀態、亂數與設定都不動。
@@ -469,6 +559,10 @@ impl<P: Platform> Desktop<P> {
     }
 
     fn input(&mut self, input: Input, now: u64, m: &Machine, direct: bool) {
+        // 玩家自己按了鍵或切走視窗：點魔王縮圖排的選角取消。
+        if matches!(input, Input::KeyDown(_) | Input::FocusLost) {
+            self.select_target = None;
+        }
         match input {
             Input::KeyDown(F10) => self.toggle_panel(m, direct),
             // 面板開著：按鍵只給面板（路由仍記下實體鍵的按住狀態，關面板後要先全放開）。
@@ -499,11 +593,29 @@ impl<P: Platform> Desktop<P> {
             Input::KeyDown(k) => self.router.key(k, true),
             Input::KeyUp(k) => self.router.key(k, false),
             Input::MouseMove { x, y } => {
-                let mask = self.mouse.move_to(x, y, &m.mouse);
+                self.pointer = Some((x, y));
+                if let Some(hd) = self.hd.as_mut() {
+                    hd.pointer = Some((x, y));
+                }
+                let (ox, oy) = self.original_pointer(x, y, m);
+                let mask = self.mouse.move_to(ox, oy, &m.mouse);
                 self.mouse_event(mask);
             }
             // 暫停中滑鼠鍵不送（Go 版相同）。
             Input::MouseButton { .. } if self.paused => {}
+            // HD 選角：按下不交給原版，左鍵放開時選指標下的縮圖（select_step）。原版只收到
+            // 放開，讓 HD 選角之前按下的鍵不會一直按著。
+            Input::MouseButton { button, down } if self.hd_selection => {
+                if button == 0 && !down {
+                    if let Some((c, _, _)) = self.pointer.and_then(|(x, y)| thumb_at(x, y)) {
+                        self.select_target = Some(c as u16);
+                    }
+                }
+                if !down {
+                    let mask = self.mouse.button(button, false);
+                    self.mouse_event(mask);
+                }
+            }
             Input::MouseButton { button, down } => {
                 let mask = self.mouse.button(button, down);
                 self.mouse_event(mask);
@@ -629,6 +741,7 @@ impl<P: Platform> Host for Desktop<P> {
         let now = self.clock();
         if site == BATTLE_FRAME {
             self.router.frame(&View::read(m));
+            self.select_target = None;
         }
         if !self.paused {
             self.apply(now, m, false);
@@ -645,11 +758,14 @@ impl<P: Platform> Host for Desktop<P> {
         Ok(std::mem::take(&mut self.pending))
     }
 
-    fn read(&mut self, _site: u32, kind: ReadKind, m: &Machine) -> Flow<[u16; 4]> {
+    fn read(&mut self, site: u32, kind: ReadKind, m: &Machine) -> Flow<[u16; 4]> {
         self.reads_since_sync = self.reads_since_sync.saturating_add(1);
         let now = self.clock();
         let until = if self.reads_since_sync > SPIN_READS { now + SPIN_YIELD } else { now };
         self.pump(until, m, true)?;
+        if site == SELECT_KEYS && matches!(kind, ReadKind::KeyBuffer) {
+            self.select_step(m);
+        }
         let now = self.clock();
         Ok(match kind {
             ReadKind::BiosTick => [self.ticks(now) as u16, 0, 0, 0],

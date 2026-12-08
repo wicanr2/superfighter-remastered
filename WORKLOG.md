@@ -1432,3 +1432,11 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - Wine full-local 第一次跑時視窗在等待時間內沒出現、程式被終止，沒有收到輸出；當時 sf-desktop 完整測試容器同時在跑。無其他負載時單獨重跑通過。原因未查明；`gui_smoke.py` 改為終止時也收下程式輸出。失敗紀錄在 `smoke/full-local-windows-x86_64-fail-1/`。
 - worklist：`phase2-release` 依驗收條件完成並移出。剩 `r4-ending-paths`、`r5-real-machines`、`phase2-gamepad-device`。沒有 tag 或 GitHub Release，發布需使用者另行同意。
 - 失誤：在主機帶出 `python3 -c 1`（混在 jq 指令前，沒有作用）；之後主機只跑 docker／git／檔案編輯。
+
+## 2026-12-09（續九）：HD 選角的滑鼠、難度 2 通關探索
+
+- HD 選角的滑鼠：Rust 版把滑鼠交給原版，但 HD 縮圖與原版格框不在同一處（第 0–7 名上移 23 列，魔王在原版沒有格框）。點 HD 縮圖時原版看到的是另一格或沒有格。改為 HD 選角時換算原版收到的指標、點擊由前端以方向鍵與 Enter 選定（規格 053 B「HD 選角的滑鼠」），HD 游標畫在實際指標上。
+  - 第一版在按下時排定目標，同一輪就送右鍵：P2 點小丑卻選到 1 號。原因是原版以方向鍵移游標時收起滑鼠游標，之後 10DF6h 把 INT 33h 按鍵狀態（左鍵 1）當格號傳回。改為點擊不交給原版、放開時排定，原版還記著按鍵時不送。
+  - 整合測試 `selection_thumbnails_click` 選到 3 號與 9 號；游標平移與縮圖範圍另有單元測試。
+- 難度 2 通關探索：`workplace/rust-remake/clear-hard/`，P1 1 號。sf-explore 的 SUMMARY 加電腦難度，迴圈每回合核對為 2；搜尋沒贏時換段長與前瞻重試。通用版（難度、角色兩個參數）與收尾腳本在 `workplace/rust-remake/clear-runs/`，角色 4、6 的結局等鍵沒有專用同步點，收尾先錄一次數出 1A2A1h 的次數。
+- 失誤：又在主機帶出一次 `python3 --version`（混在 grep 指令前，輸出丟棄）。主機只跑 docker／git／sed／grep。

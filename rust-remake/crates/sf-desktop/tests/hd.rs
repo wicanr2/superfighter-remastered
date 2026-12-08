@@ -962,6 +962,51 @@ fn continue_menu_hd() {
     assert!(rec.screen_differ.iter().any(|d| d.0 == "continue" && d.1 > 300), "HD 接關與原貌放大太接近：{:?}", rec.screen_differ);
 }
 
+/// HD 選角的縮圖點選（規格 053 E、規格 025）：HD 縮圖與原版格框不在同一處。雙打時 P1 點鳳凰
+/// （3 號）縮圖的上半部，那裡在原版沒有格框；P2 點小丑（9 號）縮圖，原版沒有魔王格框，而且
+/// 那一點在原版落在第 3 格內。照原樣交給原版時 P1 選不到、P2 會選到 3 號；換算後應選到 3 與 9。
+#[test]
+fn selection_thumbnails_click() {
+    let Some(hd) = load(&assets_dir()) else {
+        eprintln!("略過：缺 SF_ORIG 或 HD 素材");
+        return;
+    };
+    if !assets_dir().join("screens.json").is_file() {
+        eprintln!("略過：缺畫面 HD 素材");
+        return;
+    }
+    const SELECT: u32 = 0x1110B;
+    let mut script = Vec::new();
+    tap(&mut script, 0x102D5, 10, Scan::new(0x4D));
+    script.push((0x102D5, 20, Input::KeyDown(ENTER)));
+    script.push((SELECT, 1, Input::KeyUp(ENTER)));
+    let click = |s: &mut Vec<(u32, u64, Input)>, n: u64, x: u16, y: u16| {
+        s.push((SELECT, n, Input::MouseMove { x, y }));
+        s.push((SELECT, n + 2, Input::MouseButton { button: 0, down: true }));
+        s.push((SELECT, n + 4, Input::MouseButton { button: 0, down: false }));
+    };
+    // 鳳凰縮圖在 (127, 127) 起 33×33；第 130 列在原版格框（第 150–182 列）之上。
+    click(&mut script, 10, 127 + 16, 130);
+    // 小丑縮圖在 (143, 164) 起；(153, 175) 在原版第 3 格（x 127–158）內。
+    click(&mut script, 30, 153, 175);
+    let rec = run_script("sf-desktop-hd-selection-thumbs-screens", Some(hd), script, 3, 0, 1, None).unwrap();
+    let selection: Vec<_> = rec.screens.iter().filter(|s| s.4.kind() == sf_desktop::hd::screens::ScreenKind::Selection).collect();
+    let shown = selection.iter().filter(|s| s.3).count();
+    eprintln!("選角畫面 {} 個同步點，HD {shown}；角色 {:?}", selection.len(), rec.characters);
+    if rec.characters != Some((3, 9)) {
+        for s in &selection {
+            if let sf_desktop::hd::screens::Screen::Selection(v) = &s.4 {
+                eprintln!("  {} {:05X} hd={} 玩家 {} 游標 {} 肖像 {:?}", s.0, s.1, s.3, v.player, v.cursor, v.portraits);
+            }
+        }
+        for r in &rec.reason_log {
+            eprintln!("  理由 {} {:05X} {}", r.0, r.1, r.2);
+        }
+    }
+    assert!(shown > 0, "選角沒有 HD 畫格");
+    assert_eq!(rec.characters, Some((3, 9)), "點縮圖選到的角色不對");
+}
+
 /// 畫面美術缺件（規格 049 的整組退回）：清單完整、只放標題人物，缺標題字標。標題整張退回
 /// 原貌並寫明原因；原貌畫格與遊戲狀態都與沒有 HD 的執行相同。
 #[test]
