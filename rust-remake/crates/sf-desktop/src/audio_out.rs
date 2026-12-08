@@ -179,13 +179,13 @@ mod tests {
 /// SoundFont 的檔名。規格 050 的原曲以 FluidR3_GM 演奏。
 pub const SOUNDFONT_NAME: &str = "FluidR3_GM.sf2";
 
-/// 依序找 SoundFont：環境變數 `SF_SOUNDFONT`、執行檔旁的 `FluidR3_GM.sf2`、
+/// 依序找 SoundFont：環境變數 `SF_SOUNDFONT`、附帶檔案目錄（[`crate::resource_dirs`]）的 `FluidR3_GM.sf2`、
 /// Debian／Ubuntu 套件 fluid-soundfont-gm 的位置。
 pub fn find_soundfont() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("SF_SOUNDFONT") {
         return Some(PathBuf::from(p));
     }
-    let beside = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join(SOUNDFONT_NAME)));
+    let beside = crate::resource_dirs().into_iter().map(|d| d.join(SOUNDFONT_NAME));
     let system = PathBuf::from("/usr/share/sounds/sf2").join(SOUNDFONT_NAME);
     beside.into_iter().chain([system]).find(|p| p.is_file())
 }

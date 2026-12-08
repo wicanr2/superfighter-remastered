@@ -12,6 +12,8 @@ import hashlib, json, os, struct, subprocess, sys, time, zlib
 from pathlib import Path
 
 binary, orig, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+# 視窗標題是「快打至尊 版號」，版號取自 rust-remake/VERSION。
+TITLE = "快打至尊 " + (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
 wine = "--wine" in sys.argv[4:]
 soundfont = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else None
 hd = sys.argv[sys.argv.index("--hd") + 1] if "--hd" in sys.argv else None
@@ -149,7 +151,7 @@ try:
     win = ""
     # xdotool 的正規式在 C locale 比不到中文，列出全部視窗再核對名稱。
     for _ in range(300):
-        found = [w for w in xdo("search", "--name", ".").splitlines() if xdo("getwindowname", w) == "快打至尊"]
+        found = [w for w in xdo("search", "--name", ".").splitlines() if xdo("getwindowname", w) == TITLE]
         if found:
             win = found[0]
             break
@@ -222,9 +224,9 @@ try:
     time.sleep(3)
     restored = xdo("getwindowname", win)
     note(f"F9 視窗標題：{waiting!r} → {closed!r} → {restored!r}")
-    assert waiting.startswith("快打至尊（練習：等待可操作回合；練習已開啟"), waiting
-    assert closed == "快打至尊（練習已關閉：恢復扣血、倒數及電腦操作。）", closed
-    assert restored == "快打至尊", restored
+    assert waiting.startswith(TITLE + "（練習：等待可操作回合；練習已開啟"), waiting
+    assert closed == TITLE + "（練習已關閉：恢復扣血、倒數及電腦操作。）", closed
+    assert restored == TITLE, restored
     result["checks"].append("F9 開關練習，視窗標題顯示等待、關閉提示與恢復")
     # F10 設定面板：兩頁截圖，Esc 關閉。面板的按鍵不能進遊戲（標題選單的 Esc 會離開程式）。
     xdo("key", "F10")

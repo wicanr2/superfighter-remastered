@@ -12,6 +12,8 @@ pub mod host;
 pub mod keymap;
 pub mod keyboard;
 pub mod mouse;
+pub mod notice;
+pub mod original;
 pub mod pad;
 pub mod panel;
 pub mod real_platform;
@@ -29,6 +31,24 @@ use sf_game::Game;
 use sf_machine::{Halt, Host, Machine};
 
 pub use host::{Desktop, Input, Platform};
+
+/// 發行版號（`rust-remake/VERSION`，格式 `v.主.次.修訂-YYYYMMDD`）。
+pub fn version() -> &'static str {
+    include_str!("../../../VERSION").trim()
+}
+
+/// 程式附帶檔案（HD 素材、SoundFont、本機完整版的原版資料）可放的目錄：執行檔所在目錄；
+/// macOS 的 `.app` 另加 `Contents/Resources`。
+pub fn resource_dirs() -> Vec<std::path::PathBuf> {
+    let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) else {
+        return Vec::new();
+    };
+    let mut dirs = vec![dir.clone()];
+    if dir.file_name().is_some_and(|n| n == "MacOS") && dir.parent().and_then(|p| p.file_name()).is_some_and(|n| n == "Contents") {
+        dirs.push(dir.parent().unwrap().join("Resources"));
+    }
+    dirs
+}
 
 /// 進入點前空閒記憶體的殘值（runtime 線性位址與 bytes）。遊戲在寫入前會讀到它們；
 /// 值取自 dosgolem 正常啟動鏈在進入點的記憶體（全部 trace 的 `I` 記錄相同），
@@ -50,4 +70,19 @@ pub fn run(original: &Path, write_dir: &Path, host: &mut dyn Host) -> Result<Hal
         Ok(()) => Halt::Exit(String::new()),
         Err(h) => h,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    /// 版號完整符合 `^v\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}$`。
+    #[test]
+    fn version_has_release_form() {
+        let v = super::version();
+        let rest = v.strip_prefix("v.").expect(v);
+        let (nums, date) = rest.split_once('-').expect(v);
+        let parts: Vec<&str> = nums.split('.').collect();
+        assert_eq!(parts.len(), 3, "{v}");
+        assert!(parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())), "{v}");
+        assert!(date.len() == 8 && date.bytes().all(|b| b.is_ascii_digit()), "{v}");
+    }
 }

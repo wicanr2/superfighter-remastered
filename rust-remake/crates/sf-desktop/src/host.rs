@@ -443,7 +443,8 @@ impl<P: Platform> Desktop<P> {
             parts.push("本次執行曾開啟練習".to_string());
         }
         parts.extend(notice);
-        let text = if parts.is_empty() { "快打至尊".to_string() } else { format!("快打至尊（{}）", parts.join("；")) };
+        let base = format!("快打至尊 {}", crate::version());
+        let text = if parts.is_empty() { base } else { format!("{base}（{}）", parts.join("；")) };
         if text != self.status {
             self.platform.status(&text);
             self.status = text;

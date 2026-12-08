@@ -1,0 +1,115 @@
+//! 不能啟動遊戲時的說明畫面（規格 053 F）。Windows 發行版沒有主控台，錯誤只寫到標準錯誤
+//! 玩家看不到，所以原版資料缺漏等問題改畫在視窗裡：黑底、內嵌字型的文字，Esc、Enter 或
+//! 關閉視窗離開。
+
+use std::sync::Arc;
+
+use crate::screen::Frame;
+use crate::text::{self, Overlay};
+
+const TITLE: u32 = 0xFFF0_C040;
+const BODY: u32 = 0xFFE8_E8E8;
+const DETAIL: u32 = 0xFFA0_A0A0;
+
+/// 一行說明。
+pub enum Line {
+    Title(String),
+    Body(String),
+    Detail(String),
+    Gap,
+}
+
+/// 依版面寬度斷行：中日韓文字逐字可斷，英數字串整段不斷。
+fn wrap(size: f32, s: &str, width: f32) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut line = String::new();
+    let mut word = String::new();
+    let flush_word = |line: &mut String, word: &mut String, out: &mut Vec<String>| {
+        if word.is_empty() {
+            return;
+        }
+        let joined = format!("{line}{word}");
+        if !line.is_empty() && text::text_width(size, &joined) > width {
+            out.push(std::mem::take(line).trim_end().to_string());
+            *line = word.trim_start().to_string();
+        } else {
+            *line = joined;
+        }
+        word.clear();
+    };
+    for c in s.chars() {
+        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/' | '\\' | ':' | '(' | ')') {
+            word.push(c);
+            continue;
+        }
+        flush_word(&mut line, &mut word, &mut out);
+        word.push(c);
+        flush_word(&mut line, &mut word, &mut out);
+    }
+    flush_word(&mut line, &mut word, &mut out);
+    if !line.is_empty() {
+        out.push(line);
+    }
+    out
+}
+
+/// 畫出說明畫格。超出畫面的行不畫，最後一行改成「……」。
+pub fn frame(lines: &[Line]) -> Frame {
+    let mut o = Overlay::default();
+    let (left, width) = (48.0, text::W as f32 - 96.0);
+    let mut y = 40.0;
+    let bottom = text::H as f32 - 40.0;
+    let mut cut = false;
+    'lines: for l in lines {
+        let (size, colour, s) = match l {
+            Line::Title(s) => (34.0, TITLE, s.as_str()),
+            Line::Body(s) => (24.0, BODY, s.as_str()),
+            Line::Detail(s) => (20.0, DETAIL, s.as_str()),
+            Line::Gap => {
+                y += 14.0;
+                continue;
+            }
+        };
+        for part in wrap(size, s, width) {
+            let step = size * 1.5;
+            // 留一行給「……」。
+            if y + step + 30.0 > bottom {
+                cut = true;
+                break 'lines;
+            }
+            o.text(left, y, size, &part, colour);
+            y += step;
+        }
+    }
+    if cut {
+        o.text(left, y, 20.0, "……", DETAIL);
+    }
+    Frame { overlay: Some(Arc::new(o)), ..Frame::default() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrap_breaks_cjk_and_keeps_paths_whole() {
+        let lines = wrap(24.0, "請把原版檔案放進 /home/player/games/superfighter/original 資料夾，再重新啟動程式。", 300.0);
+        assert!(lines.len() > 1);
+        assert!(lines.iter().any(|l| l.contains("/home/player/games/superfighter/original")), "{lines:?}");
+        assert!(lines.iter().all(|l| text::text_width(24.0, l) <= 300.0 || !l.contains(' ')), "{lines:?}");
+        assert_eq!(lines.concat().replace(' ', ""), "請把原版檔案放進/home/player/games/superfighter/original資料夾，再重新啟動程式。");
+    }
+
+    #[test]
+    fn frame_draws_text_and_marks_overflow() {
+        let f = frame(&[Line::Title("快打至尊".into()), Line::Body("找不到原版資料".into())]);
+        let o = f.overlay.as_ref().unwrap();
+        assert!(o.pixels.iter().any(|&p| p >> 24 != 0));
+        assert!(f.pixels.iter().all(|&p| p == 0));
+        let many: Vec<Line> = (0..80).map(|i| Line::Detail(format!("缺 FILE{i}.DAT"))).collect();
+        let f = frame(&many);
+        let o = f.overlay.as_ref().unwrap();
+        // 最後 40 列保持空白。
+        assert!(o.pixels[(text::H - 30) * text::W..].iter().all(|&p| p >> 24 == 0));
+    }
+}

@@ -1,17 +1,20 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! 《快打至尊》Rust 重寫版的桌面程式（原貌，可切換 HD）。
 //!
-//! 用法：`sf-desktop [--training] [--hd=HD 素材目錄] [--hd-on] [原版目錄] [存檔目錄]`
+//! 用法：`sf-desktop [--training] [--hd=HD 素材目錄] [--hd-on] [原版目錄] [存檔目錄]`，
+//! `sf-desktop --version` 印出版號。
 //!
 //! - 原版目錄：玩家自備、含 `SF.EXE` 等原檔的目錄，只讀。省略時依序找環境變數 `SF_ORIG`、
-//!   執行檔旁的 `original/`。
+//!   執行檔旁（macOS `.app` 另找 `Contents/Resources`）的 `original/`、存檔目錄的 `original/`。
+//!   啟動前以 125 個檔案的清單核對（[`sf_desktop::original`]）；找不到或不符時在視窗中說明，不啟動遊戲。
 //! - 存檔目錄：遊戲寫回的檔案（排行榜的 FIGHT.CFG）放這裡。省略時用作業系統的使用者資料目錄。
 //!
 //! - 存檔目錄的 `settings.json` 是兩名玩家的鍵盤綁定與快捷（與 Go 版同格式），讀不了時用預設。
 //! - 對戰中 Esc 或手把 Start 暫停，再按一次繼續；視窗失焦也暫停。F11 切換全螢幕。關閉視窗即結束。
 //! - F9 或 `--training` 開練習模式：雙方鎖滿血、停止倒數、電腦中立，下一個可操作回合生效。
 //! - F10 開關設定面板：手把指派、各角色四格快捷與兩人鍵盤重綁，變更立即存進 `settings.json`。
-//! - HD 素材目錄（Go 版同一套 `assets/hd`）：`--hd=目錄`、環境變數 `SF_HD`、執行檔旁的 `assets/hd`。
+//! - HD 素材目錄（Go 版同一套 `assets/hd`）：`--hd=目錄`、環境變數 `SF_HD`、執行檔旁（macOS
+//!   `.app` 另找 `Contents/Resources`）的 `assets/hd`。
 //!   素材與原檔核對通過才可用；預設原貌，F12 或 `--hd-on` 開 HD（規格 053 E）。
 
 use std::path::PathBuf;
@@ -23,10 +26,12 @@ use std::time::Duration;
 
 use sf_desktop::hd::assets::Assets;
 use sf_desktop::hd::Hd;
+use sf_desktop::notice::{self, Line};
+use sf_desktop::original::{self, Problem};
 use sf_desktop::real_platform::{FrameSlot, RealPlatform};
 use sf_desktop::screen::{self, Placement};
 use sf_desktop::settings::Settings;
-use sf_desktop::{audio_out, clock, keymap, pad, run, Desktop, Input};
+use sf_desktop::{audio_out, clock, keymap, pad, resource_dirs, run, version, Desktop, Input};
 use sf_machine::Halt;
 use softbuffer::{Context, Surface};
 use winit::application::ApplicationHandler;
@@ -51,6 +56,8 @@ struct App {
     size: (u32, u32),
     /// 視窗取得過焦點。之前的失焦（例如視窗剛建立、還沒被選取）不算，不暫停。
     focused: bool,
+    /// 只顯示說明畫面（[`notice`]），沒有遊戲執行緒；Esc 或 Enter 離開。
+    notice: bool,
 }
 
 impl App {
@@ -90,7 +97,9 @@ impl ApplicationHandler<UserEvent> for App {
         if self.window.is_some() {
             return;
         }
-        let attrs = Window::default_attributes().with_title("快打至尊").with_inner_size(LogicalSize::new(960.0, 720.0));
+        let attrs = Window::default_attributes()
+            .with_title(format!("快打至尊 {}", version()))
+            .with_inner_size(LogicalSize::new(960.0, 720.0));
         let window = match event_loop.create_window(attrs) {
             Ok(w) => Rc::new(w),
             Err(e) => {
@@ -100,7 +109,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
         };
         // 遊戲自己畫游標。
-        window.set_cursor_visible(false);
+        window.set_cursor_visible(self.notice);
         let surface = Context::new(window.clone()).and_then(|c| Surface::new(&c, window.clone()));
         match surface {
             Ok(s) => self.surface = Some(s),
@@ -149,6 +158,12 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 let PhysicalKey::Code(code) = event.physical_key else { return };
                 let down = event.state == ElementState::Pressed;
+                if self.notice {
+                    if down && matches!(code, KeyCode::Escape | KeyCode::Enter | KeyCode::NumpadEnter) {
+                        event_loop.exit();
+                    }
+                    return;
+                }
                 if code == KeyCode::F11 {
                     if down {
                         if let Some(w) = &self.window {
@@ -180,19 +195,18 @@ impl ApplicationHandler<UserEvent> for App {
     }
 }
 
-fn original_dir(arg: Option<String>) -> Option<PathBuf> {
-    if let Some(a) = arg {
-        return Some(PathBuf::from(a));
-    }
-    if let Ok(a) = std::env::var("SF_ORIG") {
-        return Some(PathBuf::from(a));
-    }
-    let exe = std::env::current_exe().ok()?;
-    let d = exe.parent()?.join("original");
-    d.is_dir().then_some(d)
+/// 原版目錄：第一個參數、環境變數 `SF_ORIG`、附帶檔案目錄的 `original/`、存檔目錄的
+/// `original/`，取第一個存在的目錄。另回傳找過的位置，找不到時寫在說明畫面上。
+fn original_dir(arg: Option<String>, save: &std::path::Path) -> (Option<PathBuf>, Vec<PathBuf>) {
+    let given = arg.map(PathBuf::from).or_else(|| std::env::var_os("SF_ORIG").map(PathBuf::from));
+    let tried: Vec<PathBuf> = match given {
+        Some(d) => vec![d],
+        None => resource_dirs().into_iter().map(|d| d.join("original")).chain([save.join("original")]).collect(),
+    };
+    (tried.iter().find(|d| d.is_dir()).cloned(), tried)
 }
 
-/// HD 素材目錄：`--hd=目錄`、環境變數 `SF_HD`、執行檔旁的 `assets/hd`，依序取第一個。
+/// HD 素材目錄：`--hd=目錄`、環境變數 `SF_HD`、附帶檔案目錄的 `assets/hd`，依序取第一個。
 fn hd_dir(arg: Option<PathBuf>) -> Option<PathBuf> {
     if arg.is_some() {
         return arg;
@@ -200,9 +214,59 @@ fn hd_dir(arg: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(a) = std::env::var_os("SF_HD") {
         return Some(PathBuf::from(a));
     }
-    let exe = std::env::current_exe().ok()?;
-    let d = exe.parent()?.join("assets/hd");
-    d.is_dir().then_some(d)
+    resource_dirs().into_iter().map(|d| d.join("assets/hd")).find(|d| d.is_dir())
+}
+
+/// 原版資料找不到或不符時的說明。
+fn original_notice(found: Option<&std::path::Path>, tried: &[PathBuf], problems: &[Problem]) -> Vec<Line> {
+    let mut lines = vec![Line::Title(format!("快打至尊 {}", version())), Line::Gap];
+    match found {
+        None => {
+            lines.push(Line::Body(format!(
+                "找不到原版遊戲資料。本程式不含原版遊戲，需要你自己的《快打至尊》原版檔案（SF.EXE、SF.COM 等 {} 個檔案；jsdos 檔是 ZIP 壓縮檔，先解開）。",
+                original::count()
+            )));
+            lines.push(Line::Gap);
+            lines.push(Line::Body("請把這些檔案放進下列任一個 original 資料夾，再重新啟動：".into()));
+            lines.extend(tried.iter().map(|d| Line::Detail(d.display().to_string())));
+            lines.push(Line::Gap);
+            lines.push(Line::Body("也可以在命令列以第一個參數指定原版目錄。".into()));
+        }
+        Some(dir) => {
+            lines.push(Line::Body(format!("{} 中的原版資料與已驗證的版本不同，無法啟動。", dir.display())));
+            lines.push(Line::Body(format!(
+                "本程式只接受已驗證的《快打至尊》原版（{} 個檔案逐檔核對大小與 SHA-256）。請改用完整、未修改的原版檔案。",
+                original::count()
+            )));
+            lines.push(Line::Gap);
+            const SHOWN: usize = 8;
+            lines.extend(problems.iter().take(SHOWN).map(|p| Line::Detail(p.to_string())));
+            if problems.len() > SHOWN {
+                lines.push(Line::Detail(format!("另有 {} 個檔案不符", problems.len() - SHOWN)));
+            }
+        }
+    }
+    lines.push(Line::Gap);
+    lines.push(Line::Body("按 Esc 或關閉視窗離開。".into()));
+    lines
+}
+
+/// 只開說明畫面，關閉後結束。
+fn show_notice(lines: Vec<Line>) -> ExitCode {
+    let event_loop = match EventLoop::<UserEvent>::with_user_event().build() {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("無法啟動視窗系統：{e}");
+            return ExitCode::from(2);
+        }
+    };
+    let slot = Arc::new(Mutex::new(FrameSlot { frame: notice::frame(&lines), fresh: true, ..FrameSlot::default() }));
+    let (tx, _rx) = mpsc::channel();
+    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false, notice: true };
+    if let Err(e) = event_loop.run_app(&mut app) {
+        eprintln!("視窗事件迴圈錯誤：{e}");
+    }
+    ExitCode::from(2)
 }
 
 /// 作業系統的使用者資料目錄下的 `superfighter-rust`。
@@ -224,6 +288,10 @@ fn save_dir(arg: Option<String>) -> Option<PathBuf> {
 
 fn main() -> ExitCode {
     let (flags, rest): (Vec<String>, Vec<String>) = std::env::args().skip(1).partition(|a| a.starts_with("--"));
+    if flags.iter().any(|a| a == "--version") {
+        println!("{}", version());
+        return ExitCode::SUCCESS;
+    }
     let training = flags.iter().any(|a| a == "--training");
     let hd_on = flags.iter().any(|a| a == "--hd-on");
     let hd_arg = flags.iter().find_map(|a| a.strip_prefix("--hd=")).map(PathBuf::from);
@@ -232,10 +300,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let mut args = rest.into_iter();
-    let Some(orig) = original_dir(args.next()) else {
-        eprintln!("找不到原版目錄：請以第一個參數或環境變數 SF_ORIG 指定含 SF.EXE 的目錄");
-        return ExitCode::from(2);
-    };
+    let orig_arg = args.next();
     let Some(save) = save_dir(args.next()) else {
         eprintln!("找不到使用者資料目錄：請以第二個參數指定存檔目錄");
         return ExitCode::from(2);
@@ -244,6 +309,17 @@ fn main() -> ExitCode {
         eprintln!("無法建立存檔目錄 {}：{e}", save.display());
         return ExitCode::from(2);
     }
+    let (found, tried) = original_dir(orig_arg, &save);
+    let problems = found.as_deref().map(original::check).unwrap_or_default();
+    let Some(orig) = found.filter(|_| problems.is_empty()) else {
+        let lines = original_notice(tried.iter().find(|d| d.is_dir()).map(|d| d.as_path()), &tried, &problems);
+        match tried.iter().find(|d| d.is_dir()) {
+            None => eprintln!("找不到原版目錄，找過：{tried:?}"),
+            Some(d) => eprintln!("原版目錄 {} 有 {} 個檔案不符，例如 {}", d.display(), problems.len(), problems[0]),
+        }
+        return show_notice(lines);
+    };
+    eprintln!("快打至尊 {}；原版目錄 {}（{} 個檔案核對通過）", version(), orig.display(), original::count());
 
     let event_loop = match EventLoop::<UserEvent>::with_user_event().build() {
         Ok(l) => l,
@@ -311,7 +387,7 @@ fn main() -> ExitCode {
         let _ = finished.send_event(UserEvent::Finished);
     });
 
-    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false };
+    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false, notice: false };
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("視窗事件迴圈錯誤：{e}");
     }

@@ -14,3 +14,9 @@ debug = 1
 # 對戰 trace 有數萬個同步點，未最佳化時雙打要跑數分鐘。測試仍保留溢位檢查與 debug_assert。
 [profile.test]
 opt-level = 2
+
+# 發行包（tools/release/）：同 release 的最佳化，不帶除錯資訊與符號，輸出在 target/<目標>/dist。
+[profile.dist]
+inherits = "release"
+debug = 0
+strip = "symbols"
