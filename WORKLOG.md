@@ -1462,3 +1462,6 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 錄 `trace-clear-d1c2-overflow-v1`：輸入取 2 號第 32 份腳本，第一次錄製多一行第 16 場結果報紙的 Enter，錄製器以「輸入腳本未用到」結束碼 1 收尾（Rust 同樣相符）；刪掉後重錄，結束碼 0，142665 同步點，主控台以 Divide overflow 結尾。`lockstep` 測試 `divide_overflow_d1c2` 與 `title_config_quit` 相符；`sf-desktop`、`sf-machine`、`sf-game` 測試全部通過，workspace `check --all-targets` 沒有警告。lockstep 共 24 份。收據見規格 054。
 - `clear-runs/run.sh` 加檢查：SUMMARY 的對手已從名單劃掉時以結束碼 4 停止該角色（原子替換，正在跑的 3 號不受影響，4–7 號起生效）。
 - 主機映像：`node:22-bookworm` 與 `python:3.13.7-slim` 在本輪之間從主機消失，不是本專案刪的；docker 的事件緩衝已看不到刪除記錄。執行 worklist 更新時 `docker run` 自動重新拉回 `python:3.13.7-slim`（`sha256:5f55cdf0c5d9dc1a415637a5ccc4a9e18663ad203673173b8cda8f8dcacef689`，建置於 2025-08-14）。`node:22-bookworm` 沒有拉回。佇列用的 `rust:1.99.1-slim-bookworm` 與 `dosgolem-go-ebiten:1.24-r1` 仍在。
+- 3 號在第 9 場電腦選了 10 號（名單 FF80h），第 10 場對 9 號時名單 FB00h，打完只剩 8 號，111A0h 會給 10 號，確定到不了結局。3 號的 run.sh 是加檢查之前起跑的，手動停止（run.sh 與它的錄製容器 `sfrs-oracle-trace_rec-1827388`），佇列接著跑 4 號。
+- 電腦的選擇取決於進選角時的 BIOS tick：113E8h 以 tick 設亂數種子，1102Dh 直接讀種子決定停幾次、移幾格。`clear-runs/run.sh` 加上延後重錄：贏下一場後先錄一次，以 sf-explore 試看下一場的對手；提早選了後面的魔王時，把結果報紙的 Enter 延後 1 到 5 輪重錄，取第一個不是這種選法的。只在難度 1 以上、名單低位元組還沒用完時做。原子替換，5 號起生效（4 號已在跑）。
+- 2 號第 10 份之後、3 號第 14 份之後的腳本、搜尋記錄與錄製移到 `clear-d1c2/loop-v1/`、`clear-d1c3/loop-v1/`。`clear-runs/requeue.sh 2:9 3:13` 在背景等 queue.sh 結束後接續兩人，維持同時只有一條長迴圈。
