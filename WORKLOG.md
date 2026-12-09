@@ -1443,3 +1443,12 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 難度 2 通關完成：22 回合都由第一組參數（每段 8、前瞻 40）贏下，對手依序 4、3、2、0、1、5、8、7、6、9、10。`finish.sh 22 16956` 從開機錄 `trace-clear-hard-v1`（`END 7394900000 stop-at 102CA:3`），結局各等鍵點（16956h、1726Bh、172BCh、172FDh）都走到。sf-replay 與 lockstep 測試 `clear_hard` 第一次即相符：115186 同步點、顯示核對 10745 次。收據見規格 051「R4 收據：單打通關」。
 - `classify_functions.py` 以檔名當模組鍵，第二期 D 新增的 sf-machine `draw.rs` 蓋掉 sf-game 的 `draw.rs`，重產時 11FEEh 找不到註記而中止。改為 sf-machine 的 `draw.rs` 另名 `draw_events`，與 `ds` 一樣不算翻譯證據（那是繪製事件來自哪個函式的說明）；兩個 `lib.rs` 合併。重產後與舊檔只差 12 個新命中的結局函式，另 104D1h 的 rust 模組多了 `lib`。verified 194 增為 206。
 - 難度 1 的七名角色（0、2–7 號）以 `workplace/rust-remake/clear-runs/queue.sh` 依序探索、收尾、sf-replay 對拍，背景執行中。
+
+## 2026-12-09（續十）：難度 1 的 0 號通關、計分畫面除法溢位、README 與心得
+
+- 0 號難度 1 通關：佇列的第一名角色 22 回合都由第一組參數贏下，對手依序 1、7、0、2、6、8、9、4、3、5、10。`trace-clear-d1c0-v1`（`END 7235300000 stop-at 102CA:3`）走過 0 號的角色結局（167BFh）、製作群、over（172BCh）、more3（17228h），難度 1 的結局順序第一次有 trace。sf-replay 與 lockstep 測試 `clear_d1c0` 第一次即相符：114504 同步點、顯示核對 10640 次。lockstep 共 23 份。
+- 覆蓋率加 `cov-clear-d1c0` 後重產 `re/functions.json`：verified 206 增為 213，多出 0 號的角色結局 1668Bh 與 5 個輔助，以及附帶圖 142C0h（0 號在對戰中用到的招式第一次走到）。`classify_functions.py` 刪掉 142C0h 已過時的「沒走到」原因。規格 051 R0 的分類表仍是第一次產生時的數字（174 命中、verified 184），一併以目前檔案重算。
+- 2 號在第十場停下：`Halt::Unported(80919)` 即 0x13C17。計分畫面 13C0Eh 以 `div bx` 拆總分的數字，總分超過 655359 時商超過 16 位元。分數欄位 ds:24h 在比較域內，停下前都相符，原版這時同樣溢位。dosgolem 的 INT 0 是 `CD 00 CF` 的 stub，DOS 層記一筆後回 true，IRET 回到下一道指令，遊戲照常往下跑。
+- 查 MS-DOS 4.0 原始碼（github.com/microsoft/MS-DOS，commit `2d04cacc5322951f187bb17e017c12920ac8ebe2`，MIT）：`v4.0/src/DOS/MSINIT.ASM` 把 INT 0 設為 `DIVOV`；`v4.0/src/DOS/CTRLC.ASM` 的 `DIVOV` 切到 DOS 的輔助堆疊，經 BCON 印出 `DIVMES`（`MSDOS.SKL` 與 `USA-MS.MSG`：CR LF「Divide overflow」CR LF），再跳 `ctrlc_abort`：`DidCTRLC` 設 -1，以 EXIT（AH=4Ch、AL=0）結束。使用者決定照實機 DOS：先在 dosgolem 工作副本補上這個預設處理，再重錄 2 號。
+- README：開頭改為 Go 版 v1 與 Rust 版兩個實作，新增「Rust 原生重寫」一節（現況表、架構圖、連到心得與規格），Go 版的範圍與截圖標明是 Go 版。新增 `docs/images/rust-remake-architecture.svg`（在 playwright 容器以 headless_shell 轉 PNG 檢查版面）與 `docs/rust-remake-lessons.md`。
+- README 連結檢查：指定的 `tokugawa-desktop-platforms:go1.24.13-sdk15.5-noble-r1` 本機沒有，`sf-rust-desktop` 沒有 git。改用本機已有的 `node:22-bookworm`（git 2.39.5、Python 3.11.2），repo 唯讀掛載、`--network none`：49 個相對連結、9 張圖片均已納入 Git。心得文件的 7 個相對連結另以 `test -e` 核對。

@@ -190,6 +190,8 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | 已建立檔案 | 唯一職責 |
 |---|---|
 | [ADR 0001](docs/adr/0001-rust-native-core.md) | 2026-12-08 Rust 原生核心重寫的決定與被取代的契約 |
+| [Rust 重寫架構圖](docs/images/rust-remake-architecture.svg) | 對拍基準、原版檔案、IDA 與 Rust crate、兩種 Host 的關係，README 與心得共用 |
+| [格鬥遊戲 remake 心得](docs/rust-remake-lessons.md) | Rust 重寫的做法與教訓；數字與收據以 CONTEXT、規格 051 為準 |
 | [Rust 原生核心 051](docs/spec/051-rust-native-core.md) | Rust 重寫的架構、記憶體與執行模型、lockstep 對拍契約、階段與 R2 到 R4 收據，DRAFT |
 | [啟動鏈 052](docs/spec/052-launcher-chain.md)、[Rust 重現](rust-remake/crates/sf-game/src/launcher.rs) | NOKEY／SF.COM 對 SF.EXE 的可見效果、補丁表、INT 62h 與 Rust 版作法；開機到標題 CONFORMED |
 | [trace 錄製器](rust-remake/tools/oracle/trace_rec/main.go)、[同步點](rust-remake/re/sites.json)、[比較域](rust-remake/re/compare-domain.txt)、[輸入腳本](rust-remake/re/inputs/)、[對戰按鍵產生器](rust-remake/tools/gen_battle_input.py) | dosgolem 端 `sf-rust-trace/1` 錄製，與 Rust 共用的同步點、比較域與 `sf-rust-input/1` 按鍵腳本 |

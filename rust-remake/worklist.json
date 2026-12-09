@@ -11,12 +11,12 @@
   {
    "id": "r4-ending-paths",
    "layer": "port",
-   "title": "七段角色結局與難度 1 的結局順序沒有 trace",
-   "acceptance": "P1 為 0、2–7 號的七段角色結局各有一份以該角色在難度 1 通關的 trace 經 lockstep 相符，或寫明不錄的原因；其中任一份也走過難度 1 的結局順序（角色結局、製作群、over、more3）。",
-   "body": "難度 0 與難度 2（P1 為 1 號）的單打通關已逐點一致（規格 051「R4 收據：單打通關」），走過 17494h、1 號的角色結局、city3、over、six；re/functions.json 結局類未命中的只剩其他七段角色結局。難度 1 的佇列 workplace/rust-remake/clear-runs/queue.sh 依序以 run.sh 探索、finish.sh 收尾、sf-replay 對拍；角色 4、6 的結局等鍵沒有專用同步點，finish.sh 先錄一次數出 1A2A1h 的次數。每個角色約 4 到 5 小時。",
+   "title": "六段角色結局沒有 trace，2 號在計分畫面除法溢位",
+   "acceptance": "P1 為 2–7 號的六段角色結局各有一份以該角色在難度 1 通關的 trace 經 lockstep 相符，或寫明不錄的原因。總分超過 655359 時 13C0Eh 的除法溢位照 MS-DOS 預設處理：dosgolem 工作副本的 INT 0 印出 Divide overflow 後結束程式，Rust 版行為相同並有 trace 相符。",
+   "body": "難度 0、難度 1（P1 為 0 號）與難度 2（P1 為 1 號）的單打通關已逐點一致（規格 051「R4 收據：單打通關」），走過 17494h、0 號與 1 號的角色結局、製作群、city3、over、more3、six；re/functions.json 結局類未命中的只剩其他六段角色結局。難度 1 的佇列 workplace/rust-remake/clear-runs/queue.sh 依序以 run.sh 探索、finish.sh 收尾、sf-replay 對拍；角色 4、6 的結局等鍵沒有專用同步點，finish.sh 先錄一次數出 1A2A1h 的次數。每個角色約 4 到 5 小時。2 號打到第十場時總分超過 655359，計分畫面在 13C0Eh 除法溢位，Rust 版停在 Halt::Unported(0x13C17)；使用者於 2026-12-09 決定照實機 DOS 處理（MS-DOS 4.0 原始碼 CTRLC.ASM 的 DIVOV），2 號的結局 trace 要等這項完成後重錄，或改由其他輸入避開高分。",
    "verify": {
     "kind": "manual",
-    "note": "各角色通關 trace 登錄為 lockstep 測試並相符；functions.json 重產後角色結局逐段命中或寫明不錄的原因"
+    "note": "各角色通關 trace 登錄為 lockstep 測試並相符；functions.json 重產後角色結局逐段命中或寫明不錄的原因；除法溢位的 trace 停在程式結束且兩端相符"
    }
   },
   {

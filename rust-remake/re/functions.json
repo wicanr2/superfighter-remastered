@@ -62,6 +62,12 @@
    "hit": 133
   },
   {
+   "run": "cov-clear-d1c0",
+   "lockstep_trace": "trace-clear-d1c0-v1",
+   "end": "7235300000 stop-at 102CA:3",
+   "hit": 190
+  },
+  {
    "run": "cov-clear-easy",
    "lockstep_trace": "trace-clear-easy-v1",
    "end": "7134100000 stop-at 102CA:3",
@@ -428,7 +434,7 @@
    "name": "detect_joystick_1026c",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -675,7 +681,7 @@
    "name": "single_finished_1070a",
    "level": "強推論",
    "first_stage": "result",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -825,7 +831,7 @@
    "name": "tint_rect_109c2",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -845,7 +851,7 @@
    "name": "tint_box_109f2",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -865,7 +871,7 @@
    "name": "mark_config_10a16",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -884,7 +890,7 @@
    "name": "unmark_config_10a3e",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -903,7 +909,7 @@
    "name": "config_select_10a66",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -922,7 +928,7 @@
    "name": "config_menu_10b1f",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -941,7 +947,7 @@
    "name": "config_hit_test_10c89",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -963,7 +969,7 @@
    "name": "config_draw_box_10cea",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -982,7 +988,7 @@
    "name": "config_10d42",
    "level": "已證實",
    "first_stage": "config",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -1121,7 +1127,7 @@
    "name": "assign_fighter_110ab",
    "level": "已證實",
    "first_stage": "select",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -2717,8 +2723,9 @@
    "callers": [
     "141FA"
    ],
-   "note": "附帶圖：角色發射參數第 4 項非 0、且目前姿態旗標位元 3 設起時才由 141FAh 呼叫；現有 trace 的招式沒有走到",
-   "verified": false
+   "first_stage": "battle",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "1439B",
@@ -3216,7 +3223,7 @@
    "name": "blit_15ed8",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3267,7 +3274,7 @@
    "name": "blit_mirror_15f49",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3286,7 +3293,7 @@
    "name": "copy_palette_15f7b",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3344,7 +3351,7 @@
    "name": "p1_lost_16058",
    "level": "已證實",
    "first_stage": "result",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3389,7 +3396,7 @@
    "name": "result_160aa",
    "level": "強推論",
    "first_stage": "result",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3417,7 +3424,7 @@
    "name": "load_file_164d0",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3439,7 +3446,7 @@
    "name": "copy_picture_16519",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3469,7 +3476,7 @@
    "name": "flush_keyboard_16531",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3495,7 +3502,7 @@
    "name": "palette_from_file_1654e",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-hard",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3523,7 +3530,7 @@
    "name": "clear_screen_1656b",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3587,7 +3594,7 @@
    "name": "copy_rows_16596",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -3603,8 +3610,9 @@
    "callers": [
     "1668B"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "165E1",
@@ -3619,8 +3627,9 @@
    "callers": [
     "1668B"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "16606",
@@ -3635,8 +3644,9 @@
    "callers": [
     "1668B"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "1662B",
@@ -3651,8 +3661,9 @@
    "callers": [
     "1668B"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "16653",
@@ -3667,8 +3678,9 @@
    "callers": [
     "1668B"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "1668B",
@@ -3685,8 +3697,9 @@
    ],
    "name": "fighter_ending_0_1668b",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-clear-d1c0",
+   "verified": true
   },
   {
    "start": "167E8",
@@ -3805,7 +3818,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3821,7 +3834,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3837,7 +3850,7 @@
    "callers": [
     "169FE"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3855,7 +3868,7 @@
    ],
    "name": "fighter_ending_2_169fe",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3871,7 +3884,7 @@
    "callers": [
     "16B1F"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3887,7 +3900,7 @@
    "callers": [
     "16B1F"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3905,7 +3918,7 @@
    ],
    "name": "fighter_ending_3_16b1f",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3921,7 +3934,7 @@
    "callers": [
     "16BE4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3937,7 +3950,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3953,7 +3966,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3969,7 +3982,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -3985,7 +3998,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4001,7 +4014,7 @@
    "callers": [
     "16CB4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4019,7 +4032,7 @@
    ],
    "name": "fighter_ending_4_16cb4",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4035,7 +4048,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4051,7 +4064,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4067,7 +4080,7 @@
    "callers": [
     "16E30"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4085,7 +4098,7 @@
    ],
    "name": "fighter_ending_5_16e30",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4101,7 +4114,7 @@
    "callers": [
     "16F06"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4117,7 +4130,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4133,7 +4146,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4149,7 +4162,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4165,7 +4178,7 @@
    "callers": [
     "16FC4"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4183,7 +4196,7 @@
    ],
    "name": "fighter_ending_6_16fc4",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4199,7 +4212,7 @@
    "callers": [
     "17135"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4215,7 +4228,7 @@
    "callers": [
     "17135"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4231,7 +4244,7 @@
    "callers": [
     "17135"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4249,7 +4262,7 @@
    ],
    "name": "fighter_ending_7_17135",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
    "verified": false
   },
   {
@@ -4271,7 +4284,7 @@
    "name": "load_picture_171e9",
    "level": "已證實",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4290,7 +4303,7 @@
    "name": "final_picture_1720e",
    "level": "強推論",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4328,7 +4341,7 @@
    "name": "game_over_17294",
    "level": "強推論",
    "first_stage": "ending",
-   "first_run": "cov-clear-hard",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4366,7 +4379,7 @@
    "name": "credit_page_17326",
    "level": "強推論",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4385,7 +4398,7 @@
    "name": "credits_173ff",
    "level": "強推論",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4404,7 +4417,7 @@
    "name": "fighter_ending_17494",
    "level": "強推論",
    "first_stage": "ending",
-   "first_run": "cov-clear-hard",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4425,7 +4438,7 @@
    "name": "ending_174fe",
    "level": "強推論",
    "first_stage": "ending",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4445,7 +4458,7 @@
    "name": "hiscore_17538",
    "level": "強推論",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4464,7 +4477,7 @@
    "name": "drain_input_178c6",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4483,7 +4496,7 @@
    "name": "type_key_178d0",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4503,7 +4516,7 @@
    "name": "get_key_17a0f",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4523,7 +4536,7 @@
    "name": "poll_input_17a23",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4555,7 +4568,7 @@
    "name": "draw_char_17a8b",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4574,7 +4587,7 @@
    "name": "scroll_text_17ae8",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4594,7 +4607,7 @@
    "name": "set_overscan_17b49",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4613,7 +4626,7 @@
    "name": "highlight_key_17b50",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4632,7 +4645,7 @@
    "name": "click_17ba0",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4652,7 +4665,7 @@
    "name": "clear_screen_17bc5",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4672,7 +4685,7 @@
    "name": "open_or_exit_17bd9",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4691,7 +4704,7 @@
    "name": "ltoa_17bf1",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -4712,7 +4725,7 @@
    "name": "wait_seconds_17c71",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {
@@ -5669,7 +5682,7 @@
    "name": "play_buffer_19873",
    "level": "已證實",
    "first_stage": "hiscore",
-   "first_run": "cov-clear-easy",
+   "first_run": "cov-clear-d1c0",
    "verified": true
   },
   {

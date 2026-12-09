@@ -42,6 +42,7 @@ COVERAGE_RUNS = {
     "cov-result-versus": "trace-result-versus-v1",
     "cov-clear-easy": "trace-clear-easy-v1",
     "cov-clear-hard": "trace-clear-hard-v1",
+    "cov-clear-d1c0": "trace-clear-d1c0-v1",
 }
 
 # 階段標記：trace 走到這些同步點時切換階段。
@@ -106,13 +107,12 @@ NOTES = {
 
 # 已翻譯但覆蓋率錄製沒有走到的原因，依函式所在路徑。
 UNTRACED = {
-    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 只有難度 0 與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
     "joystick": "dosgolem 201h 回 FFh，搖桿路徑走不到",
 }
 
 # 個別函式沒有走到的原因。
 UNTRACED_AT = {
-    0x142C0: "附帶圖：角色發射參數第 4 項非 0、且目前姿態旗標位元 3 設起時才由 141FAh 呼叫；現有 trace 的招式沒有走到",
     0x1814A: "ds:650h 為 0 時才由 11631h 呼叫；正常啟動鏈下不成立（規格 052）",
 }
 

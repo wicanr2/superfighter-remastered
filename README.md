@@ -1,6 +1,6 @@
 # 快打至尊 Remastered
 
-Windows、macOS、Linux 原生桌面重製。以 dosgolem 執行原版核心，加入雙人手把、可重綁鍵盤、四格快速出招、練習模式與街機手繪 HD。
+Windows、macOS、Linux 原生桌面重製，有兩個實作。Go 版 v1 以 dosgolem 執行原版核心；Rust 版把 `SF.EXE` 的遊戲邏輯逐函式重寫，不經模擬器執行。兩者都有雙人手把、可重綁鍵盤、四格快速出招、練習模式與街機手繪 HD。
 
 程式與 [HD 素材](assets/hd/README.md)存於 [GitHub 儲存庫](https://github.com/wicanr2/superfighter-remastered)。玩家須自備合法原版資料。原版 EXE、DAT、美術、音樂與語音不隨 Git 或引擎發行包提供。
 
@@ -10,9 +10,26 @@ Windows、macOS、Linux 原生桌面重製。以 dosgolem 執行原版核心，�
 
 故事圍繞毒品集團及其殺手展開。他們暗殺政府高層，向世界宣示對自由的控制，引起聯合國恐慌。八名英雄接受挑戰，迎戰集團的三名頭目。這裡依[官方後來公開的故事介紹](https://www.superfighter.com/sf/index.html)整理；官方 2013 年版本另有新動畫與結局，本專案不將那些內容當成本機 DOS 來源已具備的功能。
 
-本重製保留原版核心，增加原生操作、練習模式與可切換 HD。蜘蛛女、小丑、印第安喬已能在單打、雙打直接選用；完整魔王過關與結局仍待驗證。
+本重製保留原版核心，增加原生操作、練習模式與可切換 HD。蜘蛛女、小丑、印第安喬已能在單打、雙打直接選用；完整魔王過關與結局在 Go 版仍待驗證。
 
-## 目前整合範圍
+## Rust 原生重寫
+
+2026 年 12 月起，`SF.EXE` 的遊戲邏輯逐函式重寫成 Rust，執行時不經 x86 模擬，讓這款遊戲的規則以可讀、可查證的原始碼留存。dosgolem 改作對拍基準：它執行原版並錄下 trace，Rust 版在每個同步點的記憶體、VRAM 與色盤雜湊都要與原版相同。程式在 [rust-remake/](rust-remake/README.md)，決定見 [ADR 0001](docs/adr/0001-rust-native-core.md)。
+
+![快打至尊 Rust 重寫的軟體架構：dosgolem、原版檔案與 IDA 在上，sf-game 與 sf-machine 在中，對拍 Host 與桌面 Host 在下](docs/images/rust-remake-architecture.svg)
+
+| 項目 | 現況 |
+|---|---|
+| 遊戲邏輯 | IDA 清單 327 個函式中已翻譯 235 個，其中 203 個有對拍 trace 走過；沒走過與沒翻譯的逐條寫明原因（[functions.json](rust-remake/re/functions.json)） |
+| 逐點對拍 | 23 份 trace：開機、標題、設定、選角、雙打、單打、展示、暫停、平手、結果、接關、排行榜，以及單打難度 0、1、2 的通關與結局（[規格 051](docs/spec/051-rust-native-core.md)） |
+| 桌面版 | Linux 與 Windows（Wine）在容器內從啟動、展示對戰到離開通過煙霧測試，Linux 錄到原曲與 PCM 的實際輸出；macOS universal 只做靜態檢查，Windows、macOS 真機與人耳抽聽未做 |
+| 自 Go 版移植 | 鍵盤綁定、手把、斬的四招快捷、前端暫停、練習模式、F10 設定面板，以及對戰、標題、選角、結果與接關的 HD（[規格 053](docs/spec/053-rust-phase2.md)） |
+| 封包 | 本機已建 `v.2.0.0-20261209` 三平台封包，尚未發布 |
+| 未完成 | 2–7 號角色的結局 trace、總分超過 655359 時計分畫面的除法溢位、Windows 與 macOS 真機、實體手把（[worklist](rust-remake/worklist.json)） |
+
+做法與教訓整理在[格鬥遊戲 remake 心得](docs/rust-remake-lessons.md)。
+
+## Go 版整合範圍
 
 目前本機修正版為 `v.1.0.3-20261021`，包含選角完整畫面發布、第二排魔王頭像、原版雙打選角流程與固定擷取節奏。三平台八包已重建，含原音的推廣片由本機 Intel GPU 重新錄製。視覺 HD 與原音播放已集中接入；驗證範圍見 [CONTEXT](CONTEXT.md)及[集中接入規格](docs/spec/049-hd-batch-integration.md)。
 
@@ -34,7 +51,7 @@ HD 為獨立呈現層。規則、碰撞、AI 與原版流程由 dosgolem 執行�
 
 ## 整合畫面
 
-以下截圖來自正式來源的 Linux 原生程式，經正常選單進入，未改生命、勝負或亂數。圖片與[截圖來源紀錄](docs/screenshots/source.json)均在儲存庫內；原貌對照及原始收據只留本機。
+以下截圖來自 Go 版正式來源的 Linux 原生程式，經正常選單進入，未改生命、勝負或亂數。圖片與[截圖來源紀錄](docs/screenshots/source.json)均在儲存庫內；原貌對照及原始收據只留本機。
 
 ![目前開發程式的 HD 標題與原位置選單](docs/screenshots/hd-title-current.png)
 
@@ -136,11 +153,14 @@ bash tools/build_desktop.sh
 
 玩家 ZIP 由 `tools/package_release.py` 建立。Linux／Wine 的執行收據與 macOS 的編譯、檔頭檢查分開記錄；Wine 不代表 Windows 真機，macOS 尚未簽章或作真機驗收。
 
+以上是 Go 版。Rust 版的建置、測試、對拍與封包見 [rust-remake/README.md](rust-remake/README.md)，同樣全部在 Docker 內執行。
+
 ## 文件
 
 - [工作契約與索引](AGENTS.md)、[目前狀態](CONTEXT.md)、[工作清單](WORKLIST.md)、[工作歷程](WORKLOG.md)。
 - [驗證矩陣](VERIFICATION-MATRIX.md)、[研究證據](RESEARCH-LOG.md)、[集中 HD 規格](docs/spec/049-hd-batch-integration.md)。
 - [素材來源、提示詞與狀態](assets/hd/README.md)、[青衫與 SP Moves 歷史保存](docs/game-history.md)。
 - [鍵盤與快捷範圍](docs/spec/035-keyboard-bindings.md)、[魔王選角](docs/spec/025-boss-selection.md)、[音樂與語音評估](docs/audio-hd-assessment.md)。
+- Rust 版：[入口](rust-remake/README.md)、[ADR 0001](docs/adr/0001-rust-native-core.md)、[原生核心規格 051](docs/spec/051-rust-native-core.md)、[啟動鏈 052](docs/spec/052-launcher-chain.md)、[第二期移植 053](docs/spec/053-rust-phase2.md)、[格鬥遊戲 remake 心得](docs/rust-remake-lessons.md)。
 
 自有程式與文件採 [RRSAL-1.0](LICENSE)，為 source-available 專案。此授權不涵蓋原版遊戲、外站原文與圖片或衍生美術；玩家須自備合法原版。專案與原版權利人沒有隸屬關係。內嵌中文字型另依 [SIL Open Font License](internal/desktop/assets/OFL.txt) 使用。

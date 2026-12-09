@@ -154,6 +154,13 @@ fn clear_hard() {
     lockstep("trace-clear-hard-v1");
 }
 
+/// 單打難度 1 通關：P1 為 0 號，按鍵由 sf-explore 逐回合產生（`workplace/rust-remake/clear-runs/queue.sh`）。
+/// 結局依序為 0 號的角色結局、製作群、over、more3，接著進榜輸入名字，排行榜按 Enter 回到標題。
+#[test]
+fn clear_d1c0() {
+    lockstep("trace-clear-d1c0-v1");
+}
+
 /// 標題選單第 2 項操作設定：兩次搖桿校準以 Esc 放棄、兩種擠位、三種難度、方向鍵循環，
 /// 在離開框按 Enter；再進一次以 Esc 離開；最後選第 3 項離開程式。
 #[test]

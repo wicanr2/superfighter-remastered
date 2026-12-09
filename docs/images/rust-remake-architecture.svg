@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="'Noto Sans CJK TC','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif">
+  <title>快打至尊 Rust 重寫的軟體架構</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="800" fill="#FFFFFF"/>
+  <text x="600" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#0F172A">快打至尊 Rust 重寫的軟體架構</text>
+
+  <!-- 第一列：對拍基準、原版檔案、分析工具 -->
+  <rect x="40" y="70" width="340" height="130" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="210" y="100" text-anchor="middle" font-size="17" font-weight="700" fill="#0F172A">dosgolem（對拍基準）</text>
+  <text x="210" y="128" text-anchor="middle" font-size="13.5" fill="#334155">執行原版的正常啟動鏈</text>
+  <text x="210" y="152" text-anchor="middle" font-size="13.5" fill="#334155">NOKEY → SF.COM → SF.EXE</text>
+  <text x="210" y="176" text-anchor="middle" font-size="13.5" fill="#334155">trace_rec 錄下同步點、讀取與輸入</text>
+
+  <rect x="430" y="70" width="340" height="130" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="600" y="100" text-anchor="middle" font-size="17" font-weight="700" fill="#0F172A">玩家的原版檔案</text>
+  <text x="600" y="128" text-anchor="middle" font-size="13.5" fill="#334155">SF.EXE、SF.COM 與資料檔</text>
+  <text x="600" y="152" text-anchor="middle" font-size="13.5" fill="#334155">玩家自備，不進 Git 與 engine 包</text>
+  <text x="600" y="176" text-anchor="middle" font-size="13.5" fill="#334155">桌面版啟動前以檔案清單核對</text>
+
+  <rect x="820" y="70" width="340" height="130" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="990" y="100" text-anchor="middle" font-size="17" font-weight="700" fill="#0F172A">IDA Pro 9.4（分析）</text>
+  <text x="990" y="128" text-anchor="middle" font-size="13.5" fill="#334155">SF.EXE 327 個函式的清單</text>
+  <text x="990" y="152" text-anchor="middle" font-size="13.5" fill="#334155">addresses.json：語意與證據等級</text>
+  <text x="990" y="176" text-anchor="middle" font-size="13.5" fill="#334155">functions.json：翻譯與對拍狀態</text>
+
+  <line x1="430" y1="135" x2="384" y2="135" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="405" y="126" text-anchor="middle" font-size="12" fill="#475569">執行</text>
+  <line x1="600" y1="200" x2="600" y2="246" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="610" y="229" font-size="12" fill="#475569">MZ 載入、讀檔</text>
+  <line x1="900" y1="200" x2="900" y2="246" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="910" y="229" font-size="12" fill="#475569">位址與證據等級</text>
+
+  <!-- 第二列：遊戲邏輯與平台模型 -->
+  <rect x="240" y="250" width="720" height="120" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="1.8"/>
+  <text x="600" y="280" text-anchor="middle" font-size="17" font-weight="700" fill="#14532D">sf-game：SF.EXE 的可讀 Rust 翻譯</text>
+  <text x="600" y="308" text-anchor="middle" font-size="13.5" fill="#1F2937">一個原函式對一個 Rust 函式，doc 註解寫 IDA 線性位址與證據等級</text>
+  <text x="600" y="332" text-anchor="middle" font-size="13.5" fill="#1F2937">開機、標題、設定、選角、對戰、AI、計分、結果、接關、結局、排行榜</text>
+  <text x="600" y="356" text-anchor="middle" font-size="13.5" fill="#1F2937">launcher.rs 重現 SF.COM 的補丁與 INT 62h；training.rs 練習模式（預設關閉）</text>
+
+  <line x1="600" y1="370" x2="600" y2="396" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="610" y="389" font-size="12" fill="#475569">讀寫記憶體、呼叫 Host</text>
+
+  <rect x="240" y="400" width="720" height="95" rx="10" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.8"/>
+  <text x="600" y="430" text-anchor="middle" font-size="17" font-weight="700" fill="#1E3A8A">sf-machine：平台模型</text>
+  <text x="600" y="458" text-anchor="middle" font-size="13.5" fill="#1F2937">1 MiB 記憶體（原段值與佈局）、VGA mode 13h、DAC、CRTC、DOS 記憶體與檔案、MZ 載入</text>
+  <text x="600" y="482" text-anchor="middle" font-size="13.5" fill="#1F2937">比較域與雜湊；Host 介面：sync、read、bios_key、audio、draw_event</text>
+
+  <!-- trace 由左側邊界下行到對拍 Host -->
+  <line x1="110" y1="200" x2="110" y2="546" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="122" y="370" font-size="12" fill="#475569">trace 檔</text>
+
+  <line x1="420" y1="495" x2="320" y2="546" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="780" y1="495" x2="880" y2="546" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="600" y="528" text-anchor="middle" font-size="12" fill="#475569">同一套 Host 介面的兩種實作</text>
+
+  <!-- 第三列：兩種 Host -->
+  <rect x="40" y="550" width="540" height="185" rx="10" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+  <text x="310" y="580" text-anchor="middle" font-size="17" font-weight="700" fill="#78350F">sf-trace：對拍 Host</text>
+  <text x="64" y="608" font-size="13.5" fill="#1F2937">依 trace 交付原版當時讀到的值與輸入</text>
+  <text x="64" y="632" font-size="13.5" fill="#1F2937">每個同步點比對比較域、DAC 與顯示參數的雜湊</text>
+  <text x="64" y="656" font-size="13.5" fill="#1F2937">依繪製事件重組畫面，每次送顯示逐點核對</text>
+  <text x="64" y="680" font-size="13.5" fill="#1F2937">sf-replay：重播並回報第一個不符處</text>
+  <text x="64" y="704" font-size="13.5" fill="#1F2937">sf-explore：從對戰快照搜尋 P1 按鍵（通關錄製用）</text>
+
+  <rect x="620" y="550" width="540" height="185" rx="10" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.8"/>
+  <text x="890" y="580" text-anchor="middle" font-size="17" font-weight="700" fill="#4C1D95">sf-desktop：桌面 Host（Windows、macOS、Linux）</text>
+  <text x="644" y="608" font-size="13.5" fill="#1F2937">依真實時間推進 BIOS tick（18.2 Hz）與回掃（70 Hz）</text>
+  <text x="644" y="632" font-size="13.5" fill="#1F2937">鍵盤、滑鼠、手把 → 輸入路由與快捷</text>
+  <text x="644" y="656" font-size="13.5" fill="#1F2937">原貌掃描，或 HD 合成（以玩家原檔核對素材）</text>
+  <text x="644" y="680" font-size="13.5" fill="#1F2937">原曲 MIDI 與 PCM 經 cpal 輸出</text>
+  <text x="644" y="704" font-size="13.5" fill="#1F2937">F10 設定面板、前端暫停；winit 視窗</text>
+
+  <!-- 圖例 -->
+  <line x1="420" y1="768" x2="470" y2="768" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="478" y="772" font-size="12.5" fill="#475569">檔案</text>
+  <line x1="560" y1="768" x2="610" y2="768" stroke="#475569" stroke-width="1.6"/>
+  <text x="618" y="772" font-size="12.5" fill="#475569">程式內呼叫</text>
+</svg>
