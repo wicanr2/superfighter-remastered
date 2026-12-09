@@ -59,6 +59,12 @@ fn hex_bytes(s: &str) -> Result<Vec<u8>, String> {
 }
 
 impl Trace {
+    /// `meta assist`：錄製時的通關輔助設定（規格 055）。沒有這行時全部關閉。
+    pub fn assist(&self) -> Result<sf_game::assist::Assist, String> {
+        let spec = self.meta.iter().find(|(k, _)| k == "assist").map_or("", |(_, v)| v.as_str());
+        sf_game::assist::Assist::parse(spec)
+    }
+
     pub fn parse(text: &str, regions: usize) -> Result<Trace, String> {
         let mut t = Trace::default();
         let mut lines = text.lines();
@@ -335,10 +341,12 @@ pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>)
         }
     }
     let records = trace.records.len();
+    let assist = trace.assist()?;
     let mut host = Replay::new(trace, Domain::standard());
     host.dump_at = dump_at;
     let halt = {
         let mut g = Game::new(m, &mut host, launcher);
+        g.assist = assist;
         match sf_game::boot::start(&mut g) {
             Ok(()) => Halt::Exit("start 正常返回".into()),
             Err(h) => h,

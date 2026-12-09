@@ -340,6 +340,26 @@ func parseInput(path string) []keyAction {
 	return out
 }
 
+// parseAssist 解析 -assist（與 sf-game 的 Assist::parse 相同）。
+func parseAssist(spec string) (lockP1 bool, p2Min uint16) {
+	for _, item := range strings.Split(spec, ",") {
+		switch k, v, ok := strings.Cut(item, "="); {
+		case item == "":
+		case !ok && k == "lock-p1":
+			lockP1 = true
+		case ok && k == "p2-min":
+			n, err := strconv.ParseUint(v, 10, 16)
+			if err != nil || n == 0 {
+				panic("通關輔助 p2-min 不對：" + item)
+			}
+			p2Min = uint16(n)
+		default:
+			panic("未知的通關輔助設定：" + item)
+		}
+	}
+	return
+}
+
 func fileSHA(path string) string {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -359,6 +379,7 @@ func main() {
 	dumpAt := flag.Int("dump-at", -1, "另存此序號同步點的完整比較域")
 	input := flag.String("input", "", "輸入腳本（sf-rust-input/1），在指定同步點按下或放開鍵")
 	coverage := flag.String("coverage", "", "IDA 函式清單 JSON；給定時記錄函式入口覆蓋率到 coverage.json")
+	assist := flag.String("assist", "", "通關輔助（規格 055，原版沒有）：lock-p1、p2-min=N，以逗號分隔；寫進 meta assist")
 	flag.Parse()
 	if *out == "" || *scratch == "" {
 		panic("需要 -out 與 -scratch")
@@ -395,6 +416,10 @@ func main() {
 	fmt.Fprintln(w, "meta domain_sha256", fileSHA(filepath.Join(*re, "compare-domain.txt")))
 	if *input != "" {
 		fmt.Fprintln(w, "meta input_sha256", fileSHA(*input))
+	}
+	lockP1, p2Min := parseAssist(*assist)
+	if *assist != "" {
+		fmt.Fprintln(w, "meta assist", *assist)
 	}
 
 	started, stop := false, false
@@ -595,6 +620,23 @@ func main() {
 				vs = append(vs, fmt.Sprintf("%04X", capture(o, v)))
 			}
 			arm(o, hook-idaToLin, false, fmt.Sprintf("%05X %s %s", site, kind, strings.Join(vs, " ")))
+		})
+	}
+
+	// 通關輔助（規格 055）：與練習模式同一位置（15C95h 受擊方 P1、15C1Ch 受擊方 P2），在
+	// `add cx, [16A0h／16A2h]` 之前改這次的傷害。中斷搶先時同一位址會再觸發一次，兩條規則都冪等。
+	if lockP1 {
+		o.OnCall(at(0x15C95), func(o *oracle.Oracle) {
+			if started && !stop && o.Regs().CX != 0 {
+				o.SetRegs(oracle.CallRegs{CX: 0, SetCX: true})
+			}
+		})
+	}
+	if p2Min > 0 {
+		o.OnCall(at(0x15C1C), func(o *oracle.Oracle) {
+			if cx := o.Regs().CX; started && !stop && cx != 0 && cx < p2Min {
+				o.SetRegs(oracle.CallRegs{CX: p2Min, SetCX: true})
+			}
 		})
 	}
 

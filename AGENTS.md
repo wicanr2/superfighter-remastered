@@ -1,3 +1,4 @@
+| [通關輔助 055](docs/spec/055-clear-assist.md)、[Rust 規則](rust-remake/crates/sf-game/src/assist.rs) | 使用者授權、只供結局路徑錄製的鎖血與加傷害；`trace_rec -assist` 與 trace 的 `meta assist` 兩端同一位置改傷害，桌面版沒有開關，trace 不算正常玩家路徑 |
 # 快打至尊 Remastered
 
 ## Rust 原生核心重寫（2026-12-08 起）

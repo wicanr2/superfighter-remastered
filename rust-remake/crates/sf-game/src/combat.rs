@@ -311,6 +311,8 @@ pub fn damage(g: &mut Game, v: Side, action: u16) {
     g.set_ds16(v.w(STUN), g.ds16(v.w(STUN)).wrapping_add(cx));
     // 15C95h／15C1Ch `add cx, [16A0h／16A2h]` 之前：練習模式在這裡擋下傷害。
     let cx = crate::training::block_damage(g, v, cx);
+    // 同一位置：通關輔助（規格 055）。
+    let cx = crate::assist::damage(g, v, cx);
     let cx = cx.wrapping_add(g.ds16(v.w(PENDING)));
     g.set_ds16(v.w(PENDING), cx);
     if cx >= g.ds16(v.w(HEALTH)) {

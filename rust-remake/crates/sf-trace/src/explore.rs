@@ -108,6 +108,8 @@ pub struct Snapshot {
     pub clock: Clock,
     /// 已經過的 [`FRAME_SITE`] 次數；恢復後第一次同步是第 `frame + 1` 次。
     pub frame: u32,
+    /// 通關輔助（規格 055），取自 trace。
+    pub assist: sf_game::assist::Assist,
 }
 
 impl Snapshot {
@@ -215,9 +217,11 @@ pub fn snapshot_at_end(orig: &Path, write_dir: &Path, trace: &Trace) -> Result<(
             m.mem.linear_w8(lin + i as u32, *b);
         }
     }
+    let assist = trace.assist()?;
     let mut host = Driver::new(trace)?;
     let (m, audio, launcher, halt) = {
         let mut g = Game::new(m, &mut host, launcher);
+        g.assist = assist;
         let halt = match sf_game::boot::start(&mut g) {
             Ok(()) => Halt::Exit("start 正常返回".into()),
             Err(h) => h,
@@ -228,7 +232,7 @@ pub fn snapshot_at_end(orig: &Path, write_dir: &Path, trace: &Trace) -> Result<(
     if halt != Halt::TraceEnd {
         return Err(format!("沒有走到 trace 最後一格：{halt:?}"));
     }
-    let snap = Snapshot { m, audio, launcher, clock: host.clock, frame: host.stop_frame - 1 };
+    let snap = Snapshot { m, audio, launcher, clock: host.clock, frame: host.stop_frame - 1, assist };
     Ok((snap, host))
 }
 
@@ -279,12 +283,13 @@ pub fn simulate(s: &Snapshot, plan: &Plan, until: u32) -> Outcome {
     let (r, m, audio, launcher) = {
         let mut g = Game::new(s.m.clone(), &mut host, s.launcher.clone());
         g.audio = s.audio.clone();
+        g.assist = s.assist;
         let r = sf_game::battle::fight(&mut g);
         let Game { m, audio, launcher, .. } = g;
         (r, m, audio, launcher)
     };
     match r {
-        Err(Halt::TraceEnd) => Outcome::Reached(Snapshot { m, audio, launcher, clock: host.clock, frame: host.frame - 1 }),
+        Err(Halt::TraceEnd) => Outcome::Reached(Snapshot { m, audio, launcher, clock: host.clock, frame: host.frame - 1, assist: s.assist }),
         Ok(true) => Outcome::RoundOver(m, host.frame),
         Ok(false) => Outcome::Stopped(Halt::Exit("展示中止".into())),
         Err(h) => Outcome::Stopped(h),
@@ -312,6 +317,7 @@ pub fn check_clock(orig: &Path, write_dir: &Path, trace: &Trace) -> Result<(u32,
     };
     {
         let mut g = Game::new(m, &mut host, launcher);
+        g.assist = trace.assist()?;
         let _ = sf_game::boot::start(&mut g);
     }
     Ok((host.tick_reads, host.tick_misses))

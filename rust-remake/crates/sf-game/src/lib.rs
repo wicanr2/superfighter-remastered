@@ -5,6 +5,7 @@
 //! 翻譯順序與閘門見 `docs/spec/051-rust-native-core.md`。
 
 pub mod ai;
+pub mod assist;
 pub mod audio;
 pub mod battle;
 pub mod boot;
@@ -44,11 +45,13 @@ pub struct Game<'h> {
     pub launcher: launcher::SfCom,
     /// 練習模式（原版沒有）。預設關閉，只由宿主的 [`Event::Training`] 開啟。
     pub training: training::Training,
+    /// 通關輔助（規格 055，原版沒有）。預設關閉，只由對拍宿主依 trace 設定。
+    pub assist: assist::Assist,
 }
 
 impl<'h> Game<'h> {
     pub fn new(m: Machine, host: &'h mut dyn Host, launcher: launcher::SfCom) -> Self {
-        Game { m, host, audio: audio::Driver::new(), launcher, training: training::Training::default() }
+        Game { m, host, audio: audio::Driver::new(), launcher, training: training::Training::default(), assist: assist::Assist::default() }
     }
 
     /// 繪製事件（規格 053 D）：在寫入之前交給宿主。

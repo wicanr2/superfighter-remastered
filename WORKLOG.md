@@ -1466,3 +1466,9 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 電腦的選擇取決於進選角時的 BIOS tick：113E8h 以 tick 設亂數種子，1102Dh 直接讀種子決定停幾次、移幾格。`clear-runs/run.sh` 加上延後重錄：贏下一場後先錄一次，以 sf-explore 試看下一場的對手；提早選了後面的魔王時，把結果報紙的 Enter 延後 1 到 5 輪重錄，取第一個不是這種選法的。只在難度 1 以上、名單低位元組還沒用完時做。原子替換，5 號起生效（4 號已在跑）。
 - 2 號第 10 份之後、3 號第 14 份之後的腳本、搜尋記錄與錄製移到 `clear-d1c2/loop-v1/`、`clear-d1c3/loop-v1/`。`clear-runs/requeue.sh 2:9 3:13` 在背景等 queue.sh 結束後接續兩人，維持同時只有一條長迴圈。
 - 4 號第 0 份錄製失敗：選角只有 23 輪，排在第 24 輪的 Enter 放開沒用到（P1 選定後電腦很快選完）。run.sh 產生第 0 份時改為下一輪就放開；4 號的失敗錄製移到 `clear-d1c4/failed-r0-v1/`，改由重跑佇列從頭跑（`requeue.sh 2:9 3:13 4:new`，支援 `new`，原本只等待中的重跑佇列停掉換新版）。4 號失敗是 13:26，主佇列立即接著跑 5 號，所以 5 號用的是有重打檢查、沒有延後重錄的 run.sh；延後重錄從 6 號起生效（前一條寫的「5 號起」不對）。
+- 使用者指示「鎖定 hp 修改攻擊力 加速通關」。與 AGENTS「不以無敵、強制勝利代替」衝突，已先說明；照指示做成只供錄製的通關輔助（規格 055），用它錄的 trace 不算正常玩家路徑。介入點沿用練習模式與 Go 版規格 032 的 15C95h／15C1Ch：P1 傷害清零、P2 非零傷害至少 124。`trace_rec -assist` 以 `OnCall`＋`SetRegs` 改 CX 並寫 `meta assist`；sf-trace 依 meta 設 `Game::assist`；`sf-game/src/assist.rs` 在 `combat::damage` 同一位置套用。兩條規則冪等，因中斷搶先時同一位址會再觸發掛鉤。
+- 驗證：6 號第一回合 22 格倒地，`sf-replay` 同步點 3651 全部相符；刪掉 `meta assist` 重播在第 2107 個同步點不同。每份錄製從十多分鐘降到一分鐘內。
+- 6 號第一場電腦就選 9 號，延後報紙 Enter 管不到第一場。run.sh 重組：函式移到前面，第 0 份也在電腦先選 9、10 號時延後主選單的 Enter 重錄；通關輔助下延後上限 10 輪。驗證錄製封存到 `clear-assist/probe-v1/`。
+- 佇列切換：停掉只在等待的 requeue.sh 與 queue.sh 外層（5 號的 run.sh 照跑）；`clear-runs/assist-queue.sh 1829986 2 3 4 6 7` 先等 5 號跑完並收尾，再依序以通關輔助跑 2、3、4、6、7 號。同時仍只有一條長迴圈。
+- 每回合獎分最多 22300，22 回合約 490600，通關輔助不會讓總分超過 655359。
+- `sf-rust-desktop:1.99.1-bookworm-r2` 映像不在了（不是本專案刪的，與先前 python、node 映像同樣情況）。sf-game、sf-trace 改用 `rust:1.99.1-slim-bookworm` 建置；桌面版要重建該映像（`rust-remake/tools/docker/desktop.Dockerfile`，需網路）。
