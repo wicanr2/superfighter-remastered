@@ -183,6 +183,14 @@ fn assist_d1c3() {
     lockstep("trace-assist-d1c3-v1");
 }
 
+/// 同上，P1 為 4 號。電腦依序選 4、7、3、5、8、9、10、6、0、2、1；結局依序為 4 號的角色結局（等鍵迴圈沒有
+/// 自己的同步點，第一次讀緩衝 16D8Ch 之前經 1A2A1h 4302 次）、製作群、over、more3，接著進榜輸入名字，
+/// 排行榜按 Enter 回到標題。
+#[test]
+fn assist_d1c4() {
+    lockstep("trace-assist-d1c4-v1");
+}
+
 /// 單打難度 1、P1 為 2 號：電腦提早選了 10 號，名單用完後一直重打 10 號，總分超過 655359 時
 /// 計分畫面在 13C17h 除法溢位，DOS 印出 Divide overflow 並結束程式（規格 054）。
 /// 錄製用補丁版 dosgolem；重播以 Rust 的結束訊息對 trace `END` 的主控台結尾。
