@@ -11,9 +11,9 @@
   {
    "id": "r4-ending-paths",
    "layer": "port",
-   "title": "六段角色結局沒有 trace",
-   "acceptance": "P1 為 2–7 號的六段角色結局各有一份以該角色在難度 1 通關的 trace 經 lockstep 相符，或寫明不錄的原因。",
-   "body": "難度 0、難度 1（P1 為 0 號）與難度 2（P1 為 1 號）的單打通關已逐點一致（規格 051「R4 收據：單打通關」），走過 17494h、0 號與 1 號的角色結局、製作群、city3、over、more3、six；re/functions.json 結局類未命中的只剩其他六段角色結局。難度 1 的佇列 workplace/rust-remake/clear-runs/queue.sh 依序以 run.sh 探索、finish.sh 收尾、sf-replay 對拍；角色 4、6 的結局等鍵沒有專用同步點，finish.sh 先錄一次數出 1A2A1h 的次數。每個角色約 4 到 5 小時。電腦提早選了 9 或 10 號魔王時，111A0h 之後一直給已劃掉的魔王，原版到不了結局（2 號那一局即是，重打到計分畫面除法溢位，已照 MS-DOS 處理並逐點一致，規格 054）；run.sh 遇到時以結束碼 4 停止，該角色要換一局電腦依序選魔王的輸入（例如改變選角或對戰的按鍵時刻，讓亂數不同）再探索。",
+   "title": "五段角色結局沒有 trace",
+   "acceptance": "P1 為 2、3、4、6、7 號的五段角色結局各有一份以該角色在難度 1 通關的 trace 經 lockstep 相符，或寫明不錄的原因。",
+   "body": "難度 0、難度 1（P1 為 0 號、5 號）與難度 2（P1 為 1 號）的單打通關已逐點一致（規格 051「R4 收據：單打通關」），走過 17494h、0 號、1 號與 5 號的角色結局、製作群、city3、over、more3、six；re/functions.json 結局類未命中的只剩其他五段角色結局。其餘角色依使用者 2026-12-09 指示以通關輔助錄製（規格 055：P1 鎖血、P2 一擊倒地，trace 不算正常玩家路徑），由 clear-runs/assist-queue.sh 依序跑 2、3、4、6、7 號；run.sh 在電腦提早選 9、10 號時延後主選單或結果報紙的 Enter 重錄。難度 1 的佇列 workplace/rust-remake/clear-runs/queue.sh 依序以 run.sh 探索、finish.sh 收尾、sf-replay 對拍；角色 4、6 的結局等鍵沒有專用同步點，finish.sh 先錄一次數出 1A2A1h 的次數。每個角色約 4 到 5 小時。電腦提早選了 9 或 10 號魔王時，111A0h 之後一直給已劃掉的魔王，原版到不了結局（2 號那一局即是，重打到計分畫面除法溢位，已照 MS-DOS 處理並逐點一致，規格 054）；run.sh 遇到時以結束碼 4 停止，該角色要換一局電腦依序選魔王的輸入（例如改變選角或對戰的按鍵時刻，讓亂數不同）再探索。",
    "verify": {
     "kind": "manual",
     "note": "各角色通關 trace 登錄為 lockstep 測試並相符；functions.json 重產後角色結局逐段命中或寫明不錄的原因"

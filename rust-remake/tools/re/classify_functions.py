@@ -43,6 +43,7 @@ COVERAGE_RUNS = {
     "cov-clear-easy": "trace-clear-easy-v1",
     "cov-clear-hard": "trace-clear-hard-v1",
     "cov-clear-d1c0": "trace-clear-d1c0-v1",
+    "cov-clear-d1c5": "trace-clear-d1c5-v1",
 }
 
 # 階段標記：trace 走到這些同步點時切換階段。
@@ -107,7 +108,7 @@ NOTES = {
 
 # 已翻譯但覆蓋率錄製沒有走到的原因，依函式所在路徑。
 UNTRACED = {
-    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯",
+    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補（規格 055）",
     "joystick": "dosgolem 201h 回 FFh，搖桿路徑走不到",
 }
 

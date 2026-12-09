@@ -161,6 +161,13 @@ fn clear_d1c0() {
     lockstep("trace-clear-d1c0-v1");
 }
 
+/// 單打難度 1 通關：P1 為 5 號，按鍵由 sf-explore 逐回合產生，未用通關輔助。電腦依序選 0、7、8、5、6、
+/// 9、10、1、2、3、4。結局依序為 5 號的角色結局、製作群、over、more3，接著進榜輸入名字，排行榜按 Enter 回到標題。
+#[test]
+fn clear_d1c5() {
+    lockstep("trace-clear-d1c5-v1");
+}
+
 /// 單打難度 1、P1 為 2 號：電腦提早選了 10 號，名單用完後一直重打 10 號，總分超過 655359 時
 /// 計分畫面在 13C17h 除法溢位，DOS 印出 Divide overflow 並結束程式（規格 054）。
 /// 錄製用補丁版 dosgolem；重播以 Rust 的結束訊息對 trace `END` 的主控台結尾。

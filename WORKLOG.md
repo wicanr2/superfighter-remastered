@@ -1472,3 +1472,5 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 佇列切換：停掉只在等待的 requeue.sh 與 queue.sh 外層（5 號的 run.sh 照跑）；`clear-runs/assist-queue.sh 1829986 2 3 4 6 7` 先等 5 號跑完並收尾，再依序以通關輔助跑 2、3、4、6、7 號。同時仍只有一條長迴圈。
 - 每回合獎分最多 22300，22 回合約 490600，通關輔助不會讓總分超過 655359。
 - `sf-rust-desktop:1.99.1-bookworm-r2` 映像不在了（不是本專案刪的，與先前 python、node 映像同樣情況）。sf-game、sf-trace 改用 `rust:1.99.1-slim-bookworm` 建置；桌面版要重建該映像（`rust-remake/tools/docker/desktop.Dockerfile`，需網路）。
+- 5 號難度 1 通關（一般探索，未用通關輔助）：電腦依序選 0、7、8、5、6、9、10、1、2、3、4，魔王照順序。finish.sh 錄 `trace-clear-d1c5-v1`（SHA-256 `957218f8…995bf`，159738 同步點、`END 9406800000`），sf-replay 與 `lockstep` 測試 `clear_d1c5` 都相符。輸入腳本 `re/inputs/clear-d1c5-v1.txt` 由 finish.sh 產生。
+- 覆蓋率加 `cov-clear-d1c5` 後重產 `re/functions.json`：verified 213 增為 217，多出 5 號的角色結局 16E30h 與 3 個輔助。結局類的說明改為「0 號與 5 號」。README、規格 051、053、WORKLIST、worklist.json 的數字同步更新（25 份 trace、207 個命中）。`ending.rs` 開頭的 trace 範圍說明改為目前狀態。
