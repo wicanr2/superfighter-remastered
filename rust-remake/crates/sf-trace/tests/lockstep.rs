@@ -168,6 +168,14 @@ fn clear_d1c5() {
     lockstep("trace-clear-d1c5-v1");
 }
 
+/// 單打難度 1 通關，P1 為 2 號，以通關輔助錄製（規格 055：P1 鎖血、P2 一擊倒地，不算正常玩家路徑）。
+/// trace 的 `meta assist` 讓重播套同一份規則。電腦依序選 6、5、7、2、4、8、9、3、10、1、0；結局依序為
+/// 2 號的角色結局、製作群、over、more3，接著進榜輸入名字，排行榜按 Enter 回到標題。
+#[test]
+fn assist_d1c2() {
+    lockstep("trace-assist-d1c2-v1");
+}
+
 /// 單打難度 1、P1 為 2 號：電腦提早選了 10 號，名單用完後一直重打 10 號，總分超過 655359 時
 /// 計分畫面在 13C17h 除法溢位，DOS 印出 Divide overflow 並結束程式（規格 054）。
 /// 錄製用補丁版 dosgolem；重播以 Rust 的結束訊息對 trace `END` 的主控台結尾。

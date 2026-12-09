@@ -44,6 +44,7 @@ COVERAGE_RUNS = {
     "cov-clear-hard": "trace-clear-hard-v1",
     "cov-clear-d1c0": "trace-clear-d1c0-v1",
     "cov-clear-d1c5": "trace-clear-d1c5-v1",
+    "cov-assist-d1c2": "trace-assist-d1c2-v1",  # 通關輔助（規格 055）
 }
 
 # 階段標記：trace 走到這些同步點時切換階段。
@@ -62,6 +63,8 @@ STAGE_MARKERS = {
     0x10847: "quit",
 }
 STAGE_ORDER = ["boot", "title", "config", "select", "battle", "result", "hiscore", "ending", "quit"]
+# 通關輔助錄製的名稱前綴（規格 055）。
+ASSIST_PREFIX = "cov-assist-"
 
 # 經中斷向量或 INT 33h 回呼進入的處理常式：中斷送達的那一步連同第一道指令一起執行，
 # 入口 hook 計不到（規格 051 中斷掛勾一列）。
@@ -108,7 +111,7 @@ NOTES = {
 
 # 已翻譯但覆蓋率錄製沒有走到的原因，依函式所在路徑。
 UNTRACED = {
-    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補（規格 055）",
+    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
     "joystick": "dosgolem 201h 回 FFh，搖桿路徑走不到",
 }
 
@@ -204,7 +207,9 @@ def main():
             a = int(key, 16)
             st = stage_at(index, h["first_seq"])
             old = first.get(a)
-            if old is None or STAGE_ORDER.index(st) < STAGE_ORDER.index(old[0]):
+            # 通關輔助的錄製（規格 055）改過對戰規則：只有一般錄製都沒走到的函式才以它為首次使用。
+            rank = lambda s, r: (r.startswith(ASSIST_PREFIX), STAGE_ORDER.index(s))
+            if old is None or rank(st, run) < rank(*old):
                 first[a] = (st, run)
 
     rows = []

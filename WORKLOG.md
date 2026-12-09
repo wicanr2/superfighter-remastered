@@ -1474,3 +1474,5 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - `sf-rust-desktop:1.99.1-bookworm-r2` 映像不在了（不是本專案刪的，與先前 python、node 映像同樣情況）。sf-game、sf-trace 改用 `rust:1.99.1-slim-bookworm` 建置；桌面版要重建該映像（`rust-remake/tools/docker/desktop.Dockerfile`，需網路）。
 - 5 號難度 1 通關（一般探索，未用通關輔助）：電腦依序選 0、7、8、5、6、9、10、1、2、3、4，魔王照順序。finish.sh 錄 `trace-clear-d1c5-v1`（SHA-256 `957218f8…995bf`，159738 同步點、`END 9406800000`），sf-replay 與 `lockstep` 測試 `clear_d1c5` 都相符。輸入腳本 `re/inputs/clear-d1c5-v1.txt` 由 finish.sh 產生。
 - 覆蓋率加 `cov-clear-d1c5` 後重產 `re/functions.json`：verified 213 增為 217，多出 5 號的角色結局 16E30h 與 3 個輔助。結局類的說明改為「0 號與 5 號」。README、規格 051、053、WORKLIST、worklist.json 的數字同步更新（25 份 trace、207 個命中）。`ending.rs` 開頭的 trace 範圍說明改為目前狀態。
+- 2 號以通關輔助通關（規格 055）：電腦依序選 6、5、7、2、4、8、9、3、10、1、0；第 1 場後電腦先選 9 號，報紙延後 1 輪重錄改選 5 號，之後魔王照順序。探索 17:33–19:17，收尾錄製 `trace-assist-d1c2-v1`（528 格、55396 同步點、`END 4902800000`），sf-replay 與 `lockstep` 測試 `assist_d1c2` 相符。
+- 覆蓋率加 `cov-assist-d1c2`：verified 221，新命中 2 號的角色結局 169FEh 與 3 個輔助。重產時發現新錄製因名稱排序在前，成了 boot 等函式的首次使用錄製；`classify_functions.py` 改為一般錄製優先，通關輔助的錄製只在一般錄製都沒走到時才當首次使用。README 對拍列註明 2 號起的角色結局用通關輔助。

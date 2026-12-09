@@ -1,0 +1,182 @@
+sf-rust-input/1
+# 難度 1 單打通關：P1 為 2 號。對戰按鍵由 sf-explore 逐回合產生。
+# 通關輔助（規格 055，原版沒有）：trace_rec -assist lock-p1,p2-min=124。
+# 設定畫面（10B2Ah）：游標由 0 下移兩次到 8，右移 1 次到第 2 列第 1 欄，Enter 設難度，Esc 離開。
+# 第 2–33 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 35–57 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 59–87 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 89–118 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 120–143 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 145–168 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 170–191 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 193–214 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 216–235 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 237–256 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 258–281 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 283–308 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 310–329 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 331–349 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 351–370 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 372–392 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 394–413 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 415–433 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 435–458 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 460–482 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 484–505 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 507–528 格由 sf-explore 產生（段長 8、前瞻 40）。
+102D5 10 down 4D
+102D5 12 up   4D
+102D5 20 down 4D
+102D5 22 up   4D
+102D5 30 down 1C
+10B2A 10 down 50
+10B2A 12 up   50
+10B2A 20 down 50
+10B2A 22 up   50
+10B2A 30 down 4D
+10B2A 32 up   4D
+10B2A 40 down 1C
+10B2A 42 up   1C
+10B2A 50 down 01
+102D5 36 up   01
+102D5 40 down 4B
+102D5 42 up   4B
+102D5 50 down 4B
+102D5 52 up   4B
+102D5 60 down 1C
+1110B 1 up   1C
+1110B 5 down 4D
+1110B 7 up   4D
+1110B 9 down 4D
+1110B 11 up   4D
+1110B 14 down 1C
+1110B 15 up   1C
+15D9F 2 down 2D
+15D9F 3 up   2D
+15D9F 3 down 2E
+15D9F 4 up   2E
+15D9F 4 down 20
+15D9F 4 down 2A
+15D9F 6 up   20
+15D9F 6 up   2A
+15D9F 35 down 12
+15D9F 37 up   12
+15D9F 39 down 0F
+15D9F 41 up   0F
+16323 21 down 1C
+1110B 22 up   1C
+15D9F 59 down 12
+15D9F 61 up   12
+15D9F 63 down 2A
+15D9F 65 up   2A
+15D9F 89 down 12
+15D9F 91 up   12
+15D9F 93 down 2A
+15D9F 95 up   2A
+16323 41 down 1C
+1110B 40 up   1C
+15D9F 120 down 12
+15D9F 122 up   12
+15D9F 124 down 2A
+15D9F 126 up   2A
+15D9F 145 down 12
+15D9F 147 up   12
+15D9F 149 down 0F
+15D9F 151 up   0F
+16323 61 down 1C
+1110B 51 up   1C
+15D9F 170 down 12
+15D9F 172 up   12
+15D9F 174 down 2A
+15D9F 176 up   2A
+15D9F 193 down 12
+15D9F 195 up   12
+15D9F 197 down 2A
+15D9F 199 up   2A
+16323 81 down 1C
+1110B 55 up   1C
+15D9F 216 down 12
+15D9F 218 up   12
+15D9F 220 down 2A
+15D9F 222 up   2A
+15D9F 237 down 12
+15D9F 239 up   12
+15D9F 241 down 2A
+15D9F 243 up   2A
+16323 101 down 1C
+1110B 59 up   1C
+15D9F 258 down 12
+15D9F 260 up   12
+15D9F 262 down 0F
+15D9F 264 up   0F
+15D9F 283 down 0F
+15D9F 285 up   0F
+16323 121 down 1C
+1110B 71 up   1C
+15D9F 310 down 12
+15D9F 312 up   12
+15D9F 314 down 2A
+15D9F 316 up   2A
+15D9F 331 down 12
+15D9F 333 up   12
+15D9F 335 down 0F
+15D9F 337 up   0F
+16323 141 down 1C
+1110B 93 up   1C
+15D9F 351 down 12
+15D9F 353 up   12
+15D9F 355 down 2A
+15D9F 357 up   2A
+15D9F 372 down 12
+15D9F 374 up   12
+15D9F 376 down 2A
+15D9F 378 up   2A
+16323 161 down 1C
+1110B 102 up   1C
+15D9F 394 down 12
+15D9F 396 up   12
+15D9F 398 down 2A
+15D9F 400 up   2A
+15D9F 415 down 12
+15D9F 417 up   12
+15D9F 419 down 2A
+15D9F 421 up   2A
+16323 181 down 1C
+1110B 112 up   1C
+15D9F 435 down 12
+15D9F 437 up   12
+15D9F 439 down 2A
+15D9F 441 up   2A
+15D9F 460 down 12
+15D9F 462 up   12
+15D9F 464 down 0F
+15D9F 466 up   0F
+16323 201 down 1C
+1110B 125 up   1C
+15D9F 484 down 12
+15D9F 486 up   12
+15D9F 488 down 2A
+15D9F 490 up   2A
+15D9F 507 down 12
+15D9F 509 up   12
+15D9F 511 down 2A
+15D9F 513 up   2A
+# 最後一場贏下：結果報紙第 20 輪按 Enter。
+16323 221 down 1C
+# 結局（難度 1）：各等鍵點放開後再按 Enter；依序為角色結局、172BC 17228。
+16A89 1  up   1C
+16A89 3  down 1C
+172BC 1  up   1C
+172BC 3  down 1C
+17228 1  up   1C
+17228 3  down 1C
+# 排行榜：1774Bh 輸入名字 S、F 後按 Enter，排行榜（178AFh）按 Enter 回到標題。
+1774B 1  up   1C
+1774B 2  down 1F
+1774B 2  up   1F
+1774B 4  down 21
+1774B 4  up   21
+1774B 6  down 1C
+1774B 6  up   1C
+178AF 1  down 1C
+178AF 1  up   1C

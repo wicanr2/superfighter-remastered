@@ -1,6 +1,6 @@
 # 055：通關輔助（只供結局路徑的錄製）
 
-狀態：READY。dosgolem 錄製端與 Rust 核心已實作；6 號第一回合的錄製兩端逐點一致（見「驗證」），結局 trace 錄製中。上層規格見 [051](051-rust-native-core.md)。使用者於 2026-12-09 指示「鎖定 hp 修改攻擊力 加速通關」。
+狀態：dosgolem 錄製端、Rust 核心與對拍限定 CONFORMED（2 號的難度 1 通關，見「收據」）；3、4、6、7 號錄製中。上層規格見 [051](051-rust-native-core.md)。使用者於 2026-12-09 指示「鎖定 hp 修改攻擊力 加速通關」。
 
 ## 範圍
 
@@ -54,3 +54,14 @@ P1 為 2–7 號的難度 1 角色結局還沒有 trace。正常探索每個角�
 | `sf-replay`，刪掉 `meta assist` | 第 2107 個同步點（12202h）program 區不同 |
 
 第二項證明兩端套同一份規則後一致，第三項證明規則確實改變了結果。這一份的第一個對手是 9 號，因此改為從頭以延後主選單 Enter 的方式重跑，不沿用。
+
+## 收據
+
+由 `clear-runs/assist-queue.sh` 以 `lock-p1,p2-min=124` 錄製，輸入腳本在 `rust-remake/re/inputs/assist-d1c<角色>-v1.txt`，trace 與覆蓋率錄製留在本機 `workplace/rust-remake/oracle/`。
+
+| trace | 輸入與路徑 | 內容 | SHA-256 |
+|---|---|---|---|
+| `trace-assist-d1c2-v1` | `assist-d1c2-v1.txt`（`7ea88806f52596186b035c260400524d53e1abd1a3ce32ef2c63882d42f5797b`）：設定難度 1 後單打，P1 選 2 號。電腦依序選 6、5、7、2、4、8、9、3、10、1、0；第 1 場贏下後電腦先選了 9 號，結果報紙延後 1 輪重錄後改選 5 號。結局依序為 2 號的角色結局（等鍵點 16A89h）、製作群、over.fig、more3.fig，排行榜輸入名字後回到標題，停在 102CAh 第 3 次 | 11 場、528 格；55396 同步點、251459 讀取、153 按鍵；`END 4902800000` | `aee47a1127edf139f1bc762cc8f6538e4d68b5e7789c7f755ba344c5d1eb8588` |
+
+- Rust 結果：sf-replay 與 `lockstep` 測試 `assist_d1c2` 相符，顯示核對 8212 次。
+- 覆蓋率：`cov-assist-d1c2`。新命中 2 號的角色結局 169FEh 與 3 個輔助（1697Fh、169A4h、169C9h）。`classify_functions.py` 讓一般錄製優先：一般錄製走過的函式不以通關輔助的錄製為首次使用。
