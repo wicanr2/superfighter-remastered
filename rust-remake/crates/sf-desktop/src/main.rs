@@ -31,6 +31,7 @@ use sf_desktop::original::{self, Problem};
 use sf_desktop::real_platform::{FrameSlot, RealPlatform};
 use sf_desktop::screen::{self, Placement};
 use sf_desktop::settings::Settings;
+use sf_desktop::sound::Sound;
 use sf_desktop::{audio_out, clock, keymap, pad, resource_dirs, run, version, Desktop, Input};
 use sf_machine::Halt;
 use softbuffer::{Context, Surface};
@@ -44,8 +45,8 @@ use winit::window::{Fullscreen, Window, WindowId};
 enum UserEvent {
     /// 遊戲執行緒送出了新畫格。
     Frame,
-    /// 遊戲執行緒結束。
-    Finished,
+    /// 遊戲執行緒結束。附說明時視窗不關，改顯示說明（原版被 DOS 結束，規格 054）。
+    Finished(Option<Vec<Line>>),
 }
 
 struct App {
@@ -129,7 +130,19 @@ impl ApplicationHandler<UserEvent> for App {
                     w.request_redraw();
                 }
             }
-            UserEvent::Finished => event_loop.exit(),
+            UserEvent::Finished(None) => event_loop.exit(),
+            UserEvent::Finished(Some(lines)) => {
+                {
+                    let mut s = self.slot.lock().unwrap();
+                    s.frame = notice::frame(&lines);
+                    s.fresh = true;
+                }
+                self.notice = true;
+                if let Some(w) = &self.window {
+                    w.set_cursor_visible(true);
+                    w.request_redraw();
+                }
+            }
         }
     }
 
@@ -269,6 +282,18 @@ fn show_notice(lines: Vec<Line>) -> ExitCode {
     ExitCode::from(2)
 }
 
+/// 原版在計分畫面除法溢位、被 DOS 結束時的說明（規格 054）。實機 DOS 印出 Divide overflow 後回到提示符號。
+fn divide_overflow_notice() -> Vec<Line> {
+    vec![
+        Line::Title("Divide overflow".into()),
+        Line::Gap,
+        Line::Body("原版在單打的計分畫面拆總分時除法溢位，MS-DOS 印出 Divide overflow 並結束了程式。".into()),
+        Line::Body("總分超過 655359 時會發生，這是原版的行為，Rust 版照實機 DOS 結束遊戲。".into()),
+        Line::Gap,
+        Line::Body("按 Esc 或關閉視窗離開。".into()),
+    ]
+}
+
 /// 作業系統的使用者資料目錄下的 `superfighter-rust`。
 fn save_dir(arg: Option<String>) -> Option<PathBuf> {
     if let Some(a) = arg {
@@ -371,6 +396,7 @@ fn main() -> ExitCode {
         }
     });
     let pads = pad::spawn(tx.clone());
+    let stop_sound = sounds.clone();
     std::thread::spawn(move || {
         let notify = Box::new(move || {
             let _ = notify.send_event(UserEvent::Frame);
@@ -383,8 +409,18 @@ fn main() -> ExitCode {
         desktop.set_training(training);
         desktop.hd = hd;
         let result = run(&orig, &save, &mut desktop);
+        let notice = match &result {
+            Ok(Halt::Exit(msg)) if msg == sf_machine::dos::DIVIDE_OVERFLOW => {
+                // 實機 DOS 不關 driver；桌面版在程式結束時靜音。
+                if let Some(tx) = &stop_sound {
+                    let _ = tx.send(Sound::Shutdown);
+                }
+                Some(divide_overflow_notice())
+            }
+            _ => None,
+        };
         let _ = done_tx.send(result);
-        let _ = finished.send_event(UserEvent::Finished);
+        let _ = finished.send_event(UserEvent::Finished(notice));
     });
 
     let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false, notice: false };

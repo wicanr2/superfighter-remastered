@@ -406,7 +406,8 @@ fn frame(g: &mut Game) -> Flow<Next> {
         return Ok(Next::Exit);
     } else if g.ds16(ds::ROSTER) & 0xFF == 0 {
         // 111A0h：12B6h 高位元組低 3 位元的 1 個數為 n，P2 = 11 − n（`adc al, 7` 前的
-        // `xor ah, ah` 已清進位）。
+        // `xor ah, ah` 已清進位）。算法假設魔王依 8、9、10 號的順序被打敗；電腦的游標（1102Dh）
+        // 提早選了 9 或 10 號時，算出的是已劃掉的魔王，打贏也劃不掉剩下的位元，一直重打（規格 054）。
         let n = (g.ds16(ds::ROSTER) >> 8 & 7).count_ones() as u16;
         g.set_ds16(ds::FIGHTER_P2, 11 - n);
         let who = g.ds16(ds::FIGHTER_P2);

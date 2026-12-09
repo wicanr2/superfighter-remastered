@@ -31,6 +31,22 @@ pub const ERR_INVALID_HANDLE: DosError = DosError(6);
 pub const ERR_INSUFFICIENT_MEMORY: DosError = DosError(8);
 pub const ERR_INVALID_BLOCK: DosError = DosError(9);
 
+/// 除法例外的 MS-DOS 預設處理印出的訊息。〔已證實（原始碼）〕
+///
+/// 出處：MS-DOS 4.0 原始碼（github.com/microsoft/MS-DOS，commit 2d04cacc，MIT）。
+/// `v4.0/src/DOS/MSINIT.ASM` 開機時把 INT 0 設為 `DIVOV`；`v4.0/src/DOS/CTRLC.ASM` 的 `DIVOV`
+/// 經主控台印出 `DIVMES`（`MSDOS.SKL`：`13,10,"Divide overflow",13,10`），再跳 `ctrlc_abort`，
+/// 以 EXIT（AL=0）結束程式。規格 054。
+pub const DIVIDE_OVERFLOW: &str = "\r\nDivide overflow\r\n";
+
+/// 8086 除法例外（商超過目的寬度或除數為 0），且程式沒有裝自己的 INT 0 處理常式：
+/// 照 MS-DOS 的預設處理印出 [`DIVIDE_OVERFLOW`] 並結束程式。結束碼（0）與結束類型
+/// （Ctrl-C 中止）不帶在 [`Halt::Exit`] 裡。
+pub fn divide_overflow() -> crate::Halt {
+    crate::Halt::Exit(DIVIDE_OVERFLOW.into())
+}
+
+
 #[derive(Clone)]
 struct OpenFile {
     name: String,

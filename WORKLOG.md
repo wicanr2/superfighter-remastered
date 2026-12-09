@@ -1452,3 +1452,13 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 查 MS-DOS 4.0 原始碼（github.com/microsoft/MS-DOS，commit `2d04cacc5322951f187bb17e017c12920ac8ebe2`，MIT）：`v4.0/src/DOS/MSINIT.ASM` 把 INT 0 設為 `DIVOV`；`v4.0/src/DOS/CTRLC.ASM` 的 `DIVOV` 切到 DOS 的輔助堆疊，經 BCON 印出 `DIVMES`（`MSDOS.SKL` 與 `USA-MS.MSG`：CR LF「Divide overflow」CR LF），再跳 `ctrlc_abort`：`DidCTRLC` 設 -1，以 EXIT（AH=4Ch、AL=0）結束。使用者決定照實機 DOS：先在 dosgolem 工作副本補上這個預設處理，再重錄 2 號。
 - README：開頭改為 Go 版 v1 與 Rust 版兩個實作，新增「Rust 原生重寫」一節（現況表、架構圖、連到心得與規格），Go 版的範圍與截圖標明是 Go 版。新增 `docs/images/rust-remake-architecture.svg`（在 playwright 容器以 headless_shell 轉 PNG 檢查版面）與 `docs/rust-remake-lessons.md`。
 - README 連結檢查：指定的 `tokugawa-desktop-platforms:go1.24.13-sdk15.5-noble-r1` 本機沒有，`sf-rust-desktop` 沒有 git。改用本機已有的 `node:22-bookworm`（git 2.39.5、Python 3.11.2），repo 唯讀掛載、`--network none`：49 個相對連結、9 張圖片均已納入 Git。心得文件的 7 個相對連結另以 `test -e` 核對。
+
+## 2026-12-09（續十一）：除法溢位照實機 DOS、重打魔王的原版缺陷
+
+- 2 號的那一局不是第十場停下。sf-explore 的 SUMMARY 顯示對手依序 6、5、4、7、2、10、8、3、0、1，之後 6 場都是 10 號，名單停在 FA00h。原因在 111A0h：名單低位元組用完後以「11 減剩下的魔王數」給對手，假設魔王依 8、9、10 號的順序被打敗；電腦第 6 場以游標（1102Dh）提早選了 10 號，之後算出的一直是已劃掉的 10 號，打贏也劃不掉 9 號，原版到不了結局。第 16 場第二回合贏下後，總分超過 655359，計分畫面 13C17h 除法溢位。續十把它寫成「第十場」，已在規格 051、心得與註解改正。
+- dosgolem 的 Go 版副本 `workplace/dosgolem-source` 由 `workplace/dosgolem-patched-manifest.json` 逐檔核對，Go 版建置會檢查，不能直接改。新增 `rust-remake/tools/oracle/prepare_dosgolem.py`：核對母清單後複製成 `workplace/rust-remake/dosgolem-oracle`，在 `internal/dos/dos.go` 的中斷分派加 INT 0 分支（主控台加 CR LF「Divide overflow」CR LF，再以結束碼 0 走 INT 21h AH=4Ch 同一條結束路徑），加回歸測試 `TestDivideOverflowDefaultHandler`，寫出副本清單。補丁 `rust-remake/tools/oracle/dosgolem-divide-overflow.patch`。副本內 `internal/dos`、`internal/cpu`、`oracle` 的測試都通過。
+- `rust-remake/tools/oracle/run.sh` 改用專用副本（以新檔原子替換；佇列中 3 號的後續回合從 r11 起用新副本，沒有除法溢位時行為相同）。
+- Rust：`sf_machine::dos::divide_overflow()` 回傳 `Halt::Exit("\r\nDivide overflow\r\n")`，13C17h 改呼叫它。`sf_trace::replay` 在 Rust 以 `Halt::Exit` 結束、記錄用完、訊息正是 trace `END` 主控台的結尾時算相符（`same_exit`，單元測試 `exit_matches_console_tail`）。桌面版遇到時不關視窗，改顯示說明並靜音。
+- 錄 `trace-clear-d1c2-overflow-v1`：輸入取 2 號第 32 份腳本，第一次錄製多一行第 16 場結果報紙的 Enter，錄製器以「輸入腳本未用到」結束碼 1 收尾（Rust 同樣相符）；刪掉後重錄，結束碼 0，142665 同步點，主控台以 Divide overflow 結尾。`lockstep` 測試 `divide_overflow_d1c2` 與 `title_config_quit` 相符；`sf-desktop`、`sf-machine`、`sf-game` 測試全部通過，workspace `check --all-targets` 沒有警告。lockstep 共 24 份。收據見規格 054。
+- `clear-runs/run.sh` 加檢查：SUMMARY 的對手已從名單劃掉時以結束碼 4 停止該角色（原子替換，正在跑的 3 號不受影響，4–7 號起生效）。
+- 主機映像：`node:22-bookworm` 與 `python:3.13.7-slim` 在本輪之間從主機消失，不是本專案刪的；docker 的事件緩衝已看不到刪除記錄。執行 worklist 更新時 `docker run` 自動重新拉回 `python:3.13.7-slim`（`sha256:5f55cdf0c5d9dc1a415637a5ccc4a9e18663ad203673173b8cda8f8dcacef689`，建置於 2025-08-14）。`node:22-bookworm` 沒有拉回。佇列用的 `rust:1.99.1-slim-bookworm` 與 `dosgolem-go-ebiten:1.24-r1` 仍在。

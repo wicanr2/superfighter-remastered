@@ -366,7 +366,7 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 
 - Rust 結果：sf-replay 與 `lockstep` 測試 `clear_d1c0` 第一次即相符，顯示核對 10640 次。
 - 覆蓋率：同一份錄製複製為 `cov-clear-d1c0`。`re/functions.json` 重產後，已翻譯 235 個中 203 個有覆蓋率命中，verified 213；多出的 7 個是 0 號的角色結局 1668Bh 與它的 5 個輔助，以及附帶圖 142C0h（0 號在對戰中用到的招式第一次走到）。結局類未命中的只剩 P1 為 2–7 號的六段角色結局。
-- 2 號在同一流程打到第十場時停下：總分超過 655359，單打贏回合後的計分畫面在 13C0Eh 的第一次 `div bx` 商溢位，Rust 版回報 `Halt::Unported(0x13C17)`。分數欄位 ds:24h 在比較域內，重播到停下前都相符，所以原版這時同樣溢位。dosgolem 對未實作的 INT 0 以 IRET 返回下一道指令，遊戲照常往下跑；MS-DOS 的預設處理（4.0 原始碼 `MSINIT.ASM` 把 INT 0 設為 `DIVOV`，`CTRLC.ASM` 的 `DIVOV` 印出 CR LF「Divide overflow」CR LF 後走 `ctrlc_abort`，以 EXIT、AL=0 結束並標為 Ctrl-C 中止）會結束程式。使用者於 2026-12-09 決定照實機 DOS 處理；dosgolem 工作副本補上這個預設處理後，再重錄這條路徑。
+- 2 號沒有通關：電腦第 6 場以游標提早選了魔王 10 號，名單用完後 111A0h 一直給已打敗的 10 號，到不了結局；第 16 場第二回合贏下後總分超過 655359，計分畫面在 13C17h 除法溢位。使用者於 2026-12-09 決定照實機 DOS 處理：對拍改用補上 MS-DOS 預設處理的 dosgolem 專用副本，原版與 Rust 都印出 Divide overflow 並結束程式，`trace-clear-d1c2-overflow-v1` 從開機到結束逐點一致（收據與證據見[規格 054](054-dos-divide-overflow.md)）。`clear-runs/run.sh` 加上檢查：電腦選到已劃掉的魔王時以結束碼 4 停止該角色。
 
 ### R5：桌面前端
 
@@ -424,6 +424,8 @@ macOS：`tools/docker/osxcross.Dockerfile`（`sf-rust-osxcross:1.99.1-sdk15.5-r1
 - dosgolem 的 INT 10h AH=12h BL=36h（關閉、恢復畫面更新）不做事。製作群每頁先關閉再恢復；Rust 版記在 `vga.refresh_enabled`，不在比較域。桌面版依 VGA 序列器 01h 位元 5 的公開規格，在關閉期間整個畫面為黑色。
 - dosgolem 的 INT 33h AX=0 不移動游標，初值 (0,0)。真實滑鼠驅動程式重設後的游標位置尚未查證。標題選單每輪以游標位置判斷落點，初值若在選項框內會改選；桌面版依 Microsoft Mouse 公開規格把重設後的游標放在畫面中央 (320, 100)〔強推論：未以實機驅動程式查證〕；這個位置在標題選單的四個選項框外，不會改選。
 - 鍵盤：灰色鍵在 NumLock 開啟或按住 Shift 時，實機鍵盤會另送假 Shift（E0 2A、E0 AA 等），遊戲的 1524Ch 會把其中的 2Ah、AAh 當成 P1 的左 Shift。桌面版不送假 Shift，等同 NumLock 關閉且沒按 Shift 時的實機。Pause、Print Screen 與 Windows 鍵不送給遊戲，F11 留給前端切換全螢幕。
+
+- 除法例外：Go 版使用的 dosgolem 對未裝處理常式的 INT 0 記一筆後返回，遊戲照常往下跑。Rust 對拍改用補上 MS-DOS 預設處理的專用副本，原版與 Rust 都印出 Divide overflow 並結束程式（[規格 054](054-dos-divide-overflow.md)）。實機上 SF.EXE 掛的 INT 8、INT 9 沒有還原，之後的行為不模型化。
 
 ### remake-owned
 

@@ -1,0 +1,16 @@
+--- a/internal/dos/dos.go
++++ b/internal/dos/dos.go
+@@ -806,6 +806,13 @@
+ 		d.fontGlyph(c, true)
+ 	case intFontHalf:
+ 		d.fontGlyph(c, false)
++	case 0x00:
++		// 除法例外，向量仍是預設 stub（程式沒有裝自己的處理常式）。照 MS-DOS 的預設處理
++		// DIVOV（MS-DOS 4.0 `v4.0/src/DOS/CTRLC.ASM`）：經主控台印出 CR LF「Divide overflow」
++		// CR LF（`MSDOS.SKL` 的 DIVMES），再走 Ctrl-C 中止，以 EXIT、AL=0 結束目前的程式。
++		// 結束類型（AH=4Dh 回報的 AH=1）沒有模型化。
++		d.Console = append(d.Console, "\r\nDivide overflow\r\n"...)
++		d.exit(c, 0)
+ 	case 0x20:
+ 		d.exit(c, 0)
+ 	case 0x27: // 舊式常駐結束（`docs/spec/197-int27-terminate-and-stay-resident`）

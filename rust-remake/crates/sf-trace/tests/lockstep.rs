@@ -161,6 +161,14 @@ fn clear_d1c0() {
     lockstep("trace-clear-d1c0-v1");
 }
 
+/// 單打難度 1、P1 為 2 號：電腦提早選了 10 號，名單用完後一直重打 10 號，總分超過 655359 時
+/// 計分畫面在 13C17h 除法溢位，DOS 印出 Divide overflow 並結束程式（規格 054）。
+/// 錄製用補丁版 dosgolem；重播以 Rust 的結束訊息對 trace `END` 的主控台結尾。
+#[test]
+fn divide_overflow_d1c2() {
+    lockstep("trace-clear-d1c2-overflow-v1");
+}
+
 /// 標題選單第 2 項操作設定：兩次搖桿校準以 Esc 放棄、兩種擠位、三種難度、方向鍵循環，
 /// 在離開框按 Enter；再進一次以 Esc 離開；最後選第 3 項離開程式。
 #[test]

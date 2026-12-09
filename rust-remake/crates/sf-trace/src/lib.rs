@@ -309,6 +309,16 @@ pub struct Report {
     pub pixels_checked: u64,
 }
 
+/// 原版在最後一個同步點之後結束程式（例如除法溢位由 DOS 的預設處理結束，規格 054）時，
+/// trace 的 `END` 是 dosgolem 的離開錯誤，末尾是以 Go `%q` 引起的整段主控台輸出。
+/// Rust 以 [`Halt::Exit`] 結束、記錄已全部用完，且結束訊息正是主控台的結尾，才算同一個結束。
+/// 結束碼不比：[`Halt::Exit`] 不帶結束碼。
+fn same_exit(why: &str, msg: &str) -> bool {
+    // Rust 的 `{:?}` 與 Go 的 `%q` 對可列印 ASCII 與 \r、\n 的寫法相同。
+    let quoted = format!("{msg:?}");
+    !msg.is_empty() && why.starts_with("error: 程式呼叫 int 21h AH=4Ch 離開") && why.ends_with(&quoted[1..])
+}
+
 /// 從進入點以 trace 重播。`write_dir` 是遊戲寫檔的可寫目錄。
 pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>) -> Result<Report, String> {
     // 原版從未改過的檔案起跑；寫入層留有上次寫回的檔案（例如 FIGHT.CFG 的排行榜）會改變讀到的內容。
@@ -334,6 +344,12 @@ pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>)
             Err(h) => h,
         }
     };
+    let halt = match halt {
+        Halt::Exit(msg) if host.at_end() && host.trace.end.as_ref().is_some_and(|(_, why)| same_exit(why, &msg)) => {
+            Halt::TraceEnd
+        }
+        h => h,
+    };
     Ok(Report {
         halt,
         syncs_matched: host.syncs_matched,
@@ -348,4 +364,18 @@ pub fn replay(orig: &Path, write_dir: &Path, trace: Trace, dump_at: Option<u32>)
         screens: host.painter.screens,
         pixels_checked: host.painter.checked,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_exit;
+
+    #[test]
+    fn exit_matches_console_tail() {
+        let why = r#"error: 程式呼叫 int 21h AH=4Ch 離開，回傳碼 0，主控台 "\n\rMagic Key\r\nDivide overflow\r\n""#;
+        assert!(same_exit(why, "\r\nDivide overflow\r\n"));
+        assert!(!same_exit(why, "Divide overflow"));
+        assert!(!same_exit(why, ""));
+        assert!(!same_exit(r#"stop-at 15D9F:2 "\r\nDivide overflow\r\n""#, "\r\nDivide overflow\r\n"));
+    }
 }

@@ -21,11 +21,11 @@ Windows、macOS、Linux 原生桌面重製，有兩個實作。Go 版 v1 以 dos
 | 項目 | 現況 |
 |---|---|
 | 遊戲邏輯 | IDA 清單 327 個函式中已翻譯 235 個，其中 203 個有對拍 trace 走過；沒走過與沒翻譯的逐條寫明原因（[functions.json](rust-remake/re/functions.json)） |
-| 逐點對拍 | 23 份 trace：開機、標題、設定、選角、雙打、單打、展示、暫停、平手、結果、接關、排行榜，以及單打難度 0、1、2 的通關與結局（[規格 051](docs/spec/051-rust-native-core.md)） |
+| 逐點對拍 | 24 份 trace：開機、標題、設定、選角、雙打、單打、展示、暫停、平手、結果、接關、排行榜，單打難度 0、1、2 的通關與結局，以及原版因重打魔王而計分溢位、被 DOS 結束的一局（[規格 051](docs/spec/051-rust-native-core.md)） |
 | 桌面版 | Linux 與 Windows（Wine）在容器內從啟動、展示對戰到離開通過煙霧測試，Linux 錄到原曲與 PCM 的實際輸出；macOS universal 只做靜態檢查，Windows、macOS 真機與人耳抽聽未做 |
 | 自 Go 版移植 | 鍵盤綁定、手把、斬的四招快捷、前端暫停、練習模式、F10 設定面板，以及對戰、標題、選角、結果與接關的 HD（[規格 053](docs/spec/053-rust-phase2.md)） |
 | 封包 | 本機已建 `v.2.0.0-20261209` 三平台封包，尚未發布 |
-| 未完成 | 2–7 號角色的結局 trace、總分超過 655359 時計分畫面的除法溢位、Windows 與 macOS 真機、實體手把（[worklist](rust-remake/worklist.json)） |
+| 未完成 | 2–7 號角色的結局 trace、Windows 與 macOS 真機、實體手把（[worklist](rust-remake/worklist.json)） |
 
 做法與教訓整理在[格鬥遊戲 remake 心得](docs/rust-remake-lessons.md)。
 

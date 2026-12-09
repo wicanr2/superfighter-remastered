@@ -4,7 +4,7 @@
 //! 語意除註明外都是〔強推論〕。
 
 use crate::{draw, ds, gfx, input, load, Game};
-use sf_machine::{DrawKind, Flow, Halt, Ink, Raster, DATA_SEG};
+use sf_machine::{DrawKind, Flow, Ink, Raster, DATA_SEG};
 
 /// 13A40h 兩個 64 KiB 緩衝間的整段複製（movsw 8000h 次），送繪製事件後複製。
 fn copy_buffer(g: &mut Game, dst: u16, src: u16) {
@@ -101,10 +101,13 @@ fn show_totals(g: &mut Game) -> Flow<()> {
 }
 
 /// 13C0Eh：以 `div bx`（bx = 10）拆成 6 位，個位在前；最高 5 位的前導 0 改成 FFh。
-/// 第一次除法的商超過 FFFFh 時原版觸發除法例外，這裡回報 [`Halt::Unported`]。
+/// 值大於 655359 時第一次除法（13C17h）的商超過 FFFFh，8086 觸發除法例外。SF.EXE 沒有裝 INT 0
+/// 處理常式（dosgolem 重錄時由預設處理接手），MS-DOS 的預設處理印出「Divide overflow」並結束程式
+/// （規格 054）。正常玩家路徑可以走到：難度 1 時電腦提早選了後面的魔王，111A0h 之後一直給已打敗的
+/// 魔王，重打到總分超過 655359。
 fn split_digits(g: &mut Game, v: u32) -> Flow<()> {
     if v / 10 > 0xFFFF {
-        return Err(Halt::Unported(0x13C17));
+        return Err(sf_machine::dos::divide_overflow());
     }
     let (mut ax, mut dx) = (v as u16, (v >> 16) as u16);
     for i in 0..6 {
