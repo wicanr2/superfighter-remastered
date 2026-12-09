@@ -1,4 +1,3 @@
-| [通關輔助 055](docs/spec/055-clear-assist.md)、[Rust 規則](rust-remake/crates/sf-game/src/assist.rs) | 使用者授權、只供結局路徑錄製的鎖血與加傷害；`trace_rec -assist` 與 trace 的 `meta assist` 兩端同一位置改傷害，桌面版沒有開關，trace 不算正常玩家路徑 |
 # 快打至尊 Remastered
 
 ## Rust 原生核心重寫（2026-12-08 起）
@@ -206,6 +205,7 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | [osxcross 映像](rust-remake/tools/docker/osxcross.Dockerfile)、[macOS 建置](rust-remake/tools/desktop/build_macos.sh) | 規格 051 R5：x86_64／arm64 交叉編譯、lipo 與 Mach-O 靜態檢查；映像含 Apple SDK，不推送、不匯出，不代替真機 |
 | [Rust 第二期 053](docs/spec/053-rust-phase2.md)、[設定檔](rust-remake/crates/sf-desktop/src/settings.rs)、[輸入路由](rust-remake/crates/sf-desktop/src/router.rs)、[手把](rust-remake/crates/sf-desktop/src/pad.rs)、[輸入整合測試](rust-remake/crates/sf-desktop/tests/controls.rs) | Go 版功能移植的範圍與順序；與 Go 版同格式的設定檔、玩家對戰中的鍵盤綁定與斬的快捷、gilrs 手把、前端暫停；整合測試從正常入口以快捷進入規格 004 的已驗路徑 |
 | [除法溢位 054](docs/spec/054-dos-divide-overflow.md)、[專用副本工具](rust-remake/tools/oracle/prepare_dosgolem.py)、[dosgolem 補丁](rust-remake/tools/oracle/dosgolem-divide-overflow.patch) | 8086 除法例外照 MS-DOS 的 DIVOV 結束程式；Rust 對拍專用的 dosgolem 副本，Go 版副本不變 |
+| [通關輔助 055](docs/spec/055-clear-assist.md)、[Rust 規則](rust-remake/crates/sf-game/src/assist.rs) | 使用者授權、只供結局路徑錄製的鎖血與加傷害；`trace_rec -assist` 與 trace 的 `meta assist` 兩端同一位置改傷害，桌面版沒有開關，trace 不算正常玩家路徑 |
 | [Rust 練習模式](rust-remake/crates/sf-game/src/training.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/training.rs) | 規格 053 C：照規格 032 鎖血、停時、電腦中立，介入點寫在原位址的翻譯函式內，預設關閉；測試從正常入口驗雙打擋傷、單打電腦中立與關閉後恢復 |
 | [Rust 設定面板](rust-remake/crates/sf-desktop/src/panel.rs)、[畫面文字](rust-remake/crates/sf-desktop/src/text.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/panel.rs) | 規格 053 A：F10 面板的兩頁、重綁、各角色四格與手把指派，內嵌 Noto Sans CJK TC 的疊加層與提示；測試從正常入口在對戰中重綁，驗按鍵隔離、新鍵生效與設定讀回 |
 | [Rust 繪製事件](rust-remake/crates/sf-machine/src/draw.rs)、[反向測試](rust-remake/crates/sf-trace/tests/draw_events.rs) | 規格 053 D：繪製函式在寫入前交給 Host 的語意與實際迴圈參數，以及依事件重組畫面的核對器；對拍重播一律逐點核對，反向測試驗竄改會被攔下 |

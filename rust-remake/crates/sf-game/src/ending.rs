@@ -4,8 +4,8 @@
 //! 難度 1：P1 角色的結局動畫（17494h）、製作群、over.fig（17294h）、more3.fig。
 //! 難度 2：角色結局、city3.fig（17251h）、製作群、over.fig、six.fig（172E5h）。
 //!
-//! 一般通關 trace 有 1 號難度 0、0 號與 5 號難度 1、1 號難度 2，角色結局走過 0、1、5 號；2、3、4、6 號的
-//! 角色結局由通關輔助的錄製走過（規格 055）。7 號的結局只依 IDA 翻譯〔強推論〕，由通關輔助的錄製補。
+//! 一般通關 trace 有 1 號難度 0、0 號與 5 號難度 1、1 號難度 2，角色結局走過 0、1、5 號；2、3、4、6、7 號的
+//! 角色結局由通關輔助的錄製走過（規格 055）。
 
 use crate::{audio, ds, files, gfx, launcher, load, Game};
 use sf_machine::{Flow, Halt, ReadKind, DATA_SEG, VRAM_SEG};

@@ -56,6 +56,12 @@
    "hit": 185
   },
   {
+   "run": "cov-assist-d1c7",
+   "lockstep_trace": "trace-assist-d1c7-v1",
+   "end": "4794600000 stop-at 102CA:3",
+   "hit": 180
+  },
+  {
    "run": "cov-battle-demo",
    "lockstep_trace": "trace-battle-demo-v1",
    "end": "837300000 stop-at 114B5",
@@ -4266,8 +4272,9 @@
    "callers": [
     "17135"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2、3、4、6 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-assist-d1c7",
+   "verified": true
   },
   {
    "start": "170DB",
@@ -4282,8 +4289,9 @@
    "callers": [
     "17135"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2、3、4、6 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-assist-d1c7",
+   "verified": true
   },
   {
    "start": "17100",
@@ -4298,8 +4306,9 @@
    "callers": [
     "17135"
    ],
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2、3、4、6 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-assist-d1c7",
+   "verified": true
   },
   {
    "start": "17135",
@@ -4316,8 +4325,9 @@
    ],
    "name": "fighter_ending_7_17135",
    "level": "強推論",
-   "note": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2、3、4、6 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
-   "verified": false
+   "first_stage": "ending",
+   "first_run": "cov-assist-d1c7",
+   "verified": true
   },
   {
    "start": "171E9",
