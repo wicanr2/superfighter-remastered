@@ -1,0 +1,212 @@
+sf-rust-input/1
+# 難度 1 單打通關：P1 為 6 號。對戰按鍵由 sf-explore 逐回合產生。
+# 通關輔助（規格 055，原版沒有）：trace_rec -assist lock-p1,p2-min=124。
+# 設定畫面（10B2Ah）：游標由 0 下移兩次到 8，右移 1 次到第 2 列第 1 欄，Enter 設難度，Esc 離開。
+# 第 2–25 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 27–50 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 52–73 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 75–97 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 99–129 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 131–162 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 164–189 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 191–216 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 218–241 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 243–268 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 270–301 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 303–334 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 336–357 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 359–386 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 388–410 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 412–431 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 433–453 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 455–475 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 477–494 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 496–516 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 518–541 格由 sf-explore 產生（段長 8、前瞻 40）。
+# 第 543–564 格由 sf-explore 產生（段長 8、前瞻 40）。
+102D5 10 down 4D
+102D5 12 up   4D
+102D5 20 down 4D
+102D5 22 up   4D
+102D5 30 down 1C
+10B2A 10 down 50
+10B2A 12 up   50
+10B2A 20 down 50
+10B2A 22 up   50
+10B2A 30 down 4D
+10B2A 32 up   4D
+10B2A 40 down 1C
+10B2A 42 up   1C
+10B2A 50 down 01
+102D5 36 up   01
+102D5 40 down 4B
+102D5 42 up   4B
+102D5 50 down 4B
+102D5 52 up   4B
+102D5 61 down 1C
+1110B 1 up   1C
+1110B 5 down 4D
+1110B 7 up   4D
+1110B 9 down 4D
+1110B 11 up   4D
+1110B 13 down 4D
+1110B 15 up   4D
+1110B 17 down 4D
+1110B 19 up   4D
+1110B 21 down 4D
+1110B 23 up   4D
+1110B 25 down 4D
+1110B 27 up   4D
+1110B 30 down 1C
+1110B 31 up   1C
+15D9F 2 down 12
+15D9F 4 up   12
+15D9F 6 down 0F
+15D9F 8 up   0F
+15D9F 27 down 12
+15D9F 29 up   12
+15D9F 31 down 0F
+15D9F 33 up   0F
+16323 20 down 1C
+1110B 48 up   1C
+15D9F 52 down 12
+15D9F 54 up   12
+15D9F 56 down 0F
+15D9F 58 up   0F
+15D9F 75 down 20
+15D9F 76 up   20
+15D9F 76 down 2D
+15D9F 77 up   2D
+15D9F 77 down 2E
+15D9F 77 down 0F
+15D9F 79 up   2E
+15D9F 79 up   0F
+15D9F 83 down 2D
+15D9F 84 down 0F
+15D9F 86 up   0F
+15D9F 91 up   2D
+16323 40 down 1C
+1110B 53 up   1C
+15D9F 99 down 12
+15D9F 101 up   12
+15D9F 103 down 0F
+15D9F 105 up   0F
+15D9F 131 down 12
+15D9F 133 up   12
+15D9F 135 down 0F
+15D9F 137 up   0F
+16323 60 down 1C
+1110B 58 up   1C
+15D9F 164 down 12
+15D9F 166 up   12
+15D9F 168 down 0F
+15D9F 170 up   0F
+15D9F 191 down 12
+15D9F 193 up   12
+15D9F 195 down 0F
+15D9F 197 up   0F
+16323 80 down 1C
+1110B 70 up   1C
+15D9F 218 down 12
+15D9F 220 up   12
+15D9F 222 down 0F
+15D9F 224 up   0F
+15D9F 243 down 2D
+15D9F 244 up   2D
+15D9F 244 down 2E
+15D9F 245 up   2E
+15D9F 245 down 20
+15D9F 245 down 2A
+15D9F 247 up   20
+15D9F 247 up   2A
+16323 100 down 1C
+1110B 78 up   1C
+15D9F 270 down 2D
+15D9F 271 up   2D
+15D9F 271 down 2C
+15D9F 272 up   2C
+15D9F 272 down 1E
+15D9F 272 down 2A
+15D9F 274 up   1E
+15D9F 274 up   2A
+15D9F 303 down 2D
+15D9F 304 up   2D
+15D9F 304 down 2C
+15D9F 305 up   2C
+15D9F 305 down 1E
+15D9F 305 down 2A
+15D9F 307 up   1E
+15D9F 307 up   2A
+16323 121 down 1C
+1110B 84 up   1C
+15D9F 336 down 12
+15D9F 338 up   12
+15D9F 340 down 0F
+15D9F 342 up   0F
+15D9F 359 down 2D
+15D9F 360 up   2D
+15D9F 360 down 2C
+15D9F 361 up   2C
+15D9F 361 down 1E
+15D9F 361 down 2A
+15D9F 363 up   1E
+15D9F 363 up   2A
+16323 141 down 1C
+1110B 99 up   1C
+15D9F 388 down 12
+15D9F 390 up   12
+15D9F 392 down 0F
+15D9F 394 up   0F
+15D9F 412 down 12
+15D9F 414 up   12
+15D9F 416 down 0F
+15D9F 418 up   0F
+16323 161 down 1C
+1110B 116 up   1C
+15D9F 433 down 12
+15D9F 435 up   12
+15D9F 437 down 0F
+15D9F 439 up   0F
+15D9F 455 down 12
+15D9F 457 up   12
+15D9F 459 down 0F
+15D9F 461 up   0F
+16323 181 down 1C
+1110B 132 up   1C
+15D9F 477 down 12
+15D9F 479 up   12
+15D9F 481 down 2A
+15D9F 483 up   2A
+15D9F 496 down 12
+15D9F 498 up   12
+15D9F 500 down 0F
+15D9F 502 up   0F
+16323 201 down 1C
+1110B 138 up   1C
+15D9F 518 down 12
+15D9F 520 up   12
+15D9F 522 down 0F
+15D9F 524 up   0F
+15D9F 543 down 12
+15D9F 545 up   12
+15D9F 547 down 0F
+15D9F 549 up   0F
+# 最後一場贏下：結果報紙第 20 輪按 Enter。
+16323 221 down 1C
+# 結局（難度 1）：各等鍵點放開後再按 Enter；依序為角色結局、172BC 17228。
+1A2A1 4282  up   1C
+1A2A1 4284  down 1C
+172BC 1  up   1C
+172BC 3  down 1C
+17228 1  up   1C
+17228 3  down 1C
+# 排行榜：1774Bh 輸入名字 S、F 後按 Enter，排行榜（178AFh）按 Enter 回到標題。
+1774B 1  up   1C
+1774B 2  down 1F
+1774B 2  up   1F
+1774B 4  down 21
+1774B 4  up   21
+1774B 6  down 1C
+1774B 6  up   1C
+178AF 1  down 1C
+178AF 1  up   1C

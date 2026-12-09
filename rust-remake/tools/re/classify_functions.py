@@ -47,6 +47,7 @@ COVERAGE_RUNS = {
     "cov-assist-d1c2": "trace-assist-d1c2-v1",  # 通關輔助（規格 055）
     "cov-assist-d1c3": "trace-assist-d1c3-v1",  # 通關輔助（規格 055）
     "cov-assist-d1c4": "trace-assist-d1c4-v1",  # 通關輔助（規格 055）
+    "cov-assist-d1c6": "trace-assist-d1c6-v1",  # 通關輔助（規格 055）
 }
 
 # 階段標記：trace 走到這些同步點時切換階段。
@@ -113,7 +114,7 @@ NOTES = {
 
 # 已翻譯但覆蓋率錄製沒有走到的原因，依函式所在路徑。
 UNTRACED = {
-    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2、3、4 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
+    "ending": "難度 1、2 依 P1 角色走的結局（17494h 分派）；通關 trace 有難度 0、難度 1 P1 為 0 號與 5 號、難度 2 P1 為 1 號，以及以通關輔助錄製的難度 1 P1 為 2、3、4、6 號（規格 055）；其他角色的結局只依 IDA 翻譯，由通關輔助的錄製補",
     "joystick": "dosgolem 201h 回 FFh，搖桿路徑走不到",
 }
 
