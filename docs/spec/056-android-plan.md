@@ -1,6 +1,6 @@
 # 056：Android 版規劃
 
-狀態：A1 的模擬器部分完成，實機待使用者測（worklist `android-a1-device`）。A2 觸控已實作，模擬器以觸控走進對戰；完整一場與輸入名字的軟鍵盤待驗。使用者於 2026-12-10 問到 Android 是否有規劃，同意先寫規劃；同日決定開始第一期，觸控、手把與原版資料位置照本規格的預設做法。上層規格見 [051](051-rust-native-core.md)、[053](053-rust-phase2.md)。
+狀態：A1 的模擬器部分完成，實機待使用者測（worklist `android-a1-device`）。A2 的模擬器部分完成：以觸控按鈕走完一場單打，排行榜以系統軟鍵盤輸入名字；觸控的實機手感併入 `android-a1-device`。使用者於 2026-12-10 問到 Android 是否有規劃，同意先寫規劃；同日決定開始第一期，觸控、手把與原版資料位置照本規格的預設做法。上層規格見 [051](051-rust-native-core.md)、[053](053-rust-phase2.md)。
 
 ## A0 決定
 
@@ -87,7 +87,7 @@ Android 11 起一般檔案管理員看不到其他 App 的專屬目錄，engine 
 | 共用宿主 | 視窗、說明畫面、音訊與遊戲執行緒從桌面版 `main.rs` 移到 `sf-desktop` 的 `app` 模組（`app::launch`）。桌面版只剩參數與目錄解析，Android 入口只決定目錄。Android 切到背景時（winit 的 `suspended`）丟掉繪圖面並照失焦暫停，回前景重建繪圖面 |
 | 入口 | `crates/sf-android`：cdylib `libsf_android.so`，winit 的 `android-native-activity` 功能，`android_main` 建事件迴圈後交給 `app::launch`。非 Android 目標編成空程式庫 |
 | 目錄 | 存檔：App 內部儲存。原版：APK 內附時解到內部儲存的 `original/`，否則找外部專屬目錄 `Android/data/<套件名>/files/original/`。SoundFont：外部專屬目錄優先，否則解出 APK 內附的。每個版本只解一次（`extracted.txt` 記版號） |
-| 紀錄 | stdout 與 stderr 以 `dup2` 接到外部專屬目錄的 `stderr.log`，adb 可取回 |
+| 紀錄 | stdout 與 stderr 以 `dup2` 接到外部專屬目錄的 `stderr.log`，adb 可取回；外部儲存還不能用時（剛開機），改放內部儲存的 `files/stderr.log`，第一行註明原因 |
 | 組 APK | 不用 Gradle：`tools/android/apk.sh` 以 NDK 的 API 26 clang 連結，aapt2 連結清單與 assets，zip 加入 `lib/`，`zipalign -P 16`，再以本機除錯金鑰（`workplace/rust-remake/android/debug.keystore`，不進 Git）簽章 |
 | 模擬器 | `tools/android/emulator.sh`：每次新建 AVD 冷開機，無視窗、無音訊裝置、軟體 GPU；從啟動器入口啟動，不送輸入，定時截圖，取回 stderr.log 與 logcat |
 
@@ -102,9 +102,9 @@ Android 11 起一般檔案管理員看不到其他 App 的專屬目錄，engine 
 | 判定 | 十字鍵：按下時落在外框內才算，之後滑出仍照角度；離中心 13 dp 內中立，其餘依角度分八格。按鈕：判定圓是畫出的 1.15 倍，滑出就放開，滑進別的按鈕不算按下。每根手指各自追蹤；沒有按下事件的手指（Android 把手把搖桿也報成觸控移動）不理會 |
 | 路由 | 觸控是 `Router` 的第三個來源，固定給第 1 人，和手把一樣要先回到中立才生效；雙打的對戰中不採用，按鈕變淡。解除待命時已在中立的手把與觸控照常生效，因為它們只在狀態改變時送來 |
 | 前端動作 | `Input::Front`：暫停鈕同手把 Start；選單打開時暫停、關上時回到原狀；選單項目為繼續、練習（F9）、原貌／HD（F12）、設定面板（F10，要接實體鍵盤）、隱藏或顯示觸控按鈕。項目在手指放開時生效 |
-| 軟鍵盤 | Host 在有觸控層時把「是否在輸入名字」（同步點 1774Bh）與「觸控是否有效」交給平台，視窗依前者呼叫 `set_ime_allowed` 叫出或收起系統軟鍵盤 |
+| 軟鍵盤 | Host 在有觸控層時把「是否在輸入名字」（同步點 1774Bh）與「觸控是否有效」交給平台，視窗依前者叫出或收起系統軟鍵盤。Android 由 sf-android 經 `AndroidApp` 送顯式要求（`showSoftInput` flags 0）：winit 的 `set_ime_allowed` 送隱式要求（SHOW_IMPLICIT），依 AOSP `InputMethodService.onShowInputRequested`，隱式要求在輸入法為全螢幕模式（手機橫拿）且鍵盤還沒出現時、或裝置有實體鍵盤時被拒絕，模擬器 logcat 記為 `onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`。收起也用 flags 0：依 Android 文件，HIDE_IMPLICIT_ONLY 收不掉顯式叫出的鍵盤。輸入法送出的字元經 NativeActivity 的按鍵事件進入 winit，和實體鍵盤同一條路 |
 
-模擬器腳本：`tools/android/build.sh emulator <秒> <輸入腳本>`，腳本以 `adb shell input` 注入單指觸控並截圖，格式見 `tools/android/emulator.sh`；多指由單元測試涵蓋。
+模擬器腳本：`tools/android/build.sh emulator <秒> <輸入腳本>`，腳本以 `adb shell input` 注入單指觸控並截圖，格式見 `tools/android/emulator.sh`；多指由單元測試涵蓋。腳本可在啟動前放入檔案（`pre push`）、等紀錄出現指定文字再開始計時（`sync`）、取回存檔（`pull`）與記錄輸入法狀態（`ime`）。AVD 設成沒有實體鍵盤（`hw.keyboard=no`），和一般手機一樣；有實體鍵盤時輸入法不顯示軟鍵盤。
 
 ## 驗證
 
@@ -122,4 +122,7 @@ A2（2026-12-10）：
 - 單元測試：`touch.rs` 6 項（手機與平板配置、十字鍵八方向與死區、多指與滑出放開、暫停與選單、繪製範圍與變淡）、`router.rs` 新增 2 項（觸控給第 1 人、雙打不採用、對戰外當方向鍵與 Enter、解除待命）；sf-desktop 單元 78 項全過。整合測試 `tests/touch.rs` 從原版建機器，核對名字輸入與雙打對戰的通知；controls、panel、training、headless、audio 照常通過。
 - Linux GUI 煙霧測試 `linux-touch-a2-v1` 通過，桌面版行為不變。
 - 模擬器 `emulator-20261210T090045Z`，腳本 `tools/android/touch-smoke.txt`：腳在標題當 Enter 進單打選角，再按兩次確認後進入斬對斬的對戰；按住十字鍵右時右臂變亮；快捷 1 出天雷斬（狀態列「第 1 人：天雷斬」）；暫停鈕暫停與繼續；選單鈕打開五項選單，選「練習模式」後選單關閉、遊戲恢復並開練習；隱藏後只剩選單鈕，再選一次恢復。adb 指令在模擬器上每次要 1 到 4 秒，實際時刻記在 `input-log.txt`。
-- 未驗：完整一場對戰、輸入名字時的軟鍵盤、實機手感。
+- 模擬器 `emulator-20261210T133752Z`，腳本 `tools/android/name-entry-smoke.txt`：啟動前放入排行榜清空的 FIGHT.CFG（原版設定檔把位移 40h–DFh 清 0，只在 workplace；原版排行榜最低 940 分，放棄後的分數進不了榜）。第 1 人不動，被電腦擊倒兩回合；結果報紙等滿 360 tick；接關選單按十字鍵右、腳，選定「放棄」；排行榜打完祝賀文字後叫出 Gboard（`dumpsys input_method`：`mInputShown=true`、`mIsInputViewShown=true`），鍵盤佔畫面下方，上方仍看得到「ENTER YOUR NAME」。點 z、a、n 後遊戲顯示 ZAN，點輸入法的 Enter 後鍵盤收起，排行榜第 1 名顯示 ZAN、1 分；取回的 FIGHT.CFG 位移 40h 起為 `5A 41 4E 00`，分數 1。stderr.log 依序記「軟鍵盤：叫出（輸入名字）」、「軟鍵盤：收起」。
+- 同一腳本的前幾輪：`emulator-20261210T093645Z` 用 winit 的隱式要求，鍵盤沒有出現，logcat 為 `showSoftInput() … flags=1` 後 `onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`；`emulator-20261210T094623Z` 改顯式要求後鍵盤出現並輸入 SV，用來量按鍵位置。
+- Linux GUI 煙霧測試 `linux-touch-a2-v2`（加入軟鍵盤的叫出方法後）通過。
+- 未驗：實機手感與實機上的軟鍵盤（併入 worklist `android-a1-device`）；多指同時按只由單元測試涵蓋。

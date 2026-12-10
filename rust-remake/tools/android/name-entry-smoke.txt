@@ -1,0 +1,35 @@
+# 規格 056 A2：以觸控走完一場單打，在排行榜輸入名字時看系統軟鍵盤。
+# 第 1 人不動，被電腦擊倒兩回合；結果報紙最多等 360 tick 自己結束；接關選單以十字鍵右切到「放棄」，
+# 腳（對戰外當 Enter）選定。原版設定檔的排行榜最低 940 分，放棄後的分數進不了榜，所以啟動前放入
+# 排行榜清空的 FIGHT.CFG：原版 FIGHT.CFG 把位移 40h–DFh 清 0，放在 workplace，不進 Git。
+# 座標見 touch-smoke.txt。軟鍵盤是模擬器內建的 Gboard，橫向時不用全螢幕模式，佔畫面下方；按鍵中心
+# 由截圖量得：a (365, 675)、z (592, 795)、n (1725, 795)、Enter (2227, 901)。輸入名字沒有逾時。
+pre push android/fixtures/fight-empty-table.cfg FIGHT.CFG
+0 sync 240 狀態：
+6 shot 01-start
+8 tap 2270 882 150
+11 shot 02
+12 tap 2270 882 150
+15 shot 03
+16 tap 2270 882 150
+19 shot 04
+20 tap 2270 882 150
+30 shot 05-battle
+70 shot 06
+110 shot 07
+150 shot 08
+190 shot 09-continue
+195 tap 399 762 150
+198 shot 10-giveup
+200 tap 2270 882 150
+210 shot 11
+220 shot 12-keyboard
+221 ime 12-keyboard
+223 tap 592 795 120
+225 tap 365 675 120
+227 tap 1725 795 120
+230 shot 13-typed
+232 tap 2227 901 120
+236 shot 14-entered
+241 shot 15-table
+242 pull FIGHT.CFG

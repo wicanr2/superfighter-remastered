@@ -59,6 +59,9 @@ pub struct Options {
     pub soundfont: Option<PathBuf>,
     /// 顯示觸控按鈕並叫出軟鍵盤輸入名字（Android，規格 056 A2）。
     pub touch: bool,
+    /// 叫出（`true`）或收起（`false`）系統軟鍵盤；`None` 時用 winit 的 `set_ime_allowed`。
+    /// Android 要另給：winit 送的是隱式要求，手機橫拿（輸入法全螢幕模式）或有實體鍵盤時輸入法會拒絕。
+    pub soft_keyboard: Option<Box<dyn Fn(bool)>>,
 }
 
 /// [`launch`] 的結果。
@@ -82,8 +85,9 @@ struct App {
     /// 觸控按鈕（[`Options::touch`]）與最後送給遊戲執行緒的狀態。
     touch: Option<Touch>,
     touch_sent: Option<Pad>,
-    /// 系統軟鍵盤開著。
+    /// 系統軟鍵盤開著，與叫出、收起的方法（[`Options::soft_keyboard`]）。
     ime: bool,
+    soft_keyboard: Option<Box<dyn Fn(bool)>>,
 }
 
 impl App {
@@ -136,7 +140,11 @@ impl App {
                 t.draw(&mut buffer, size.width, size.height, s.touch.live);
                 if s.touch.text != self.ime {
                     self.ime = s.touch.text;
-                    window.set_ime_allowed(self.ime);
+                    match &self.soft_keyboard {
+                        Some(f) => f(self.ime),
+                        None => window.set_ime_allowed(self.ime),
+                    }
+                    eprintln!("軟鍵盤：{}", if self.ime { "叫出（輸入名字）" } else { "收起" });
                 }
             }
         }
@@ -350,7 +358,7 @@ fn divide_overflow_notice(leave: &str) -> Vec<Line> {
 }
 
 /// 核對原版目錄後啟動遊戲，或只開說明畫面；事件迴圈結束後回傳。
-pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
+pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
     let found = o.original.iter().find(|d| d.is_dir()).cloned();
     let problems = found.as_deref().map(original::check).unwrap_or_default();
     let Some(orig) = found.clone().filter(|_| problems.is_empty()) else {
@@ -372,6 +380,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
             touch: None,
             touch_sent: None,
             ime: false,
+            soft_keyboard: None,
         };
         if let Err(e) = event_loop.run_app(&mut app) {
             eprintln!("視窗事件迴圈錯誤：{e}");
@@ -466,6 +475,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
         touch: touch.then(Touch::default),
         touch_sent: None,
         ime: false,
+        soft_keyboard: o.soft_keyboard.take(),
     };
     // 觸控一開始就是中立，第一次按下就生效。
     app.send_touch();

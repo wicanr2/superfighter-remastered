@@ -1564,3 +1564,28 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
   - 收據寫在規格 056。
 - 模擬器腳本模式：`emulator.sh` 可照腳本以 `adb shell input` 注入單指觸控並截圖。adb 在負載高的主機上每個指令要 1 到 4 秒，實際時刻另記。
 - 未驗：完整一場對戰、輸入名字時的軟鍵盤（worklist `android-a2-touch`）、實機手感。
+
+## 2026-12-10（續八）：Android A2 名字輸入與軟鍵盤
+
+- 新腳本 `tools/android/name-entry-smoke.txt`：
+  - 以觸控走完一場單打，第 1 人不動被擊倒兩回合，接關選「放棄」。
+  - 進排行榜後用系統軟鍵盤輸入名字。
+  - 啟動前放入排行榜清空的 FIGHT.CFG。它由原版設定檔產生，只在 workplace；原版排行榜最低 940 分，放棄後的分數進不了榜。
+- 第一輪：程式第一次啟動要解出 148 MB 的 SoundFont，37 秒時畫面還停在啟動圖示，開頭的觸控落空，遊戲進了展示。
+  - `emulator.sh` 加上 `sync`，等紀錄出現指定文字後才開始計時。
+  - 這一輪外部儲存在程式啟動時還沒準備好，stderr.log 沒寫出來。sf-android 改成外部儲存不能用時改寫內部儲存，腳本取回紀錄時兩處都找。
+- 第二輪：鍵盤沒有出現，記錄檔卻寫了「叫出」。
+  - logcat 為 `showSoftInput() … flags=1` 後接 `onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`。
+  - 真因：winit 的 `set_ime_allowed` 送的是隱式要求。依 AOSP `InputMethodService.onShowInputRequested`，以下兩種情況會拒絕隱式要求：
+    - 輸入法為全螢幕模式（手機橫拿），且鍵盤還沒出現。
+    - 裝置有實體鍵盤。這台 AVD 預設有。
+  - 改法：
+    - `Options::soft_keyboard` 讓 sf-android 經 `AndroidApp` 送顯式要求，收起也用 flags 0。
+    - AVD 設 `hw.keyboard=no`，和一般手機相同。
+- 第三輪：鍵盤出現，橫向不是全螢幕模式，佔畫面下方。點 s、v 後遊戲顯示 SV，用這一輪量按鍵位置。
+- 第四輪 `emulator-20261210T133752Z`：輸入 ZAN 後按輸入法的 Enter，鍵盤收起；排行榜與取回的 FIGHT.CFG 都是 ZAN、1 分。
+- 腳本的兩個問題：
+  - 執行中改寫 `emulator.sh`，bash 會照位移讀到改過的內容，那一輪收尾出錯。之後模擬器在跑時不改它會讀的腳本。
+  - `emulator.sh` 在容器裡是 PID 1，沒有處理常式的 SIGTERM 會被忽略。主機睡眠 3 小時 44 分後，外層 timeout 停不了容器。已加 `trap "exit 143" TERM INT`，結束時照 EXIT trap 關模擬器。
+- `adb root` 剛安裝完時可能斷線（`unable to connect for root: closed`），改為重試，直到 shell 是 root 為止。
+- Linux GUI 煙霧測試 `linux-touch-a2-v2` 通過。worklist 移除 `android-a2-touch`，實機的觸控手感與軟鍵盤併入 `android-a1-device`。

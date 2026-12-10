@@ -9,7 +9,7 @@
 //! - SoundFont：外部專屬目錄有 `FluidR3_GM.sf2` 時用它，否則把 APK 內附的解到內部儲存。
 //!
 //! APK 的內容每個版本只解一次（內部儲存的 `extracted.txt` 記版號）。stdout 與 stderr 轉到外部專屬
-//! 目錄的 `stderr.log`，可用 adb 取回。
+//! 目錄的 `stderr.log`，可用 adb 取回；外部儲存還不能用時改放內部儲存的 `stderr.log`。
 #![cfg(target_os = "android")]
 
 use std::ffi::CString;
@@ -23,9 +23,12 @@ use winit::event_loop::EventLoop;
 use winit::platform::android::activity::AndroidApp;
 use winit::platform::android::EventLoopBuilderExtAndroid;
 
-/// 把 stdout 與 stderr 接到檔案（附加），每次啟動先寫一行起點。
-fn redirect_output(path: &Path) {
-    let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) else { return };
+/// 把 stdout 與 stderr 接到檔案（附加），每次啟動先寫一行起點。打不開時回傳錯誤，不動描述子。
+fn redirect_output(path: &Path) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let _ = writeln!(f, "---- 快打至尊 {} 啟動（UNIX 時間 {now}）", version());
     // SAFETY: dup2 只換掉 1、2 兩個描述子指向的檔案；f 關閉後它們仍指向同一檔案。
@@ -33,6 +36,7 @@ fn redirect_output(path: &Path) {
         libc::dup2(f.as_raw_fd(), 1);
         libc::dup2(f.as_raw_fd(), 2);
     }
+    Ok(())
 }
 
 /// 把 APK assets 中的 `name` 解到 `dest`（先寫暫存檔再改名）。APK 沒有這個檔時回傳 `Ok(false)`。
@@ -103,11 +107,19 @@ fn extract_bundled(android: &AndroidApp, internal: &Path) -> (bool, bool) {
 #[no_mangle]
 fn android_main(android: AndroidApp) {
     let external = android.external_data_path();
-    if let Some(dir) = &external {
-        let _ = std::fs::create_dir_all(dir);
-        redirect_output(&dir.join("stderr.log"));
+    let internal = android.internal_data_path();
+    // 記錄檔放外部儲存，玩家可經 USB 取回。剛開機時外部儲存可能還沒準備好，這時改放內部儲存。
+    let fallback = match external.as_ref().map(|d| redirect_output(&d.join("stderr.log"))) {
+        Some(Ok(())) => None,
+        Some(Err(e)) => Some(e.to_string()),
+        None => Some("取不到外部儲存目錄".to_string()),
+    };
+    if let Some(reason) = fallback {
+        if let Some(Ok(())) = internal.as_ref().map(|d| redirect_output(&d.join("stderr.log"))) {
+            eprintln!("記錄檔改放內部儲存：外部儲存不能用（{reason}）");
+        }
     }
-    let Some(internal) = android.internal_data_path() else {
+    let Some(internal) = internal else {
         eprintln!("取不到 App 內部儲存目錄");
         return;
     };
@@ -136,6 +148,11 @@ fn android_main(android: AndroidApp) {
         training: false,
         soundfont,
         touch: true,
+        // 顯式要求（flags 0）才不會被輸入法拒絕；收起也不限於隱式叫出的。
+        soft_keyboard: Some(Box::new({
+            let app = android.clone();
+            move |show| if show { app.show_soft_input(false) } else { app.hide_soft_input(false) }
+        })),
     };
     let mut builder = EventLoop::<UserEvent>::with_user_event();
     builder.with_android_app(android);
