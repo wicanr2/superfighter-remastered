@@ -46,10 +46,44 @@ pub enum Input {
     MouseButton { button: u8, down: bool },
     /// 指派給 `player`（0、1）的手把狀態；`None` 是斷線或取消指派。
     Pad { player: u8, state: Option<Pad> },
+    /// 觸控按鈕換成的狀態，操作第 1 人（規格 056 A2）；`None` 是觸控關閉。
+    Touch(Option<Pad>),
+    /// 觸控層要前端做的事。
+    Front(Front),
     /// 視窗失去焦點：放開所有按住的鍵與滑鼠鍵，並暫停（Go 版相同）。
     FocusLost,
     /// 關閉視窗。
     Quit,
+}
+
+/// 觸控層的前端動作（規格 056 A2），不經過按鍵。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Front {
+    /// 暫停鈕：面板開著時關面板，否則切換暫停（同手把 Start）。
+    Pause,
+    /// 觸控選單打開（真）時暫停，關上（假）時回到打開前的狀態。
+    Menu(bool),
+    /// 切換練習模式（同 F9）。
+    Training,
+    /// 切換原貌／HD（同 F12）。
+    Hd,
+    /// 開關設定面板（同 F10）。
+    Panel,
+}
+
+/// 給觸控層的遊戲狀態，改變時交給 [`Platform::touch_hint`]。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TouchHint {
+    /// 觸控按鈕有作用：雙打的對戰中不採用觸控（[`Router::touch`]）。
+    pub live: bool,
+    /// 正在排行榜輸入名字（同步點 1774Bh），要叫出系統軟鍵盤。
+    pub text: bool,
+}
+
+impl Default for TouchHint {
+    fn default() -> Self {
+        TouchHint { live: true, text: false }
+    }
 }
 
 /// 時間、輸入與畫面輸出。
@@ -68,6 +102,8 @@ pub trait Platform {
     fn picture_size(&mut self) -> (u32, u32) {
         (1280, 960)
     }
+    /// 觸控層要知道的遊戲狀態改變了。
+    fn touch_hint(&mut self, _hint: TouchHint) {}
 }
 
 /// 音效請求的統計。
@@ -134,6 +170,12 @@ pub struct Desktop<P: Platform> {
     pub panel: Panel,
     /// 開面板前是否已暫停；關面板時回到原狀。
     paused_before_panel: bool,
+    /// 觸控選單開著：值是開選單前是否已暫停。
+    paused_before_menu: Option<bool>,
+    /// 最後交給觸控層的狀態。
+    touch_hint: TouchHint,
+    /// 有觸控按鈕（Android）：暫停畫面改提示暫停鈕。
+    pub touch_ui: bool,
     /// settings.json 的位置與可否寫回（讀檔失敗時本次變更只留在記憶體，Go 版相同）。
     settings_file: Option<(PathBuf, bool)>,
     /// 手把執行緒；沒有時面板顯示未指派。
@@ -180,6 +222,8 @@ const F9: Scan = Scan::new(0x43);
 const SELECT_KEYS: u32 = 0x111D6;
 /// 15D9Fh：對戰每格一次的同步點，快捷在這裡推進。
 const BATTLE_FRAME: u32 = 0x15D9F;
+/// 排行榜輸入名字的迴圈（hiscore::enter_name），每讀一次鍵經過一次。
+const NAME_ENTRY: u32 = 0x1774B;
 
 impl<P: Platform> Desktop<P> {
     /// `tick_base` 是啟動時從午夜起的 BIOS tick 數（[`clock::ticks_since_midnight`]）。
@@ -211,6 +255,9 @@ impl<P: Platform> Desktop<P> {
             status: String::new(),
             panel: Panel::default(),
             paused_before_panel: false,
+            paused_before_menu: None,
+            touch_hint: TouchHint::default(),
+            touch_ui: false,
             settings_file: None,
             pads: None,
             notice: None,
@@ -257,6 +304,36 @@ impl<P: Platform> Desktop<P> {
         self.panel.close();
         if !self.paused_before_panel {
             self.set_paused(false, m, direct);
+        }
+    }
+
+    /// 觸控層的前端動作。
+    fn front(&mut self, f: Front, m: &Machine, direct: bool) {
+        match f {
+            Front::Pause => {
+                if self.panel.open {
+                    self.close_panel(m, direct);
+                } else {
+                    let on = !self.paused;
+                    self.set_paused(on, m, direct);
+                }
+            }
+            Front::Menu(true) => {
+                if self.paused_before_menu.is_none() {
+                    self.paused_before_menu = Some(self.paused);
+                    self.set_paused(true, m, direct);
+                }
+            }
+            Front::Menu(false) => {
+                if let Some(before) = self.paused_before_menu.take() {
+                    if !before && !self.panel.open {
+                        self.set_paused(false, m, direct);
+                    }
+                }
+            }
+            Front::Training => self.toggle_training(),
+            Front::Hd => self.toggle_hd(),
+            Front::Panel => self.toggle_panel(m, direct),
         }
     }
 
@@ -314,7 +391,8 @@ impl<P: Platform> Desktop<P> {
                     o.rect(260, 290, 440, 120, 0xE010_141C);
                     o.frame(260, 290, 440, 120, 2, 0xFFFF_D45A);
                     o.text_centered(260.0, 700.0, 304.0, 34.0, "暫停中", 0xFFFF_FFFF);
-                    o.text_centered(260.0, 700.0, 360.0, 18.0, "Esc 或手把 Start 繼續；F10 設定", 0xFFB0_B8C8);
+                    let hint = if self.touch_ui { "再按暫停鈕、Esc 或手把 Start 繼續" } else { "Esc 或手把 Start 繼續；F10 設定" };
+                    o.text_centered(260.0, 700.0, 360.0, 18.0, hint, 0xFFB0_B8C8);
                     if let Some(n) = notice {
                         o.rect(0, (text::H - 44) as i32, text::W as i32, 44, 0xC000_0000);
                         o.text(24.0, (text::H - 38) as f32, 20.0, n, 0xFFFF_D45A);
@@ -631,6 +709,8 @@ impl<P: Platform> Desktop<P> {
                     }
                 }
             }
+            Input::Touch(state) => self.router.touch(state),
+            Input::Front(f) => self.front(f, m, direct),
             Input::FocusLost => {
                 self.router.focus_lost();
                 if let Some(Effect::Notice(n)) = self.panel.focus_lost() {
@@ -742,6 +822,14 @@ impl<P: Platform> Host for Desktop<P> {
         if site == BATTLE_FRAME {
             self.router.frame(&View::read(m));
             self.select_target = None;
+        }
+        if self.touch_ui {
+            let v = View::read(m);
+            let hint = TouchHint { live: !(v.battle && v.mode == 1), text: site == NAME_ENTRY };
+            if hint != self.touch_hint {
+                self.touch_hint = hint;
+                self.platform.touch_hint(hint);
+            }
         }
         if !self.paused {
             self.apply(now, m, false);

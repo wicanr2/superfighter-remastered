@@ -94,6 +94,7 @@ fn main() -> ExitCode {
         hd_on,
         training,
         soundfont: None,
+        touch: false,
         save,
     };
     let event_loop = match EventLoop::<UserEvent>::with_user_event().build() {

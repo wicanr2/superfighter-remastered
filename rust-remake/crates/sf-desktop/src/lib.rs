@@ -24,6 +24,7 @@ pub mod settings;
 pub mod sites;
 pub mod sound;
 pub mod text;
+pub mod touch;
 pub mod virtual_platform;
 
 use std::path::Path;
@@ -31,7 +32,7 @@ use std::path::Path;
 use sf_game::Game;
 use sf_machine::{Halt, Host, Machine};
 
-pub use host::{Desktop, Input, Platform};
+pub use host::{Desktop, Front, Input, Platform, TouchHint};
 
 /// 發行版號（`rust-remake/VERSION`，格式 `v.主.次.修訂-YYYYMMDD`）。
 pub fn version() -> &'static str {

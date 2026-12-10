@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use crate::host::{Input, Platform};
+use crate::host::{Input, Platform, TouchHint};
 use crate::screen::Frame;
 use crate::sound::Sound;
 
@@ -18,6 +18,8 @@ pub struct VirtualPlatform {
     pub on_present: Option<Box<dyn FnMut(u64, &Frame)>>,
     /// 收到的音效命令與時刻。
     pub sounds: Vec<(u64, Sound)>,
+    /// 收到的觸控層狀態。
+    pub hints: Vec<TouchHint>,
 }
 
 impl VirtualPlatform {
@@ -66,5 +68,9 @@ impl Platform for VirtualPlatform {
 
     fn sound(&mut self, s: Sound) {
         self.sounds.push((self.now, s));
+    }
+
+    fn touch_hint(&mut self, hint: TouchHint) {
+        self.hints.push(hint);
     }
 }

@@ -7,7 +7,10 @@
 #                                           test       arm64-v8a 與 x86_64，內附原版與 SoundFont（模擬器用，只留本機）
 #                                           full-local arm64-v8a，內附原版與 SoundFont（只留本機）
 #                                           engine     arm64-v8a，只內附 SoundFont，原版由玩家放入
-#   tools/android/build.sh emulator [秒]    以容器內模擬器安裝 test APK、啟動並定時截圖（預設看 120 秒）
+#   tools/android/build.sh emulator [秒] [輸入腳本]
+#                                           以容器內模擬器安裝 test APK、啟動並定時截圖（預設看 120 秒）。
+#                                           給了輸入腳本（rust-remake/ 之下的相對路徑）時改照腳本送觸控與截圖，
+#                                           格式見 tools/android/emulator.sh
 # 輸出在 workplace/rust-remake/android/<版號>/。原版只從 workplace/orig 唯讀讀入。
 set -euo pipefail
 here="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -38,10 +41,10 @@ case "${1:-}" in
     exec timeout 1800 docker run "${common[@]}" --network none --memory 6g --cpus 4 --pids-limit 2048 \
       --device /dev/kvm --group-add "$kvm_gid" \
       -v "$project:/project:ro" -w /project/rust-remake "$image" \
-      bash /project/rust-remake/tools/android/emulator.sh "${2:-120}"
+      bash /project/rust-remake/tools/android/emulator.sh "${2:-120}" "${3:-}"
     ;;
   *)
-    sed -n 2,13p "$0" >&2
+    sed -n 2,16p "$0" >&2
     exit 2
     ;;
 esac

@@ -14,7 +14,7 @@ use sf_machine::Halt;
 use softbuffer::{Context, Surface};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event::{ElementState, MouseButton, TouchPhase, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
@@ -26,7 +26,9 @@ use crate::original::{self, Problem};
 use crate::real_platform::{FrameSlot, RealPlatform};
 use crate::screen::{self, Placement};
 use crate::settings::Settings;
+use crate::router::Pad;
 use crate::sound::Sound;
+use crate::touch::{Phase, Touch};
 use crate::{audio_out, clock, keymap, pad, run, version, Desktop, Input};
 
 /// 事件迴圈的使用者事件。
@@ -55,6 +57,8 @@ pub struct Options {
     pub training: bool,
     /// SoundFont 檔；`None` 時依 [`audio_out::find_soundfont`] 找。
     pub soundfont: Option<PathBuf>,
+    /// 顯示觸控按鈕並叫出軟鍵盤輸入名字（Android，規格 056 A2）。
+    pub touch: bool,
 }
 
 /// [`launch`] 的結果。
@@ -75,11 +79,34 @@ struct App {
     focused: bool,
     /// 只顯示說明畫面（[`notice`]），沒有遊戲執行緒；Esc 或 Enter 離開。
     notice: bool,
+    /// 觸控按鈕（[`Options::touch`]）與最後送給遊戲執行緒的狀態。
+    touch: Option<Touch>,
+    touch_sent: Option<Pad>,
+    /// 系統軟鍵盤開著。
+    ime: bool,
 }
 
 impl App {
     fn send(&self, i: Input) {
         let _ = self.inputs.send(i);
+    }
+
+    /// 觸控狀態變了才送。
+    fn send_touch(&mut self) {
+        let Some(t) = &self.touch else { return };
+        let pad = t.pad();
+        if self.touch_sent != Some(pad) {
+            self.touch_sent = Some(pad);
+            self.send(Input::Touch(Some(pad)));
+        }
+    }
+
+    /// 視窗被收回或失焦：手指的放開收不到，全部放開。
+    fn release_touch(&mut self) {
+        if let Some(t) = &mut self.touch {
+            t.reset();
+        }
+        self.send_touch();
     }
 
     fn redraw(&mut self) {
@@ -103,6 +130,14 @@ impl App {
             s.fresh = false;
             if let Some(t) = s.title.take() {
                 window.set_title(&t);
+            }
+            if let Some(t) = self.touch.as_mut().filter(|_| !self.notice) {
+                t.resize(size.width, size.height, window.scale_factor() as f32);
+                t.draw(&mut buffer, size.width, size.height, s.touch.live);
+                if s.touch.text != self.ime {
+                    self.ime = s.touch.text;
+                    window.set_ime_allowed(self.ime);
+                }
             }
         }
         let _ = buffer.present();
@@ -162,6 +197,7 @@ impl ApplicationHandler<UserEvent> for App {
         if std::mem::take(&mut self.focused) {
             self.send(Input::FocusLost);
         }
+        self.release_touch();
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
@@ -204,6 +240,7 @@ impl ApplicationHandler<UserEvent> for App {
                 if std::mem::take(&mut self.focused) {
                     self.send(Input::FocusLost);
                 }
+                self.release_touch();
             }
             WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
                 // 失焦時的合成事件不送：失焦由 FocusLost 放開全部按鍵。自動重複由宿主依鍵盤規格產生。
@@ -235,6 +272,21 @@ impl ApplicationHandler<UserEvent> for App {
                 let p = Placement::fit(self.size.0.max(1), self.size.1.max(1));
                 let (x, y) = p.to_frame(position.x, position.y);
                 self.send(Input::MouseMove { x, y });
+            }
+            WindowEvent::Touch(t) if self.touch.is_some() && !self.notice => {
+                let phase = match t.phase {
+                    TouchPhase::Started => Phase::Start,
+                    TouchPhase::Moved => Phase::Move,
+                    TouchPhase::Ended | TouchPhase::Cancelled => Phase::End,
+                };
+                let fronts = self.touch.as_mut().map(|tc| tc.event(t.id, phase, t.location.x as f32, t.location.y as f32)).unwrap_or_default();
+                for f in fronts {
+                    self.send(Input::Front(f));
+                }
+                self.send_touch();
+                if let Some(w) = &self.window {
+                    w.request_redraw();
+                }
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let n = match button {
@@ -309,7 +361,18 @@ pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
         let lines = original_notice(&o, found.as_deref(), &problems);
         let slot = Arc::new(Mutex::new(FrameSlot { frame: notice::frame(&lines), fresh: true, ..FrameSlot::default() }));
         let (tx, _rx) = mpsc::channel();
-        let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false, notice: true };
+        let mut app = App {
+            window: None,
+            surface: None,
+            slot,
+            inputs: tx,
+            size: (0, 0),
+            focused: false,
+            notice: true,
+            touch: None,
+            touch_sent: None,
+            ime: false,
+        };
         if let Err(e) = event_loop.run_app(&mut app) {
             eprintln!("視窗事件迴圈錯誤：{e}");
         }
@@ -363,6 +426,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
     let stop_sound = sounds.clone();
     let save = o.save.clone();
     let training = o.training;
+    let touch = o.touch;
     let leave = o.leave_hint.clone();
     std::thread::spawn(move || {
         let notify = Box::new(move || {
@@ -374,6 +438,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
         desktop.set_settings_file(settings_path, writable);
         desktop.pads = Some(pads);
         desktop.set_training(training);
+        desktop.touch_ui = touch;
         desktop.hd = hd;
         let result = run(&orig, &save, &mut desktop);
         let notice = match &result {
@@ -390,7 +455,20 @@ pub fn launch(event_loop: EventLoop<UserEvent>, o: Options) -> Outcome {
         let _ = finished.send_event(UserEvent::Finished(notice));
     });
 
-    let mut app = App { window: None, surface: None, slot, inputs: tx, size: (0, 0), focused: false, notice: false };
+    let mut app = App {
+        window: None,
+        surface: None,
+        slot,
+        inputs: tx,
+        size: (0, 0),
+        focused: false,
+        notice: false,
+        touch: touch.then(Touch::default),
+        touch_sent: None,
+        ime: false,
+    };
+    // 觸控一開始就是中立，第一次按下就生效。
+    app.send_touch();
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("視窗事件迴圈錯誤：{e}");
     }

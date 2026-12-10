@@ -135,6 +135,7 @@ fn android_main(android: AndroidApp) {
         hd_on: false,
         training: false,
         soundfont,
+        touch: true,
     };
     let mut builder = EventLoop::<UserEvent>::with_user_event();
     builder.with_android_app(android);

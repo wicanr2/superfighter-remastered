@@ -9,6 +9,8 @@
 //!   South 鍵當 Enter。
 //! - 鍵盤與每支手把在暫停、練習切換之後要先回到全放開，才重新生效（Go 版的 armed）。
 //! - 快捷進行中，該玩家的手動輸入不送；手動輸入改變或任一方倒地時取消快捷。
+//! - 觸控按鈕（Android，規格 056 A2）是第三個來源，和手把同樣換成 [`Pad`]，固定給第 1 人；雙打的對戰中不採用
+//!   （雙打只支援兩支手把）。
 
 use sf_machine::{Machine, DATA_SEG};
 
@@ -63,6 +65,16 @@ pub struct Pad {
     pub start: bool,
     /// 搖桿回到中央而且沒有任何鍵按著。
     pub neutral: bool,
+}
+
+/// 手把與觸控的來源數：0、1 是兩名玩家的手把，[`TOUCH`] 是觸控按鈕。
+const SOURCES: usize = 3;
+/// 觸控按鈕的來源編號，操作第 1 人。
+const TOUCH: usize = 2;
+
+/// 來源操作的玩家。
+fn owner(source: usize) -> usize {
+    if source == TOUCH { 0 } else { source }
 }
 
 /// 鍵盤 14 欄與原版十個動作的對應：方向的欄位編號。
@@ -139,10 +151,11 @@ pub struct Router {
     physical: Vec<Scan>,
     keyboard_armed: bool,
     keyboard_quick: [[bool; 4]; 2],
-    pads: [Option<Pad>; 2],
-    pad_armed: [bool; 2],
-    pad_quick: [[bool; 4]; 2],
-    pad_start: [bool; 2],
+    /// 依來源（[`SOURCES`]）。
+    pads: [Option<Pad>; SOURCES],
+    pad_armed: [bool; SOURCES],
+    pad_quick: [[bool; 4]; SOURCES],
+    pad_start: [bool; SOURCES],
     jobs: [Option<Job>; 2],
     /// 上次的手動輸入（原版掃描碼，排序過），用來偵測改變。
     manual: [Vec<u8>; 2],
@@ -161,10 +174,10 @@ impl Router {
             physical: Vec::new(),
             keyboard_armed: false,
             keyboard_quick: [[false; 4]; 2],
-            pads: [None; 2],
-            pad_armed: [false; 2],
-            pad_quick: [[false; 4]; 2],
-            pad_start: [false; 2],
+            pads: [None; SOURCES],
+            pad_armed: [false; SOURCES],
+            pad_quick: [[false; 4]; SOURCES],
+            pad_start: [false; SOURCES],
             jobs: [None, None],
             manual: [Vec::new(), Vec::new()],
             frames: 0,
@@ -208,30 +221,40 @@ impl Router {
     /// 手把狀態；`None` 表示該玩家沒有手把（斷線或沒指派）。回傳真表示這次按下了 Start，
     /// 由宿主切換暫停。
     pub fn pad(&mut self, player: usize, state: Option<Pad>) -> bool {
+        self.source(player.min(1), state)
+    }
+
+    /// 觸控按鈕的狀態；`None` 表示觸控關閉。暫停由觸控層另外送，`start` 不看。
+    pub fn touch(&mut self, state: Option<Pad>) {
+        self.source(TOUCH, state.map(|p| Pad { start: false, ..p }));
+    }
+
+    fn source(&mut self, s: usize, state: Option<Pad>) -> bool {
         let Some(pad) = state else {
-            if self.pads[player].take().is_some() {
-                self.jobs[player] = None;
+            if self.pads[s].take().is_some() {
+                self.jobs[owner(s)] = None;
             }
-            self.pad_armed[player] = false;
-            self.pad_quick[player] = [false; 4];
-            self.pad_start[player] = false;
+            self.pad_armed[s] = false;
+            self.pad_quick[s] = [false; 4];
+            self.pad_start[s] = false;
             return false;
         };
-        let start = pad.start && !self.pad_start[player] && self.pad_armed[player];
-        self.pad_start[player] = pad.start;
+        let start = pad.start && !self.pad_start[s] && self.pad_armed[s];
+        self.pad_start[s] = pad.start;
         if pad.neutral {
-            self.pad_armed[player] = true;
+            self.pad_armed[s] = true;
         }
-        self.pads[player] = Some(pad);
+        self.pads[s] = Some(pad);
         start
     }
 
-    /// 暫停、練習切換、重綁之後：取消快捷，按住中的鍵要先全放開才再生效。
+    /// 暫停、練習切換、重綁之後：取消快捷，按住中的鍵要先全放開才再生效。手把與觸控此刻已在中立的
+    /// 照常生效：它們只在狀態改變時送來，已放開的不會再送一次中立。
     pub fn disarm(&mut self) {
         self.keyboard_armed = false;
         self.keyboard_quick = [[false; 4]; 2];
-        self.pad_armed = [false; 2];
-        self.pad_quick = [[false; 4]; 2];
+        self.pad_armed = self.pads.map(|p| p.is_some_and(|p| p.neutral));
+        self.pad_quick = [[false; 4]; SOURCES];
         self.jobs = [None, None];
     }
 
@@ -319,7 +342,13 @@ impl Router {
                 }
                 self.keyboard_quick[p][i] = d;
             }
-            if let (Some(pad), true) = (self.pads[p], self.pad_armed[p]) {
+            for s in (0..SOURCES).filter(|&s| owner(s) == p) {
+                let Some(pad) = self.pads[s] else { continue };
+                // 雙打的對戰中觸控不採用；快捷鍵的狀態仍記下，之後不會誤判成新按下。
+                if !self.pad_armed[s] || (s == TOUCH && v.mode == 1) {
+                    self.pad_quick[s] = pad.quick;
+                    continue;
+                }
                 if let Some(a) = direction(pad.dx, pad.dy) {
                     manual[p].push(KEYBOARD_SCANS[p][a]);
                 }
@@ -330,10 +359,10 @@ impl Router {
                     manual[p].push(KEYBOARD_SCANS[p][KICK]);
                 }
                 for i in 0..4 {
-                    if pad.quick[i] && !self.pad_quick[p][i] {
+                    if pad.quick[i] && !self.pad_quick[s][i] {
                         rising[p].push(i);
                     }
-                    self.pad_quick[p][i] = pad.quick[i];
+                    self.pad_quick[s][i] = pad.quick[i];
                 }
             }
             manual[p].sort_unstable();
@@ -565,5 +594,57 @@ mod tests {
         r.pad(1, None);
         assert!(!r.quick_active(1));
         assert_eq!(step(&mut r, &mut v), Vec::<u8>::new());
+    }
+
+    #[test]
+    fn touch_drives_player_one_except_in_versus() {
+        let mut r = Router::new(Settings::default());
+        let mut v = battle();
+        v.mode = 0;
+        step(&mut r, &mut v);
+        // 沒回到中立前不生效；Start 不看（暫停由觸控層另外送）。
+        r.touch(Some(Pad { dx: 1, start: true, ..Pad::default() }));
+        assert!(r.held(&v).is_empty());
+        r.touch(Some(Pad { neutral: true, ..Pad::default() }));
+        r.touch(Some(Pad { dx: 1, punch: true, ..Pad::default() }));
+        assert_eq!(codes(&r.held(&v)), vec![0x0F, 0x20]);
+        // 觸控與 P1 手把各自按住：放開觸控，手把的左仍按著。
+        r.pad(0, Some(Pad { neutral: true, ..Pad::default() }));
+        r.pad(0, Some(Pad { dx: -1, ..Pad::default() }));
+        assert_eq!(codes(&r.held(&v)), vec![0x0F, 0x1E, 0x20]);
+        r.touch(Some(Pad { neutral: true, ..Pad::default() }));
+        assert_eq!(codes(&r.held(&v)), vec![0x1E]);
+        r.pad(0, Some(Pad { neutral: true, ..Pad::default() }));
+        // 觸控快捷 1：天雷斬。
+        r.touch(Some(Pad { quick: [true, false, false, false], ..Pad::default() }));
+        r.held(&v);
+        assert_eq!(step(&mut r, &mut v), vec![0x20]);
+        r.touch(Some(Pad { neutral: true, ..Pad::default() }));
+        r.touch(None);
+        assert!(!r.quick_active(0));
+        // 雙打的對戰中觸控不採用，按住的快捷鍵之後也不算新按下。
+        v.mode = 1;
+        r.touch(Some(Pad { neutral: true, ..Pad::default() }));
+        r.touch(Some(Pad { dx: 1, kick: true, quick: [true, false, false, false], ..Pad::default() }));
+        assert!(r.held(&v).is_empty());
+        v.mode = 0;
+        assert_eq!(codes(&r.held(&v)), vec![0x20, 0x2A]);
+        assert!(!r.quick_active(0));
+    }
+
+    #[test]
+    fn touch_outside_battle_is_arrows_and_enter() {
+        let mut r = Router::new(Settings::default());
+        let v = View { mode: 1, ..View::default() };
+        r.touch(Some(Pad { neutral: true, ..Pad::default() }));
+        r.touch(Some(Pad { dy: 1, kick: true, ..Pad::default() }));
+        assert_eq!(r.held(&v), vec![Scan::ext(0x50), Scan::new(0x1C)]);
+        r.disarm();
+        assert!(r.held(&v).is_empty());
+        // 已放開時解除待命：下一次按下照常生效。
+        r.touch(Some(Pad { neutral: true, ..Pad::default() }));
+        r.disarm();
+        r.touch(Some(Pad { kick: true, ..Pad::default() }));
+        assert_eq!(r.held(&v), vec![Scan::new(0x1C)]);
     }
 }

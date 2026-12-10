@@ -4,7 +4,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::host::{Input, Platform};
+use crate::host::{Input, Platform, TouchHint};
 use crate::screen::Frame;
 use crate::sound::Sound;
 
@@ -17,6 +17,8 @@ pub struct FrameSlot {
     pub title: Option<String>,
     /// 畫格在視窗中的大小，視窗執行緒更新；0 表示還不知道。
     pub picture: (u32, u32),
+    /// 觸控層要知道的遊戲狀態（規格 056 A2）。
+    pub touch: TouchHint,
 }
 
 pub struct RealPlatform {
@@ -82,6 +84,11 @@ impl Platform for RealPlatform {
     fn status(&mut self, text: &str) {
         eprintln!("狀態：{text}");
         self.slot.lock().unwrap().title = Some(text.to_string());
+        (self.notify)();
+    }
+
+    fn touch_hint(&mut self, hint: TouchHint) {
+        self.slot.lock().unwrap().touch = hint;
         (self.notify)();
     }
 

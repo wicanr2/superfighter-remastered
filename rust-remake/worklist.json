@@ -44,16 +44,12 @@
   {
    "id": "android-a2-touch",
    "layer": "frontend",
-   "title": "Android 版沒有觸控操作",
-   "body": "規格 056 A2：觸控按鈕的位置、大小與透明度先出 SVG 視覺稿給使用者確認，再做觸控覆蓋層，換成桌面版的 router::Pad。雙打方式此時決定。",
-   "acceptance": "視覺稿經使用者確認；單元測試核對觸控到 Pad 的換算；模擬器以合成觸控走選角與一場對戰。",
+   "title": "Android 觸控沒有走完一場對戰，輸入名字的軟鍵盤沒驗過",
+   "body": "規格 056 A2：觸控層、觸控選單與軟鍵盤的程式已完成，單元與整合測試通過；模擬器以觸控進入對戰並試過十字鍵、拳、快捷、暫停、選單、練習與隱藏。還沒走完一場對戰，也還沒在排行榜輸入名字時看到軟鍵盤並把字母送進遊戲。",
+   "acceptance": "模擬器以觸控走完一場對戰到接關畫面並放棄；排行榜輸入名字時出現系統軟鍵盤，點字母後名字寫進排行榜。",
    "verify": {
-    "kind": "absent",
-    "pattern": "WindowEvent::Touch",
-    "paths": [
-     "rust-remake/crates/sf-android",
-     "rust-remake/crates/sf-desktop/src"
-    ]
+    "kind": "manual",
+    "note": "模擬器上照輸入腳本驗；結果寫進規格 056 後移除本項"
    }
   },
   {
