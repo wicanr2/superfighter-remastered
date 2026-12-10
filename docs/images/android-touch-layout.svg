@@ -1,49 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1960" height="1180" viewBox="0 0 1960 1180" font-family="Noto Sans CJK TC, sans-serif">
-  <!-- 規格 056 A2 的觸控配置視覺稿。座標以實機像素標示；dp 以 420 dpi（每 dp 2.625 px）換算。
-       遊戲畫面以灰塊代替，不含原版內容。 -->
+  <!-- 規格 056 A2 的觸控配置視覺稿，第 2 版（2026-12-10 依使用者要求：十字鍵、按鈕放大、拳腳橫排、快捷改 2×2）。
+       座標以實機像素標示；dp 以 420 dpi（每 dp 2.625 px）換算。遊戲畫面以灰塊代替，不含原版內容。 -->
   <rect width="1960" height="1180" fill="#f4f2ee"/>
-  <text x="40" y="52" font-size="30" font-weight="700" fill="#222">Android 觸控配置（規格 056 A2 視覺稿）</text>
-  <text x="40" y="88" font-size="19" fill="#555">遊戲畫面維持 4:3 置中；按鈕放在兩側空白，不蓋住計時、生命與角色。半透明，按下時變亮。</text>
+  <text x="40" y="52" font-size="30" font-weight="700" fill="#222">Android 觸控配置（規格 056 A2 視覺稿，第 2 版）</text>
+  <text x="40" y="88" font-size="19" fill="#555">遊戲畫面維持 4:3 置中；按鈕放在兩側空白，不蓋住計時、生命與角色。半透明，按下時變亮。觸控只給單打與 P1，雙打用兩支手把。</text>
 
   <!-- 手機 20:9，2400×1080，縮 0.5 -->
   <text x="40" y="140" font-size="22" font-weight="700" fill="#222">A　手機橫向 2400×1080（20:9）</text>
   <g transform="translate(40,160) scale(0.5)">
     <rect x="0" y="0" width="2400" height="1080" rx="60" fill="#111"/>
-    <!-- 遊戲畫面 1440×1080 -->
     <rect x="480" y="0" width="1440" height="1080" fill="#6b7480"/>
     <text x="1200" y="520" font-size="64" fill="#e8e8e8" text-anchor="middle">遊戲畫面 1440×1080（4:3）</text>
     <text x="1200" y="600" font-size="40" fill="#d0d0d0" text-anchor="middle">上緣有計時、生命、名字，不放按鈕</text>
-    <!-- 鏡頭開孔與手勢列 -->
     <circle cx="40" cy="540" r="22" fill="#333"/>
     <text x="20" y="500" font-size="28" fill="#888">鏡頭開孔</text>
     <rect x="980" y="1040" width="440" height="12" rx="6" fill="#555"/>
     <text x="1200" y="1020" font-size="28" fill="#aaa" text-anchor="middle">手勢列（不放按鈕）</text>
 
-    <!-- 左：八方向搖桿，中心 (270,780)，半徑 170 -->
-    <circle cx="270" cy="780" r="170" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4"/>
-    <g stroke="#ffffff" stroke-opacity="0.35" stroke-width="3">
-      <line x1="270" y1="780" x2="270" y2="610"/><line x1="270" y1="780" x2="390" y2="660"/>
-      <line x1="270" y1="780" x2="440" y2="780"/><line x1="270" y1="780" x2="390" y2="900"/>
-      <line x1="270" y1="780" x2="270" y2="950"/><line x1="270" y1="780" x2="150" y2="900"/>
-      <line x1="270" y1="780" x2="100" y2="780"/><line x1="270" y1="780" x2="150" y2="660"/>
+    <!-- 左：十字鍵，中心 (270,760)，每臂寬 130、從中心伸出 185 -->
+    <rect x="85" y="575" width="370" height="370" rx="40" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.25" stroke-width="3" stroke-dasharray="14 10"/>
+    <path d="M205,575 H335 V695 H455 V825 H335 V945 H205 V825 H85 V695 H205 Z"
+          fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-opacity="0.6" stroke-width="4"/>
+    <g fill="#ffffff" fill-opacity="0.8">
+      <path d="M270,600 l-30,40 h60 z"/><path d="M270,920 l-30,-40 h60 z"/>
+      <path d="M110,760 l40,-30 v60 z"/><path d="M430,760 l-40,-30 v60 z"/>
     </g>
-    <circle cx="270" cy="780" r="62" fill="#ffffff" fill-opacity="0.45"/>
-    <text x="270" y="1005" font-size="34" fill="#fff" text-anchor="middle">八方向</text>
+    <circle cx="270" cy="760" r="34" fill="#ffffff" fill-opacity="0.18"/>
+    <g font-size="30" fill="#ffffff" fill-opacity="0.75" text-anchor="middle">
+      <text x="140" y="630">↖</text><text x="400" y="630">↗</text><text x="140" y="915">↙</text><text x="400" y="915">↘</text>
+    </g>
+    <text x="270" y="1005" font-size="34" fill="#fff" text-anchor="middle">十字鍵（斜角按在兩臂之間）</text>
 
-    <!-- 右：拳、腳 -->
-    <circle cx="2070" cy="840" r="95" fill="#e0533d" fill-opacity="0.45" stroke="#fff" stroke-opacity="0.6" stroke-width="4"/>
-    <text x="2070" y="856" font-size="52" fill="#fff" text-anchor="middle" font-weight="700">拳</text>
-    <circle cx="2262" cy="730" r="95" fill="#3d7fe0" fill-opacity="0.45" stroke="#fff" stroke-opacity="0.6" stroke-width="4"/>
-    <text x="2262" y="746" font-size="52" fill="#fff" text-anchor="middle" font-weight="700">腳</text>
-    <!-- 快捷 1–4 -->
+    <!-- 右：快捷 1–4，2×2 方格 -->
     <g fill="#f0c040" fill-opacity="0.35" stroke="#fff" stroke-opacity="0.55" stroke-width="3">
-      <circle cx="2010" cy="610" r="66"/><circle cx="2150" cy="540" r="66"/>
-      <circle cx="2290" cy="480" r="66"/><circle cx="2290" cy="340" r="66"/>
+      <circle cx="2058" cy="480" r="80"/><circle cx="2262" cy="480" r="80"/>
+      <circle cx="2058" cy="660" r="80"/><circle cx="2262" cy="660" r="80"/>
     </g>
-    <g font-size="38" fill="#fff" text-anchor="middle" font-weight="700">
-      <text x="2010" y="623">1</text><text x="2150" y="553">2</text><text x="2290" y="493">3</text><text x="2290" y="353">4</text>
+    <g font-size="44" fill="#fff" text-anchor="middle" font-weight="700">
+      <text x="2058" y="496">1</text><text x="2262" y="496">2</text><text x="2058" y="676">3</text><text x="2262" y="676">4</text>
     </g>
-    <text x="2060" y="420" font-size="30" fill="#fff" text-anchor="middle">快捷招</text>
+    <text x="2160" y="375" font-size="30" fill="#fff" text-anchor="middle">快捷招</text>
+    <!-- 拳、腳：底部橫排 -->
+    <circle cx="2030" cy="880" r="104" fill="#e0533d" fill-opacity="0.45" stroke="#fff" stroke-opacity="0.6" stroke-width="4"/>
+    <text x="2030" y="900" font-size="60" fill="#fff" text-anchor="middle" font-weight="700">拳</text>
+    <circle cx="2270" cy="880" r="104" fill="#3d7fe0" fill-opacity="0.45" stroke="#fff" stroke-opacity="0.6" stroke-width="4"/>
+    <text x="2270" y="900" font-size="60" fill="#fff" text-anchor="middle" font-weight="700">腳</text>
 
     <!-- 上角：暫停、選單 -->
     <circle cx="2300" cy="110" r="64" fill="#ffffff" fill-opacity="0.22" stroke="#fff" stroke-opacity="0.55" stroke-width="3"/>
@@ -57,21 +58,21 @@
   <!-- 平板 4:3，2048×1536，縮 0.3 -->
   <text x="1300" y="140" font-size="22" font-weight="700" fill="#222">B　平板橫向 2048×1536（4:3）</text>
   <g transform="translate(1300,160) scale(0.3)">
-    <rect x="0" y="0" width="2048" height="1536" rx="60" fill="#111"/>
     <rect x="0" y="0" width="2048" height="1536" fill="#6b7480"/>
     <text x="1024" y="700" font-size="80" fill="#e8e8e8" text-anchor="middle">遊戲畫面佔滿</text>
     <text x="1024" y="800" font-size="56" fill="#d0d0d0" text-anchor="middle">按鈕疊在下方兩角，透明度較高</text>
-    <circle cx="300" cy="1180" r="220" fill="#ffffff" fill-opacity="0.12" stroke="#fff" stroke-opacity="0.45" stroke-width="5"/>
-    <circle cx="300" cy="1180" r="80" fill="#ffffff" fill-opacity="0.32"/>
-    <circle cx="1620" cy="1250" r="120" fill="#e0533d" fill-opacity="0.32" stroke="#fff" stroke-opacity="0.5" stroke-width="5"/>
-    <circle cx="1860" cy="1110" r="120" fill="#3d7fe0" fill-opacity="0.32" stroke="#fff" stroke-opacity="0.5" stroke-width="5"/>
+    <path d="M255,1000 H395 V1130 H525 V1270 H395 V1400 H255 V1270 H125 V1130 H255 Z"
+          fill="#ffffff" fill-opacity="0.16" stroke="#fff" stroke-opacity="0.45" stroke-width="5"/>
     <g fill="#f0c040" fill-opacity="0.28" stroke="#fff" stroke-opacity="0.45" stroke-width="4">
-      <circle cx="1560" cy="1010" r="80"/><circle cx="1720" cy="930" r="80"/><circle cx="1890" cy="880" r="80"/><circle cx="1890" cy="700" r="80"/>
+      <circle cx="1650" cy="930" r="90"/><circle cx="1870" cy="930" r="90"/>
+      <circle cx="1650" cy="1130" r="90"/><circle cx="1870" cy="1130" r="90"/>
     </g>
+    <circle cx="1640" cy="1360" r="115" fill="#e0533d" fill-opacity="0.32" stroke="#fff" stroke-opacity="0.5" stroke-width="5"/>
+    <circle cx="1900" cy="1360" r="115" fill="#3d7fe0" fill-opacity="0.32" stroke="#fff" stroke-opacity="0.5" stroke-width="5"/>
     <circle cx="1920" cy="420" r="80" fill="#ffffff" fill-opacity="0.2" stroke="#fff" stroke-opacity="0.5" stroke-width="4"/>
     <circle cx="130" cy="420" r="80" fill="#ffffff" fill-opacity="0.2" stroke="#fff" stroke-opacity="0.5" stroke-width="4"/>
     <g font-size="70" fill="#fff" text-anchor="middle" font-weight="700">
-      <text x="1620" y="1274">拳</text><text x="1860" y="1134">腳</text>
+      <text x="1640" y="1384">拳</text><text x="1900" y="1384">腳</text>
     </g>
     <text x="1024" y="380" font-size="48" fill="#ffe7a0" text-anchor="middle">暫停、選單放在上方兩側，低於計時與生命列</text>
   </g>
@@ -80,17 +81,17 @@
   <g transform="translate(40,740)">
     <text x="0" y="0" font-size="22" font-weight="700" fill="#222">尺寸與對應（手機稿）</text>
     <g font-size="19" fill="#333">
-      <text x="0" y="40">八方向：直徑 340 px ≈ 130 dp，中心離左緣 270 px。觸點在死區（半徑 62 px）內是中立；在外圈依角度分成八格，每格 45°。</text>
-      <text x="0" y="74">拳、腳：直徑 190 px ≈ 72 dp。快捷 1–4：直徑 132 px ≈ 50 dp。暫停、選單：直徑 128 px ≈ 49 dp。都不小於 48 dp。</text>
-      <text x="0" y="108">對應：八方向 → Pad 方向；拳 → punch；腳 → kick（對戰外當 Enter）；1–4 → 四格快捷；暫停 → Pad::start；</text>
+      <text x="0" y="40">十字鍵：外框 370 px ≈ 141 dp，臂寬 130 px ≈ 50 dp。中央半徑 34 px 內是中立；其餘依角度分成八格，每格 45°，所以按在兩臂之間就是斜角。</text>
+      <text x="0" y="74">拳、腳：直徑 208 px ≈ 79 dp，橫排，間隔 32 px。快捷 1–4：直徑 160 px ≈ 61 dp，2×2 方格。暫停、選單：直徑 128 px ≈ 49 dp。都不小於 48 dp。</text>
+      <text x="0" y="108">對應：十字鍵 → Pad 方向；拳 → punch；腳 → kick（對戰外當 Enter）；1–4 → 四格快捷；暫停 → Pad::start；</text>
       <text x="0" y="142">選單 → 練習（F9）、設定（F10）、HD 切換（F12），直接交給前端，不送給遊戲。</text>
-      <text x="0" y="176">多指同時按：搖桿與按鈕各自追蹤手指；放開或滑出按鈕即放開該鍵，不連發、不緩衝。</text>
-      <text x="0" y="210">鍵盤或手把接上時，觸控按鈕保留，可在選單隱藏。只做橫向；按鈕避開鏡頭開孔與手勢列。</text>
+      <text x="0" y="176">多指同時按：十字鍵與按鈕各自追蹤手指；放開或滑出按鈕即放開該鍵，不連發、不緩衝。</text>
+      <text x="0" y="210">接上手把或鍵盤時觸控按鈕保留，可在選單隱藏。只做橫向；按鈕避開鏡頭開孔與手勢列。</text>
     </g>
-    <text x="0" y="262" font-size="22" font-weight="700" fill="#222">待決定</text>
+    <text x="0" y="262" font-size="22" font-weight="700" fill="#222">已決定（2026-12-10）</text>
     <g font-size="19" fill="#333">
-      <text x="0" y="300">1. 配置：A、B 兩種依螢幕比例自動選，或另提位置。　2. 雙打：一人觸控、一人手把（建議），或兩支手把。</text>
-      <text x="0" y="334">3. 排行榜輸入名字：系統軟鍵盤（建議），或畫面上的字母選擇。　4. 標題的「操作設定」：觸控時照原版顯示，但只能用實體鍵盤重綁。</text>
+      <text x="0" y="300">雙打只支援兩支手把，雙打時觸控按鈕不給任何玩家。排行榜輸入名字用系統軟鍵盤。</text>
+      <text x="0" y="334">隨第 2 版一起確認：配置依螢幕比例自動選 A（兩側空白）或 B（疊在兩角）；標題的「操作設定」照原版顯示，重綁要用實體鍵盤。</text>
     </g>
   </g>
 </svg>
