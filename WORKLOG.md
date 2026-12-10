@@ -1504,3 +1504,12 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 使用者指示「打包完整版」。版號依 version-date 規則升為 `v.2.0.1-20261210`（`b14ab37`）：自 v.2.0.0 以來玩家可見的變更只有混音限幅。`tools/release/build.sh`、`package.py licenses／packages／audit`、`package_smoke.sh` 全部通過，輸出在 `dist-all/v.2.0.1-20261210/`，收據寫進規格 053 F。engine 包 0 個原版檔，full-local 包 125 個；Linux 與 Wine 的 full-local 包從包內啟動走完正常路徑與 HD 切換，Linux 錄音削波 0；macOS 兩包靜態檢查通過。沒有建立 tag 或 Release。
 - README、rust-remake/README、CONTEXT、WORKLIST、worklist.json 的封包版號改為 v.2.0.1。WORKLIST 第 7 項還寫著「結局難度 1、2 的對拍」未完成，已過時，一併刪除。
 - 使用者問 Android 是否有規劃：專案文件原本沒有，AGENTS 固定三平台。依使用者同意先寫規劃，新增規格 056（DRAFT）。以本機 cargo 快取查證鎖定版本：winit 0.30.13、softbuffer 0.4.8、cpal 0.18.2（AAudio，API 26 起）有 Android 後端；gilrs 0.11.2 不支援 Android。主機有 `/dev/kvm`，使用者在 kvm 群組。沒有建 Android 映像、沒有下載 SDK 或 NDK。
+
+## 2026-12-10（續三）：v.2.0.1 本機推廣片（規格 057）
+
+- 使用者問新版推廣片是否拍好。核對結果：Rust 版沒有拍過；`dist-all/v.1.0.3-20261021/` 連同舊片已不在本機，`dist-all` 只有 v.2.0.0 與 v.2.0.1。CONTEXT 補記這點，舊路徑保留為當時狀態。使用者要求錄製新版。
+- 做法改為離線算繪（規格 057）。新增 `sf-desktop/examples/promo_render.rs`：`Desktop` 跑虛擬時鐘；標題與選角照同步點腳本送鍵，對戰由 `--bot` 依雙方 X 與動作路徑送一般按鍵與快捷 1–4。畫面以 60 fps 取樣後交給 ffmpeg，聲音用 `Mixer` 與 FluidR3_GM 離線演奏。新增 `tools/promo/promo.py`、`promo.sh` 與 `sf-rust-promo:1.99.1-bookworm-r1`（桌面映像加 ffmpeg、Noto CJK、ImageMagick）。
+- 第一版腳本把對戰按鍵寫死：P2 第一下就被打到 P1 背後，之後的「前進」反而走遠，整段只中一招。改成依狀態反應的按鍵機器人後，雙方互有攻防，78.10 秒小丑生命歸零。
+- 第二輪開 HD。兩輪的同步點時刻、生命、位置與動作路徑完全相同。第一次算繪有 5 格補合成失敗，原因都是等完素材後的那次合成才去排縮放（「畫面 HD 縮放中」「HD 背景縮放中」「HD 角色載入中」）。改成重複「等候、合成」最多五次，失敗降到 0；整段 5382 格中 HD 5007 格，其餘 375 格是開機與轉場的色盤漸變。算繪前加上桌面版同一份 125 檔原版核對。
+- 剪輯成 64.68 秒、1280×720／60 fps：標題、選角、對戰、原貌與 HD 並排、KO、結尾字卡，報紙版面。成片 SHA-256 `2be591c18262e5210f2b56dd660a4417dad48068de18b23ffe7ce1e935fd8433`。完整解碼、各段音量（平均 -22.6 到 -20.3 dB，峰值最高 -2.3 dB）、黑段 0、凍結只在靜止結尾卡、文字寬度檢查都通過。3×3 抽樣圖與片頭、對照、KO 的全尺寸畫格已看過。片頭右欄原本寫成「v.2.0.1… 本機推廣片」，改為「SUPER FIGHTER」與版號後重合成。人耳抽聽與完整觀看待使用者簽收。
+- 勘誤：本輪曾在主機上執行一次 `python3 -` 加空的 here-document，沒有執行任何程式碼，但違反「主機不跑 python3」的規則。之後的分析都在容器內進行。

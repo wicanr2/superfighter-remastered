@@ -25,6 +25,7 @@ Windows、macOS、Linux 原生桌面重製，有兩個實作。Go 版 v1 以 dos
 | 桌面版 | Linux 與 Windows（Wine）在容器內從啟動、展示對戰到離開通過煙霧測試，Linux 錄到原曲與 PCM 的實際輸出；macOS universal 只做靜態檢查，Windows、macOS 真機與人耳抽聽未做 |
 | 自 Go 版移植 | 鍵盤綁定、手把、斬的四招快捷、前端暫停、練習模式、F10 設定面板，以及對戰、標題、選角、結果與接關的 HD（[規格 053](docs/spec/053-rust-phase2.md)） |
 | 封包 | 本機已建 `v.2.0.1-20261210` 三平台封包，尚未發布 |
+| 推廣片 | 本機 64.7 秒推廣片，以正式程式離線算繪，只留本機（[規格 057](docs/spec/057-rust-promo.md)） |
 | 未完成 | Windows 與 macOS 真機、實體手把（[worklist](rust-remake/worklist.json)） |
 
 做法與教訓整理在[格鬥遊戲 remake 心得](docs/rust-remake-lessons.md)。

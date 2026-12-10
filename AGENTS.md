@@ -207,6 +207,7 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | [除法溢位 054](docs/spec/054-dos-divide-overflow.md)、[專用副本工具](rust-remake/tools/oracle/prepare_dosgolem.py)、[dosgolem 補丁](rust-remake/tools/oracle/dosgolem-divide-overflow.patch) | 8086 除法例外照 MS-DOS 的 DIVOV 結束程式；Rust 對拍專用的 dosgolem 副本，Go 版副本不變 |
 | [通關輔助 055](docs/spec/055-clear-assist.md)、[Rust 規則](rust-remake/crates/sf-game/src/assist.rs) | 使用者授權、只供結局路徑錄製的鎖血與加傷害；`trace_rec -assist` 與 trace 的 `meta assist` 兩端同一位置改傷害，桌面版沒有開關，trace 不算正常玩家路徑 |
 | [Android 規劃 056](docs/spec/056-android-plan.md) | Android 版的依賴查證、觸控與手把換成既有 Pad、原版資料位置與分期；DRAFT，平台範圍待使用者決定，尚無建置收據 |
+| [Rust 推廣片 057](docs/spec/057-rust-promo.md)、[算繪程式](rust-remake/crates/sf-desktop/examples/promo_render.rs)、[剪輯與檢查](rust-remake/tools/promo/promo.py)、[執行腳本](rust-remake/tools/promo/promo.sh)、[映像](rust-remake/tools/docker/promo.Dockerfile) | 以正式程式在虛擬時鐘離線算繪本機推廣片：腳本與按鍵機器人只送一般按鍵，兩輪核對 HD 不改遊戲；成品只留 dist-all 的本機 promo |
 | [Rust 練習模式](rust-remake/crates/sf-game/src/training.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/training.rs) | 規格 053 C：照規格 032 鎖血、停時、電腦中立，介入點寫在原位址的翻譯函式內，預設關閉；測試從正常入口驗雙打擋傷、單打電腦中立與關閉後恢復 |
 | [Rust 設定面板](rust-remake/crates/sf-desktop/src/panel.rs)、[畫面文字](rust-remake/crates/sf-desktop/src/text.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/panel.rs) | 規格 053 A：F10 面板的兩頁、重綁、各角色四格與手把指派，內嵌 Noto Sans CJK TC 的疊加層與提示；測試從正常入口在對戰中重綁，驗按鍵隔離、新鍵生效與設定讀回 |
 | [Rust 繪製事件](rust-remake/crates/sf-machine/src/draw.rs)、[反向測試](rust-remake/crates/sf-trace/tests/draw_events.rs) | 規格 053 D：繪製函式在寫入前交給 Host 的語意與實際迴圈參數，以及依事件重組畫面的核對器；對拍重播一律逐點核對，反向測試驗竄改會被攔下 |
