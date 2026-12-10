@@ -1498,3 +1498,9 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - HD gui_smoke `linux-assist-hd-v1` 失敗在「有削波」：展示對戰峰值 1.0，37.337 秒處左右聲道各 1 個樣本為 -32768。混音把音樂（增益 0.6，乘後峰值約 0.62）與 PCM（0.5）相加後截到 ±1，兩者同時接近峰值時和會超過 1；先前的 HD 收據峰值 0.86 只是沒碰上。與通關輔助無關（桌面版沒有開關）。
 - 修正：`sound.rs` 相加後改經 `limit`，絕對值 0.9 以下原樣，超過的部分以 tanh 收斂。單元測試核對 0.9 以下逐值不變、0.9 以上單調遞增且小於 1、1.3 以內轉 16 位元不到 32767；sf-desktop 單元 70 個與 `tests/audio.rs` 通過。重跑 HD gui_smoke `linux-limiter-hd-v1` 通過（削波 0），但該次展示峰值 0.828，沒有觸到限幅；實錄中觸到限幅的情形這次沒有取得。
 - 連網重建 `sf-rust-wine:noble-r1`（`548a750d…`）與 `sf-rust-osxcross:1.99.1-sdk15.5-r1`（`55fbfa00…`，含 Apple SDK，只在本機用）。Windows 交叉編譯通過；Wine 的 gui_smoke `windows-limiter-v1`（原貌）、`windows-limiter-hd-v1`（HD）都從啟動走到離開，原版目錄雜湊不變。Wine 容器沒有音訊裝置，走的是沒有聲音時的路徑。macOS universal（x86_64、arm64）交叉編譯與靜態檢查通過：最低系統 11.0、arm64 有 LC_CODE_SIGNATURE、只依賴系統框架。Wine 與靜態檢查都不能代替 Windows、macOS 真機。
+
+## 2026-12-10（續二）：v.2.0.1-20261210 發行包、Android 規劃
+
+- 使用者指示「打包完整版」。版號依 version-date 規則升為 `v.2.0.1-20261210`（`b14ab37`）：自 v.2.0.0 以來玩家可見的變更只有混音限幅。`tools/release/build.sh`、`package.py licenses／packages／audit`、`package_smoke.sh` 全部通過，輸出在 `dist-all/v.2.0.1-20261210/`，收據寫進規格 053 F。engine 包 0 個原版檔，full-local 包 125 個；Linux 與 Wine 的 full-local 包從包內啟動走完正常路徑與 HD 切換，Linux 錄音削波 0；macOS 兩包靜態檢查通過。沒有建立 tag 或 Release。
+- README、rust-remake/README、CONTEXT、WORKLIST、worklist.json 的封包版號改為 v.2.0.1。WORKLIST 第 7 項還寫著「結局難度 1、2 的對拍」未完成，已過時，一併刪除。
+- 使用者問 Android 是否有規劃：專案文件原本沒有，AGENTS 固定三平台。依使用者同意先寫規劃，新增規格 056（DRAFT）。以本機 cargo 快取查證鎖定版本：winit 0.30.13、softbuffer 0.4.8、cpal 0.18.2（AAudio，API 26 起）有 Android 後端；gilrs 0.11.2 不支援 Android。主機有 `/dev/kvm`，使用者在 kvm 群組。沒有建 Android 映像、沒有下載 SDK 或 NDK。

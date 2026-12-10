@@ -192,7 +192,7 @@
 
 ## F 發行（本機封包已建，未發布）
 
-版號 `v.2.0.0-20261209`，存在 `rust-remake/VERSION`，格式依 version-date 規則（`^v\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}$`，單元測試核對）。主版號 2 表示 Rust 原生核心，與 Go 版 v.1.x 分開；Go 版 v.1.0.3 的交付不變。程式的 `--version` 與視窗標題帶版號。沒有建立 tag 或 GitHub Release。
+版號 `v.2.0.1-20261210`，存在 `rust-remake/VERSION`，格式依 version-date 規則（`^v\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}$`，單元測試核對）。主版號 2 表示 Rust 原生核心，與 Go 版 v.1.x 分開；Go 版 v.1.0.3 的交付不變。程式的 `--version` 與視窗標題帶版號。沒有建立 tag 或 GitHub Release。
 
 | 項目 | 作法 |
 |---|---|
@@ -202,28 +202,28 @@
 | 編譯 | `dist` 設定：release 最佳化、不帶除錯資訊、剝符號。macOS 不剝符號：arm64 的臨時簽章在連結時寫入，之後改檔會使簽章失效 |
 | 建置收據 | `tools/release/build.sh` 建 Linux x86_64、Windows x86_64（mingw-w64）、macOS universal，收據記錄提交、未提交路徑數、rustc 版本、雜湊與連結檢查：Linux 只連 libc、libm、libgcc_s、libasound、libudev（最高 GLIBC 2.35）；Windows 只匯入系統 DLL；macOS 兩架構、最低 11.0、arm64 有 LC_CODE_SIGNATURE |
 | 授權 | `tools/release/licenses.py` 以 `cargo metadata --filter-platform` 取四個目標實際編入的 159 個 crate，複製附帶的條款檔；43 個沒有附檔的 crate 記錄 Cargo.toml 的授權與作者，附 Apache-2.0、MIT、Zlib 標準全文。另收 Rust 標準函式庫、mingw-w64 與 GCC 執行期、Noto Sans CJK TC（OFL）、FluidR3_GM（Debian 版權檔，MIT） |
-| 封包 | `tools/release/package.py`：每個平台兩包。engine 不含原版資料，可散布；full-local 另含 125 個原版檔，只留本機。兩者都附 Rust 版讀到的 HD 素材（角色、十一景、33 張畫面美術）、SoundFont、RRSAL-1.0、第三方授權、說明檔（UTF-8 BOM）、VERSION 與逐檔 SHA-256 的 manifest.json。macOS 為 `Superfighter Rust.app`，Info.plist 的短版號 2.0.0，完整版號另存 |
+| 封包 | `tools/release/package.py`：每個平台兩包。engine 不含原版資料，可散布；full-local 另含 125 個原版檔，只留本機。兩者都附 Rust 版讀到的 HD 素材（角色、十一景、33 張畫面美術）、SoundFont、RRSAL-1.0、第三方授權、說明檔（UTF-8 BOM）、VERSION 與逐檔 SHA-256 的 manifest.json。macOS 為 `Superfighter Rust.app`，Info.plist 的短版號取版號的三段數字（這版為 2.0.1），完整版號另存 |
 | 稽核 | 重讀每個 ZIP：清單與 manifest 相同、逐檔 SHA-256、版號、授權、執行權限位元；engine 包不得含原版檔的 SHA、`original/` 或原版副檔名，full-local 的 125 個檔都要是原版 SHA |
 
 ### 驗證
 
-輸出在 `dist-all/v.2.0.0-20261209/`（不進 Git）。建置自提交 `6764747`，沒有未提交變更。
+輸出在 `dist-all/v.2.0.1-20261210/`（不進 Git）。建置自提交 `b14ab37`，沒有未提交變更。與前一版 `v.2.0.0-20261209`（提交 `6764747`，封包同樣留在 `dist-all/`）相比，玩家可見的差別只有混音的軟膝限幅（規格 051 R5）。
 
 | 檔案 | bytes | SHA-256 |
 |---|---|---|
-| patch/Superfighter-Rust-v.2.0.0-20261209-linux-x86_64-engine.zip | 319,810,638 | `e24fb1171561ae494eb866937c820ab843b4a3f2824b6b9f81765431b668f650` |
-| patch/Superfighter-Rust-v.2.0.0-20261209-windows-x86_64-engine.zip | 319,472,918 | `8d2a5a51c1f593d5d292054cc1450f8c1f39f81ad1ad134f50eda20a04b8e635` |
-| patch/Superfighter-Rust-v.2.0.0-20261209-macos-universal-engine.zip | 334,195,236 | `0fbb4fd00b9e0500adf0aa0d8d80e8c9eac8671395fbdb6a6dbced8cbedc475c` |
-| full-local/Superfighter-Rust-v.2.0.0-20261209-linux-x86_64-full-local.zip | 321,114,594 | `5c328ed1fb983f30a6d60ba9f202fd12bbe754b11d23288648f6a2bf718ac5aa` |
-| full-local/Superfighter-Rust-v.2.0.0-20261209-windows-x86_64-full-local.zip | 320,777,371 | `4b572ea27fd87d8bd1c9178942d25bfe16c9b0e5d8d49cf71b6b956b305b7080` |
-| full-local/Superfighter-Rust-v.2.0.0-20261209-macos-universal-full-local.zip | 335,510,399 | `c5bdd3361d34a688a003dfca21d494ba97b8f6e9d355690ce555191ae09c3f12` |
+| patch/Superfighter-Rust-v.2.0.1-20261210-linux-x86_64-engine.zip | 319,830,197 | `63ab5ccc4bc3a3427ffaa9069be22bd35809cc4bc35c8e7fadff7c326a6ede8c` |
+| patch/Superfighter-Rust-v.2.0.1-20261210-windows-x86_64-engine.zip | 319,484,718 | `1c363007ce35c42ba11513f0729e1204587f54c03a0eae5698cf3f3401c4ac99` |
+| patch/Superfighter-Rust-v.2.0.1-20261210-macos-universal-engine.zip | 334,221,440 | `bb6190026f28c8f1704dd4a30390d4f0f23bac08f31a6b0afef3fa8c1e1c9a4f` |
+| full-local/Superfighter-Rust-v.2.0.1-20261210-linux-x86_64-full-local.zip | 321,134,151 | `47fee7f14bb4dc9f0e4358bac6d9e1ae72f04d2d4c5f04f496fa8178764eaf3f` |
+| full-local/Superfighter-Rust-v.2.0.1-20261210-windows-x86_64-full-local.zip | 320,789,172 | `d489a666d27e47204f6769a3b763930a0dfc31b7765c06e20b10ea85014b2ef5` |
+| full-local/Superfighter-Rust-v.2.0.1-20261210-macos-universal-full-local.zip | 335,536,599 | `0b63e6668accc0674f0004c2c0e4571928213e6ceaf185fe82d71d53fc735239` |
 
-- 稽核（`smoke/package-audit.json`）：六包通過；engine 包 401 個項目、0 個原版檔，full-local 526 個項目、125 個原版檔。
+- 建置收據（`smoke/build.json`）：Linux 22,027,736 bytes、Windows 20,959,744 bytes、macOS universal 40,748,472 bytes；授權收集 159 個 crate（43 個沒有附檔）。
+- 稽核（`smoke/package-audit.json`）：六包通過。engine 包 0 個原版檔（Linux、Windows 401 個項目，macOS 402）；full-local 包 125 個原版檔（526、527 個項目）。
 - 包內啟動（`tools/release/package_smoke.sh`，Docker Xvfb）：解開後逐檔與 manifest 相同。
   - engine 包（Linux、Wine）：不帶參數啟動，出現說明畫面（列出程式旁與存檔目錄兩個 `original` 位置），Esc 後以 2 結束，標準錯誤寫明找不到原版目錄。
-  - full-local 包（Linux、Wine）：不帶路徑參數，以包內的原版、HD 素材與 SoundFont 啟動，`--hd-on`。標題、閒置進展示對戰、HD 畫格（Linux 最多約 35 萬色、Wine 約 40 萬色）、F12 切回原貌（125、122 色）再開、按鍵回標題、F9、F10 兩頁、選離開以 0 結束；包內原版目錄雜湊不變。Linux 另錄實際輸出：標題 RMS 0.103、展示對戰 0.096、削波 0。
-  - Wine 的 full-local 第一次跑時視窗在等待時間內沒有出現，程式被終止，沒有收到輸出；當時另有 sf-desktop 完整測試的容器同時在跑。沒有其他負載時單獨重跑通過。原因未查明；煙霧測試之後在這種情況會收下程式輸出。失敗紀錄留在 `smoke/full-local-windows-x86_64-fail-1/`。
-  - macOS 兩包（`smoke/macos-universal.json`）：`.app` 結構、Info.plist、二進位與收據相同、x86_64 與 arm64 兩架構、最低 11.0、arm64 有 LC_CODE_SIGNATURE、Resources 中的素材與 SoundFont，full-local 的 125 個原版檔。
+  - full-local 包（Linux、Wine）：不帶路徑參數，以包內的原版、HD 素材與 SoundFont 啟動，`--hd-on`。標題、閒置進展示對戰、HD 畫格（Linux 約 36 萬色、Wine 約 20 萬至 24 萬色）、F12 切回原貌（127、101 色）再開、按鍵回標題、F9、F10 兩頁、選離開以 0 結束；包內原版目錄雜湊不變。Linux 另錄實際輸出：標題 RMS 0.103、展示對戰 0.099、削波 0。
+  - macOS 兩包（`smoke/macos-universal.json`）：`.app` 結構、Info.plist（短版號 2.0.1）、二進位與收據相同、x86_64 與 arm64 兩架構、最低 11.0、arm64 有 LC_CODE_SIGNATURE、Resources 中的素材與 SoundFont，full-local 的 125 個原版檔。
 - 限制：Wine 不代替 Windows 真機；macOS 只做檔案結構檢查，未在 Mac 上執行、未簽章；實體手把未驗。發布到 GitHub Release 需要使用者另行同意。
 
 ## 技術選擇（預設，可撤回）
