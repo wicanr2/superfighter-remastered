@@ -1519,3 +1519,15 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 寫真機清單時讀了 v.2.0.1 full-local 包內的 `README-zh-TW.txt`，發現兩句過時：「結局難度 1、2 與八段角色結局沒有錄製對拍，只依 IDA 翻譯」，以及限制裡的「魔王過關與結局路線待人工驗證」。實際上這些在 v.2.0.1 建置前都已對拍，2、3、4、6、7 號的結局用通關輔助錄製（規格 055）。來源是 `rust-remake/tools/release/package.py` 的說明範本，R4 完成時沒有同步修改。範本已更正。
 - v.2.0.1 的封包沒有重建。依版號規則，重新發行要升修訂號；這段文字不影響遊戲，等真機結果出來需要修正時，再一起出 v.2.0.2。驗收清單已註明包內這段文字過時。
 - 新增 `docs/rust-real-machine-checklist.md`：列出兩個 full-local 包的 SHA-256、各平台的啟動與抽聽步驟、手把的選單、對戰、四招、Start 與斷線重連步驟，以及回報格式。原版資料是否被改動，用程式啟動時的 125 檔核對來判斷：重開能進標題就表示沒有改動。worklist 兩項的 body 加上這份清單的路徑，`worklist.py` 檢查正常。
+
+## 2026-12-10（續五）：推送、Android 第一期 A1
+
+- 使用者同意推送 `e25b1f7`、`e6bd6ef`（`da3bbb1..e6bd6ef`），並決定開始 Android 第一期，照規格 056 的預設做法；真機與手把驗收還沒開始。A0 決定寫進規格 056，AGENTS 記下 Rust 版平台範圍加入 Android。
+- 版本從 Google 的套件索引（repository2-3.xml、sys-img2-3.xml）查出後鎖定。建 `sf-rust-android:1.99.1-ndk27d-r1`：連網 12 分鐘，15.2 GB。第一次跑模擬器時 qemu 載入失敗，缺 `libxkbfile.so.1`；用 ldd 列出另外還缺 `libICE.so.6`、`libSM.so.6`，在最後一層補上，成為 r2。r2 重用前面的層，只多約 1 MB；r1 仍在本機，因為規則不清映像，沒有刪。
+- 桌面版的視窗、說明畫面、音訊與遊戲執行緒從 `main.rs` 移到 `sf-desktop/src/app.rs`，行為不變。新增 `crates/sf-android`（NativeActivity、`android_main`）、`tools/android/build.sh`、`apk.sh`、`emulator.sh`，以及 APK 清單。`Cargo.lock` 以 `cargo metadata --offline` 加入 `sf-android` 一筆；`cargo fetch` 取 Android 目標的原始碼後，lock 沒有再變。
+- 驗證：
+  - sf-desktop 全部測試通過；HD 整合測試約 12 分鐘，因為和映像建置同時跑。
+  - Linux GUI 煙霧測試 `linux-app-split-v1` 通過；沒有原版、原版不符時都停在說明畫面。
+  - 測試用 APK 編出兩種 ABI，第一次有一個沒用到的 import 警告，修掉後重編沒有警告。
+  - 模擬器 `emulator-20261210T073633Z`：從啟動、標題走到兩場展示對戰，計時速度與實際時間相符，沒有崩潰。收據寫在規格 056。
+- 未做：arm64 實機、觸控（A2，要先給使用者看視覺稿）、手把與背景生命週期（A3）、HD（A4）、交付包（A5）。這五項已登進 worklist。

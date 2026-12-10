@@ -1,0 +1,15 @@
+[package]
+name = "sf-android"
+description = "《快打至尊》Rust 重寫版的 Android 入口（NativeActivity，規格 056）"
+edition.workspace = true
+version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+sf-desktop = { path = "../sf-desktop" }
+winit = { version = "0.30.13", features = ["android-native-activity"] }
+libc = "0.2.191"

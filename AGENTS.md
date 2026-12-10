@@ -9,6 +9,7 @@
 - 正常啟動鏈的 `SF.COM` 會在開機校準結尾改寫 SF.EXE 程式碼並提供 INT 62h；Rust 版依[規格 052](docs/spec/052-launcher-chain.md)重現，補丁 bytes 執行時從玩家的原檔解密取得。
 - IDA 只用新複製的 .i64 跑一次；補種與匯出用 `rust-remake/tools/ida/seed_then_export.py` 合併執行。
 - 原版、記憶體快照、IDA 清單與 trace 只在 `workplace/rust-remake/`，不進 Git。
+- 使用者於 2026-12-10 決定開始 Android 第一期，Rust 版的平台範圍加入 Android（下方「玩家入口固定為 Windows、macOS、Linux」不再限制 Rust 版）。A0 決定、分期與收據見[規格 056](docs/spec/056-android-plan.md)；入口是 `crates/sf-android`，與桌面版共用 `sf-desktop` 的 `app` 模組。
 
 ## 研究中介資料封存與還原
 
@@ -206,7 +207,7 @@ HD 採 B「街機手繪」方向，目前仍在規劃與試作階段。以下是
 | [Rust 第二期 053](docs/spec/053-rust-phase2.md)、[設定檔](rust-remake/crates/sf-desktop/src/settings.rs)、[輸入路由](rust-remake/crates/sf-desktop/src/router.rs)、[手把](rust-remake/crates/sf-desktop/src/pad.rs)、[輸入整合測試](rust-remake/crates/sf-desktop/tests/controls.rs) | Go 版功能移植的範圍與順序；與 Go 版同格式的設定檔、玩家對戰中的鍵盤綁定與斬的快捷、gilrs 手把、前端暫停；整合測試從正常入口以快捷進入規格 004 的已驗路徑 |
 | [除法溢位 054](docs/spec/054-dos-divide-overflow.md)、[專用副本工具](rust-remake/tools/oracle/prepare_dosgolem.py)、[dosgolem 補丁](rust-remake/tools/oracle/dosgolem-divide-overflow.patch) | 8086 除法例外照 MS-DOS 的 DIVOV 結束程式；Rust 對拍專用的 dosgolem 副本，Go 版副本不變 |
 | [通關輔助 055](docs/spec/055-clear-assist.md)、[Rust 規則](rust-remake/crates/sf-game/src/assist.rs) | 使用者授權、只供結局路徑錄製的鎖血與加傷害；`trace_rec -assist` 與 trace 的 `meta assist` 兩端同一位置改傷害，桌面版沒有開關，trace 不算正常玩家路徑 |
-| [Android 規劃 056](docs/spec/056-android-plan.md) | Android 版的依賴查證、觸控與手把換成既有 Pad、原版資料位置與分期；DRAFT，平台範圍待使用者決定，尚無建置收據 |
+| [Android 056](docs/spec/056-android-plan.md)、[入口](rust-remake/crates/sf-android/src/lib.rs)、[共用啟動](rust-remake/crates/sf-desktop/src/app.rs)、[建置與模擬器](rust-remake/tools/android/build.sh)、[映像](rust-remake/tools/docker/android.Dockerfile) | Android 版的 A0 決定、依賴查證、觸控與手把換成既有 Pad、原版資料位置與分期；NativeActivity 入口、不用 Gradle 的 APK 組裝與容器內模擬器測試；A1 進行中 |
 | [Rust 推廣片 057](docs/spec/057-rust-promo.md)、[算繪程式](rust-remake/crates/sf-desktop/examples/promo_render.rs)、[剪輯與檢查](rust-remake/tools/promo/promo.py)、[執行腳本](rust-remake/tools/promo/promo.sh)、[映像](rust-remake/tools/docker/promo.Dockerfile) | 以正式程式在虛擬時鐘離線算繪本機推廣片：腳本與按鍵機器人只送一般按鍵，兩輪核對 HD 不改遊戲；成品只留 dist-all 的本機 promo |
 | [Rust 真機與手把驗收清單](docs/rust-real-machine-checklist.md) | worklist 兩項人工驗收的封包、逐步操作與回報格式；結果回報後寫進 WORKLOG 並移除 worklist 條目 |
 | [Rust 練習模式](rust-remake/crates/sf-game/src/training.rs)、[整合測試](rust-remake/crates/sf-desktop/tests/training.rs) | 規格 053 C：照規格 032 鎖血、停時、電腦中立，介入點寫在原位址的翻譯函式內，預設關閉；測試從正常入口驗雙打擋傷、單打電腦中立與關閉後恢復 |

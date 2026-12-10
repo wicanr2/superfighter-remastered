@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 《快打至尊》Rust 版 Android 套件（規格 056）。@VERSION_NAME@、@VERSION_CODE@ 由 tools/android/build_apk.sh 代入。
+     沒有 Java 程式碼：NativeActivity 直接載入 libsf_android.so。只做橫向。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.wicanr2.superfighter"
+    android:versionCode="@VERSION_CODE@"
+    android:versionName="@VERSION_NAME@">
+    <uses-feature android:glEsVersion="0x00020000" android:required="false" />
+    <application
+        android:label="快打至尊"
+        android:hasCode="false"
+        android:extractNativeLibs="true"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:launchMode="singleTask">
+            <meta-data android:name="android.app.lib_name" android:value="sf_android" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

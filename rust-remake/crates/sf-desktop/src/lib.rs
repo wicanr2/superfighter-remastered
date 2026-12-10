@@ -4,6 +4,7 @@
 //! 回掃、BIOS 鍵盤、INT 33h 滑鼠、把原版畫面記憶體掃成 RGB 畫格，以及依音效請求發出原曲與
 //! 原 PCM（[`sound`]）。視窗與音訊裝置另由 [`host::Platform`] 的實作與 [`audio_out`] 提供。
 
+pub mod app;
 pub mod audio_out;
 pub mod bios_kbd;
 pub mod clock;

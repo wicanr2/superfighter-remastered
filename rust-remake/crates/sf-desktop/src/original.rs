@@ -26,6 +26,11 @@ pub fn count() -> usize {
     manifest().len()
 }
 
+/// 清單中的檔名，依清單順序（Android 從 APK 解出內附的原版時用）。
+pub fn names() -> Vec<String> {
+    manifest().into_iter().map(|e| e.name).collect()
+}
+
 /// 一個不符的檔案。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Problem {

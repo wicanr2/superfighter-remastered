@@ -29,6 +29,71 @@
     "kind": "manual",
     "note": "要在使用者的機器上進行"
    }
+  },
+  {
+   "id": "android-a1-device",
+   "layer": "frontend",
+   "title": "Android 版沒有實機收據，聲音沒有人耳抽聽",
+   "body": "規格 056 A1：容器內模擬器（android-35 x86_64）從啟動、標題到展示對戰通過，原版 125 檔解出並核對通過；模擬器沒有音訊裝置。實機測試可用 workplace/rust-remake/android/<版號>/test 的 APK（含 arm64-v8a，內附原版，只在自己的裝置上用）。",
+   "acceptance": "arm64 實機從啟動到標題與展示對戰，聽得到標題音樂、對戰音樂與語音；記錄機型、Android 版本與結果。",
+   "verify": {
+    "kind": "manual",
+    "note": "要在使用者的手機或平板上進行"
+   }
+  },
+  {
+   "id": "android-a2-touch",
+   "layer": "frontend",
+   "title": "Android 版沒有觸控操作",
+   "body": "規格 056 A2：觸控按鈕的位置、大小與透明度先出 SVG 視覺稿給使用者確認，再做觸控覆蓋層，換成桌面版的 router::Pad。雙打方式此時決定。",
+   "acceptance": "視覺稿經使用者確認；單元測試核對觸控到 Pad 的換算；模擬器以合成觸控走選角與一場對戰。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "WindowEvent::Touch",
+    "paths": [
+     "rust-remake/crates/sf-android",
+     "rust-remake/crates/sf-desktop/src"
+    ]
+   }
+  },
+  {
+   "id": "android-a3-pad-lifecycle",
+   "layer": "frontend",
+   "title": "Android 版沒有手把，切背景時沒有停音訊",
+   "body": "規格 056 A3：gilrs 不支援 Android，要改從 Android 的輸入事件取手把方向與按鍵再換成 Pad；切到背景時暫停並停止音訊，回前景恢復。A1 只在背景時照失焦暫停，音訊仍開著。",
+   "acceptance": "實機手把走選單與對戰、斷線重連不卡鍵；切背景再回來不卡鍵、不重開局、背景時沒有聲音。",
+   "verify": {
+    "kind": "manual",
+    "note": "手把與生命週期要在實機上驗"
+   }
+  },
+  {
+   "id": "android-a4-hd",
+   "layer": "frontend",
+   "title": "Android 版沒有 HD",
+   "body": "規格 056 A4：HD 素材放進 APK 並在手機解析度下量 CPU 合成耗時，不足以維持原版速度時先只出原貌。",
+   "acceptance": "量到中階機型每格合成時間並記錄；HD 開啟時遊戲速度不變。",
+   "verify": {
+    "kind": "present",
+    "pattern": "hd: None,",
+    "paths": [
+     "rust-remake/crates/sf-android/src/lib.rs"
+    ]
+   }
+  },
+  {
+   "id": "android-a5-package",
+   "layer": "frontend",
+   "title": "Android 版沒有交付包",
+   "body": "規格 056 A5：engine 與 full-local 兩種 APK 放 dist-all/<版號>/，包內稽核同規格 053 F。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。",
+   "acceptance": "dist-all 有兩種 APK、SHA-256 與稽核收據；實機安裝、啟動、試玩與抽聽。",
+   "verify": {
+    "kind": "absent",
+    "pattern": "dist-all",
+    "paths": [
+     "rust-remake/tools/android"
+    ]
+   }
   }
  ]
 }
