@@ -12,7 +12,7 @@
    "id": "r5-real-machines",
    "layer": "frontend",
    "title": "桌面版沒有 Windows、macOS 真機收據，聲音沒有人耳抽聽",
-   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。真機驗收可用 dist-all/v.2.0.1-20261210 的 full-local 包（規格 053 F）。",
+   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。真機驗收可用 dist-all/v.2.0.1-20261210 的 full-local 包（規格 053 F），步驟與回報格式見 docs/rust-real-machine-checklist.md。",
    "acceptance": "Windows 與 macOS（Intel、Apple Silicon）真機從啟動、展示對戰到離開，原版目錄雜湊不變；各平台抽聽標題音樂、對戰音樂與語音；記錄系統、硬體與結果。",
    "verify": {
     "kind": "manual",
@@ -23,7 +23,7 @@
    "id": "phase2-gamepad-device",
    "layer": "frontend",
    "title": "手把沒有實體裝置收據",
-   "body": "gilrs 讀手把、自動指派、搖桿八方向與中立的換算已移植，路由由單元與整合測試驗過；容器內沒有手把，實體裝置與斷線重連沒有驗。",
+   "body": "gilrs 讀手把、自動指派、搖桿八方向與中立的換算已移植，路由由單元與整合測試驗過；容器內沒有手把，實體裝置與斷線重連沒有驗。步驟見 docs/rust-real-machine-checklist.md。",
    "acceptance": "實體 USB 或藍牙手把在正常選單與對戰操作、快捷、Start 暫停、斷線重連不卡鍵；記錄平台、型號與連線方式。",
    "verify": {
     "kind": "manual",
