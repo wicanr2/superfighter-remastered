@@ -408,7 +408,7 @@ Rust 端 `sf_trace::replay` 先寫入 `I` 記錄，再從進入點執行。每�
 
 建置與測試都在 Docker：`tools/docker/desktop.Dockerfile`（`sf-rust-desktop:1.99.1-bookworm-r2`：Linux 建置依賴、mingw-w64、Xvfb、xdotool；r2 加入 PulseAudio 與 ALSA 的 pulse 外掛）與 `tools/docker/wine.Dockerfile`（`sf-rust-wine:noble-r1`，Wine 9.0；bookworm 的 Wine 8.0 沒有 Rust 標準庫需要的 bcryptprimitives.dll）。`tools/desktop/gui_smoke.sh` 在 Xvfb 以 XTest 鍵盤事件走正常路徑：視窗出現、標題截圖、閒置進展示對戰（以 1P 生命條判斷）、按鍵中止回標題、左鍵選離開、Enter 後以 0 結束，最後核對原版目錄雜湊不變。Linux 原生與 Windows（Wine）兩份收據都通過，存在 `workplace/rust-remake/desktop-smoke/`。Wine 容器沒有音訊裝置，程式報告沒有聲音後照常從啟動走到離開（`windows-audio-v2`），這是沒有裝置時的路徑。Wine 不能代替 Windows 真機驗收。
 
-Linux 的 gui_smoke 另起私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，parec 錄 monitor，量標題與展示對戰兩段。定版程式連跑 4 次（`desktop-smoke/linux-audio-buf1`–`buf4`）都通過：標題 RMS 0.102–0.103、展示對戰 RMS 0.073–0.170（展示的角色隨機），削波 0。錄到的是程式實際送出的聲音，不能代替喇叭與人耳。
+Linux 的 gui_smoke 另起私有 PulseAudio null sink，遊戲經 ALSA 的 pulse 外掛輸出，parec 錄 monitor，量標題與展示對戰兩段。定版程式連跑 4 次（`desktop-smoke/linux-audio-buf1`–`buf4`）都通過：標題 RMS 0.102–0.103、展示對戰 RMS 0.073–0.170（展示的角色隨機），削波 0。兩路相加後可能超過 1：音樂乘增益後峰值約 0.62、PCM 為 0.5，同時接近峰值時就會超過。輸出因此經軟膝限幅（`sound.rs` 的 `limit`）：絕對值 0.9 以下原樣，超過的部分以 tanh 收斂，在 1.3 以內轉成 16 位元都不到 32767。離線合成的峰值 0.823 與先前各次 gui_smoke 展示對戰的峰值（0.53–0.86）都在 0.9 以下，不受影響；限幅後的 HD 收據 `desktop-smoke/linux-limiter-hd-v1` 削波 0（該次展示峰值 0.828，沒有觸到限幅）。錄到的是程式實際送出的聲音，不能代替喇叭與人耳。
 
 - 斷音：測試容器限 2 顆 CPU，PulseAudio 伺服器、Xvfb 與截圖處理都在容器內。用裝置預設緩衝時，7 次中 4 次回報欠載，5 次有 11–101 ms 的全零段；其中 3 次另有 `snd_pcm_avail_delay` 反覆回 EIO（206 到 2048 次以上），EIO 與全零段的時點不對應，之間聲音照常。改為每次回呼約 20 ms 後，4 次中 1 次回報欠載，2 次有 29–40 ms 的全零段，沒有 EIO。部分全零段沒有對應的欠載回報，可能出在伺服器端；斷音與 EIO 的原因都沒有和測試環境分離，實機的情形未知。
 - 錯誤訊息：同一訊息只印第 1、2、4、8…次。
@@ -439,7 +439,7 @@ macOS：`tools/docker/osxcross.Dockerfile`（`sf-rust-osxcross:1.99.1-sdk15.5-r1
 ### remake-owned
 
 - 音效 driver 的硬體時序：依 MPU-401、PIT、喇叭的公開規格近似。
-- 桌面版的發聲：音樂以 FluidR3_GM 合成（不是原機音源），PCM 線性內插到裝置取樣率，音樂與 PCM 的增益 0.6、0.5，控制值 1 的佇列上限 8 個，每次回呼約 20 ms。
+- 桌面版的發聲：音樂以 FluidR3_GM 合成（不是原機音源），PCM 線性內插到裝置取樣率，音樂與 PCM 的增益 0.6、0.5，兩路相加後絕對值超過 0.9 的部分以 tanh 軟膝限幅，控制值 1 的佇列上限 8 個，每次回呼約 20 ms。
 - 桌面版的錯誤處理：音訊錯誤訊息的節流（同一訊息印第 2 的冪次），離開時關閉音訊最多等 2 秒。
 - 桌面版的忙碌輪詢讓出時間（1 ms）與判定門檻（連續 256 次讀取），以及鍵盤自動重複在批次交付時的時刻：真機的忙碌迴圈不讓出處理器，這些值不影響遊戲狀態的演進順序，只影響處理器用量與按鍵到達的同步點。
 - 桌面版回合開場與收場每格一次回掃（約 14.3 ms）：原版這兩段不等硬體，速度隨處理器；取值依據見「速度模型」。

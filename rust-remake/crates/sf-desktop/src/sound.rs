@@ -409,6 +409,19 @@ impl Playing {
 const BLOCK: usize = 64;
 /// 控制 1 排隊的上限。原版在這裡讓遊戲等前一段播完；桌面版不讓遊戲等，改為排隊。
 const QUEUE_MAX: usize = 8;
+/// 軟膝限幅的起點。音樂乘增益後峰值約 0.62、PCM 為 0.5，兩者同時接近峰值時和會超過 1。
+const KNEE: f32 = 0.9;
+
+/// 兩路相加後的限幅：絕對值不超過 KNEE 時原樣輸出；超過的部分以 tanh 收斂，在一般範圍內不到滿刻度，
+/// 取代原本截到 ±1 的硬削波。
+fn limit(x: f32) -> f32 {
+    let a = x.abs();
+    if a <= KNEE {
+        x
+    } else {
+        (KNEE + (1.0 - KNEE) * ((a - KNEE) / (1.0 - KNEE)).tanh()).copysign(x)
+    }
+}
 
 /// 音訊執行緒的發聲狀態。
 pub struct Mixer {
@@ -580,8 +593,8 @@ impl Mixer {
             }
             for i in 0..n {
                 let v = self.next_voice(step) * self.voice_gain;
-                chunk[2 * i] = (self.left[i] * self.music_gain + v).clamp(-1.0, 1.0);
-                chunk[2 * i + 1] = (self.right[i] * self.music_gain + v).clamp(-1.0, 1.0);
+                chunk[2 * i] = limit(self.left[i] * self.music_gain + v);
+                chunk[2 * i + 1] = limit(self.right[i] * self.music_gain + v);
             }
         }
     }
@@ -590,6 +603,25 @@ impl Mixer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn limiter_passes_quiet_samples_and_stays_below_full_scale() {
+        for x in [-0.9f32, -0.62, -0.5, 0.0, 0.3, 0.86, 0.9] {
+            assert_eq!(limit(x), x);
+        }
+        // 音樂峰值 1.04 乘 0.6 再加 PCM 0.5 約 1.12；1.3 以內轉成 16 位元都不到 32767。
+        let mut prev = limit(KNEE);
+        for i in 1..=60 {
+            let x = KNEE + i as f32 * 0.01;
+            let y = limit(x);
+            assert!(y > prev && y < 1.0, "{x} -> {y}");
+            assert_eq!(limit(-x), -y);
+            if x <= 1.3 {
+                assert!(y * 32768.0 < 32767.0, "{x} -> {y}");
+            }
+            prev = y;
+        }
+    }
 
     fn smf(division: u16, tracks: &[&[u8]]) -> Vec<u8> {
         let mut b = b"MThd\0\0\0\x06\0\x01".to_vec();
