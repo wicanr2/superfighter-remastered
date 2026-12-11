@@ -4,16 +4,14 @@
 
 ## 封包
 
-用 `dist-all/v.2.0.1-20261210/full-local/` 的完整包。包內含原版資料，只在自己的機器上用，不上傳、不轉給別人。
+用 `dist-all/v.2.1.1-20261211/full-local/` 的完整包。包內含原版資料，只在自己的機器上用，不上傳、不轉給別人。
 
 | 平台 | 檔案 | SHA-256 |
 |---|---|---|
-| Windows x86_64 | `Superfighter-Rust-v.2.0.1-20261210-windows-x86_64-full-local.zip` | `d489a666d27e47204f6769a3b763930a0dfc31b7765c06e20b10ea85014b2ef5` |
-| macOS（Intel 與 Apple Silicon 共用） | `Superfighter-Rust-v.2.0.1-20261210-macos-universal-full-local.zip` | `0b63e6668accc0674f0004c2c0e4571928213e6ceaf185fe82d71d53fc735239` |
+| Windows x86_64 | `Superfighter-Rust-v.2.1.1-20261211-windows-x86_64-full-local.zip` | `3ee5e7da259ae8612d3835cb209400a2b61ced829e4e223e5589c08deab4cfe9` |
+| macOS（Intel 與 Apple Silicon 共用） | `Superfighter-Rust-v.2.1.1-20261211-macos-universal-full-local.zip` | `24c32d9272134b9ffcc594b8df9c345cbc22400eeda14105c093af69ec39bd29` |
 
 複製到測試機後先核對雜湊：Windows 用 `certutil -hashfile <檔名> SHA256`，macOS 用 `shasum -a 256 <檔名>`。
-
-包內 `README-zh-TW.txt` 有一段過時：寫著結局難度 1、2 與八段角色結局沒有對拍。實際上都已對拍，下一版封包會更正。這段只是說明文字，不影響測試。
 
 ## 每台機器
 

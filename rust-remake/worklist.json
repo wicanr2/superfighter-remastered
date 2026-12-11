@@ -12,7 +12,7 @@
    "id": "r5-real-machines",
    "layer": "frontend",
    "title": "桌面版沒有 Windows、macOS 真機收據，聲音沒有人耳抽聽",
-   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。真機驗收可用 dist-all/v.2.0.1-20261210 的 full-local 包（規格 053 F），步驟與回報格式見 docs/rust-real-machine-checklist.md。",
+   "body": "Linux 原生與 Windows（Wine）在 Xvfb 通過煙霧測試，Linux 另錄到實際的音樂與 PCM 輸出；macOS universal 版只做了 Mach-O 靜態檢查（規格 051「R5：桌面前端」）。這些都不能代替真機與人耳。真機驗收可用 dist-all/v.2.1.1-20261211 的 full-local 包（規格 053 F），步驟與回報格式見 docs/rust-real-machine-checklist.md。",
    "acceptance": "Windows 與 macOS（Intel、Apple Silicon）真機從啟動、展示對戰到離開，原版目錄雜湊不變；各平台抽聽標題音樂、對戰音樂與語音；記錄系統、硬體與結果。",
    "verify": {
     "kind": "manual",
@@ -57,7 +57,7 @@
    "layer": "frontend",
    "title": "Android 版的 HD 沒有實機速度",
    "body": "規格 056 A4：HD 素材隨 APK 解到內部儲存，觸控選單切換原貌與 HD；Android 版每 20 秒在 stderr.log 記對戰格數、HD 重畫耗時、模擬執行緒上每次合成呼叫的耗時與合成執行緒略過的工作數。HD 的畫圖在合成執行緒上進行（規格 058）：模擬器上 HD 時段每秒 15.6 到 16.3 格，原貌 16.8 到 16.9 格（模擬器原貌也到不了 18.2），同步合成時 HD 只有 10 到 12 格。手機上的速度要實機量。",
-   "acceptance": "用提交 b771faf 之後建置的 APK（含規格 058），在中階 arm64 手機進對戰（練習模式讓電腦不動），原貌與 HD 各待 40 秒以上，取回 stderr.log：HD 時段的每秒對戰格數與原貌時段相同（約 18.2），記下機型、畫格大小、重畫平均與最長耗時、略過的工作數。仍不夠快時下一步是 GPU 合成，先另寫規格並取得決定。",
+   "acceptance": "用 dist-all/v.2.1.1-20261211 的 APK（含規格 058），在中階 arm64 手機進對戰（練習模式讓電腦不動），原貌與 HD 各待 40 秒以上，取回 stderr.log：HD 時段的每秒對戰格數與原貌時段相同（約 18.2），記下機型、畫格大小、重畫平均與最長耗時、略過的工作數。仍不夠快時下一步是 GPU 合成，先另寫規格並取得決定。",
    "verify": {
     "kind": "manual",
     "note": "要在使用者的手機上進行"
@@ -67,7 +67,7 @@
    "id": "android-a5-package",
    "layer": "frontend",
    "title": "Android 交付包沒有實機收據",
-   "body": "規格 056 A5：dist-all/v.2.1.0-20261211/ 有 engine 與 full-local 兩個 arm64 APK（本機除錯金鑰簽章），與桌面包同一個提交建置，稽核通過；容器內模擬器以 ARM 轉譯安裝，engine 出現缺原版的說明畫面，full-local 啟動遊戲。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。",
+   "body": "規格 056 A5：dist-all/v.2.1.1-20261211/ 有 engine 與 full-local 兩個 arm64 APK（本機除錯金鑰簽章），與桌面包同一個提交建置，稽核通過；容器內模擬器以 ARM 轉譯安裝，engine 出現缺原版的說明畫面，full-local 啟動遊戲。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。",
    "acceptance": "arm64 實機安裝 full-local APK（或 engine APK 加上依說明畫面放入的原版資料），啟動、走一場對戰並抽聽；engine APK 沒有原版資料時出現說明畫面。記錄機型與 Android 版本。",
    "verify": {
     "kind": "manual",
