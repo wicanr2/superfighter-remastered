@@ -1,0 +1,46 @@
+# 規格 056 A3：以虛擬 USB 手把（uinput）走標題到單打對戰，開練習模式讓電腦不動，再試方向、拳、
+# 快捷、暫停；接第二支後，按住下蹲時拔掉第一支（第 1 人應站起、位置空出），最後接新手把補位。
+# 碼是 Linux evdev 的（見 emulator.sh）：304 A＝腳（對戰外 Enter）、307 X＝拳、311 R1＝快捷 1、315 Start＝暫停；
+# 軸 16 HAT_X、17 HAT_Y、1 左搖桿 Y（向下為正）。觸控選單座標見 touch-smoke.txt。
+0 sync 240 狀態：
+3 padopen 1
+8 padkey 1 304 1
+9 padkey 1 304 0
+12 padkey 1 304 1
+13 padkey 1 304 0
+16 padkey 1 304 1
+17 padkey 1 304 0
+20 padkey 1 304 1
+21 padkey 1 304 0
+30 tap 198 110 150
+33 tap 1200 431 150
+36 shot 01-training
+37 padaxis 1 16 1
+40 shot 02-hat-right
+41 padaxis 1 16 0
+43 shot 03-stopped
+44 padkey 1 307 1
+44 shot 04-punch
+45 padkey 1 307 0
+47 padkey 1 311 1
+48 padkey 1 311 0
+48 shot 05-quick1
+51 padkey 1 315 1
+52 padkey 1 315 0
+54 shot 06-paused
+55 padkey 1 315 1
+56 padkey 1 315 0
+58 padopen 2
+61 padaxis 1 1 32767
+63 shot 07-stick-down
+64 padclose 1
+67 shot 08-unplugged
+70 shot 09-later
+72 padopen 3
+75 padaxis 3 17 1
+77 shot 10-new-pad-down
+78 padaxis 3 17 0
+80 shot 11-new-pad-up
+81 padclose 2
+81 padclose 3
+84 shot 12-end

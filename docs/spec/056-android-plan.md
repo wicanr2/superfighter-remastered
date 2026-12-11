@@ -1,6 +1,6 @@
 # 056：Android 版規劃
 
-狀態：A1 的模擬器部分完成，實機待使用者測（worklist `android-a1-device`）。A2 的模擬器部分完成：以觸控按鈕走完一場單打，排行榜以系統軟鍵盤輸入名字；觸控的實機手感併入 `android-a1-device`。使用者於 2026-12-10 問到 Android 是否有規劃，同意先寫規劃；同日決定開始第一期，觸控、手把與原版資料位置照本規格的預設做法。上層規格見 [051](051-rust-native-core.md)、[053](053-rust-phase2.md)。
+狀態：A1 的模擬器部分完成，實機待使用者測（worklist `android-a1-device`）。A2 的模擬器部分完成：以觸控按鈕走完一場單打，排行榜以系統軟鍵盤輸入名字；觸控的實機手感併入 `android-a1-device`。A3 的模擬器部分完成：虛擬 USB 手把走選單、對戰、暫停、拔除與補位，切背景再回來不重開局；實體手把與背景時的聲音待實機（worklist `android-a3-pad-lifecycle`）。使用者於 2026-12-10 問到 Android 是否有規劃，同意先寫規劃；同日決定開始第一期，觸控、手把與原版資料位置照本規格的預設做法。上層規格見 [051](051-rust-native-core.md)、[053](053-rust-phase2.md)。
 
 ## A0 決定
 
@@ -48,7 +48,7 @@
 | 排行榜輸入名字 | 系統軟鍵盤，字母照原版送進遊戲 | 原版讀整個鍵盤，桌面版對戰外照原樣送實體鍵 |
 | 標題的操作設定 | 照原版顯示；原版此畫面讀鍵盤重綁，要用實體鍵盤（2026-12-10 確認） | 同上 |
 
-- 手把：gilrs 不支援 Android，改從 Android 的輸入事件取方向與按鍵，再換成 `Pad`。winit 0.30 是否把手把按鍵交給應用程式〔未知〕，A1 先量；不行就直接讀 android-activity 的輸入事件〔假說〕。
+- 手把：gilrs 不支援 Android，改從 Android 的輸入事件取方向與按鍵，再換成 `Pad`。winit 0.30.13 的 `handle_input_event`（`src/platform_impl/android/mod.rs`）把每個 MotionEvent 都轉成觸控，搖桿類事件的 HAT 十字鍵與扳機軸值因此丟掉；手把按鍵則混在 `KeyboardInput` 裡。A3 改 winit 的 Android 輸入處理，見「A3 作法」。
 - 觸控按鈕的位置、大小與透明度先出 SVG 視覺稿，使用者確認後才實作。拇指可及、至少 48 dp、避開瀏海與手勢列、只做橫向。視覺稿見 [android-touch-layout.svg](../images/android-touch-layout.svg)：第 1 版的圓形搖桿、弧形快捷與上下錯開的拳腳，使用者要求改成十字鍵、按鈕放大、拳腳橫排、快捷換位置；第 2 版照改，使用者確認。
 - 雙打：只支援兩支手把（A0 決定）。
 
@@ -99,12 +99,23 @@ Android 11 起一般檔案管理員看不到其他 App 的專屬目錄，engine 
 |---|---|
 | 觸控層 | `sf-desktop/src/touch.rs`：配置、手指追蹤、選單與繪製，只產生 `Pad` 與前端動作，不碰遊戲狀態。桌面版的 `Options::touch` 為假，不建觸控層 |
 | 配置 | 依視窗比例選：4:3 畫面兩側空白至少 184 dp 時用手機式，略窄時整組縮小到 0.85 倍為止；再窄就用平板式，半透明疊在畫面下方兩角，暫停與選單鈕降到高度 27% 處。尺寸照視覺稿第 2 版，以 winit 的 scale_factor 換算 dp |
-| 判定 | 十字鍵：按下時落在外框內才算，之後滑出仍照角度；離中心 13 dp 內中立，其餘依角度分八格。按鈕：判定圓是畫出的 1.15 倍，滑出就放開，滑進別的按鈕不算按下。每根手指各自追蹤；沒有按下事件的手指（Android 把手把搖桿也報成觸控移動）不理會 |
+| 判定 | 十字鍵：按下時落在外框內才算，之後滑出仍照角度；離中心 13 dp 內中立，其餘依角度分八格。按鈕：判定圓是畫出的 1.15 倍，滑出就放開，滑進別的按鈕不算按下。每根手指各自追蹤；沒有按下事件的手指不理會（上游 winit 把手把搖桿報成沒有按下的觸控移動，A3 的補丁後不再送來） |
 | 路由 | 觸控是 `Router` 的第三個來源，固定給第 1 人，和手把一樣要先回到中立才生效；雙打的對戰中不採用，按鈕變淡。解除待命時已在中立的手把與觸控照常生效，因為它們只在狀態改變時送來 |
 | 前端動作 | `Input::Front`：暫停鈕同手把 Start；選單打開時暫停、關上時回到原狀；選單項目為繼續、練習（F9）、原貌／HD（F12）、設定面板（F10，要接實體鍵盤）、隱藏或顯示觸控按鈕。項目在手指放開時生效 |
 | 軟鍵盤 | Host 在有觸控層時把「是否在輸入名字」（同步點 1774Bh）與「觸控是否有效」交給平台，視窗依前者叫出或收起系統軟鍵盤。Android 由 sf-android 經 `AndroidApp` 送顯式要求（`showSoftInput` flags 0）：winit 的 `set_ime_allowed` 送隱式要求（SHOW_IMPLICIT），依 AOSP `InputMethodService.onShowInputRequested`，隱式要求在輸入法為全螢幕模式（手機橫拿）且鍵盤還沒出現時、或裝置有實體鍵盤時被拒絕，模擬器 logcat 記為 `onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`。收起也用 flags 0：依 Android 文件，HIDE_IMPLICIT_ONLY 收不掉顯式叫出的鍵盤。輸入法送出的字元經 NativeActivity 的按鍵事件進入 winit，和實體鍵盤同一條路 |
 
 模擬器腳本：`tools/android/build.sh emulator <秒> <輸入腳本>`，腳本以 `adb shell input` 注入單指觸控並截圖，格式見 `tools/android/emulator.sh`；多指由單元測試涵蓋。腳本可在啟動前放入檔案（`pre push`）、等紀錄出現指定文字再開始計時（`sync`）、取回存檔（`pull`）與記錄輸入法狀態（`ime`）。AVD 設成沒有實體鍵盤（`hw.keyboard=no`），和一般手機一樣；有實體鍵盤時輸入法不顯示軟鍵盤。
+
+## A3 作法
+
+| 部分 | 作法 |
+|---|---|
+| winit 補丁 | `rust-remake/vendor/winit` 放 crates.io 的 winit 0.30.13 原始碼，工作區以 `[patch.crates-io]` 取代上游（2026-12-11 使用者選擇整套放進 repo）。搖桿類來源的 MotionEvent 改送 `DeviceEvent::Motion`（X、Y、HAT_X、HAT_Y、LTRIGGER、RTRIGGER、BRAKE、GAS，軸號為 Android `AXIS_*`）；手把來源的按鍵改送 `DeviceEvent::Button`（Android 按鍵碼），音量鍵照舊；另加 `DeviceIdExtAndroid` 取輸入裝置編號。上游雜湊、改動與重套方法見 `vendor/README.md`、`vendor/winit.patch`。其他平台的程式不變 |
+| 換成 Pad | `sf-desktop/src/device_pad.rs`，不碰平台 API。按鍵與桌面版 gilrs 同位置：X 拳、A 腳（對戰外當 Enter）、R1／R2／L1／L2 快捷 1–4、Start 暫停。方向：HAT 優先，再來 DPAD 按鍵，都沒按時左搖桿過 0.30 取八方向；中立要搖桿在 0.25 內、沒有按鍵、扳機放開。類比扳機到 0.75 算按下、退到 0.65 放開，同 gilrs 預設。數值都沿用桌面版，規格 002 列為待實測 |
+| 連線與指派 | sf-android 經 JNI 每 0.5 秒查 `InputDevice.getDeviceIds()`，來源含 SOURCE_GAMEPAD 或 SOURCE_JOYSTICK 的裝置才算手把，判斷方式照 Android 開發者文件〈Handle controller actions〉。新手把補進還沒有手把的第 1、2 人；查不到的手把丟掉狀態、空出位置，該玩家收到 `None`，按住的鍵全部放開。不在清單裡的裝置送來事件時馬上重查。設定面板的改指派照桌面版的候選順序 |
+| 生命週期 | 切到背景（winit 的 `suspended`）：照失焦暫停、放開觸控與手把，並停下 cpal 串流（`Stream::pause`）。回前景：重建繪圖面、恢復串流，遊戲維持暫停，由玩家按暫停鈕或 Start 繼續。在背景時不查手把，回前景後第一輪事件迴圈就查 |
+
+模擬器腳本另有 `key`（`input keyevent`，例如 HOME）、`launch`（從啟動器入口再啟動，切回前景）、`dumpsys`，以及虛擬手把：`padopen` 以 Android 的 `uinput` 指令接上一支虛擬 USB 手把，`padkey`、`padaxis` 送 Linux evdev 的按鍵與軸（Android 照 Generic.kl 換碼），`padclose` 結束該 `uinput` 行程，裝置隨之移除。虛擬手把是合成裝置，不等於實機手把；藍牙手把的按鍵對應依廠商的 kl 檔，要實機確認。
 
 ## 驗證
 
@@ -126,3 +137,17 @@ A2（2026-12-10）：
 - 同一腳本的前幾輪：`emulator-20261210T093645Z` 用 winit 的隱式要求，鍵盤沒有出現，logcat 為 `showSoftInput() … flags=1` 後 `onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`；`emulator-20261210T094623Z` 改顯式要求後鍵盤出現並輸入 SV，用來量按鍵位置。
 - Linux GUI 煙霧測試 `linux-touch-a2-v2`（加入軟鍵盤的叫出方法後）通過。
 - 未驗：實機手感與實機上的軟鍵盤（併入 worklist `android-a1-device`）；多指同時按只由單元測試涵蓋。
+
+A3（2026-12-11）：
+
+- 單元測試：`device_pad.rs` 7 項（按鍵對應、HAT／DPAD／搖桿的優先序與門檻、扳機遲滯、連線指派與斷線、未列裝置觸發重查、放開、改指派）；sf-desktop 單元 85 項全過。
+- 模擬器 `emulator-20261211T002346Z`，腳本 `tools/android/gamepad-smoke.txt`：
+  - 接上虛擬 USB 手把 SF Test Pad 1，InputReader 判為 `KEYBOARD | GAMEPAD | JOYSTICK`，程式記「第 1 人手把」。A 在標題當 Enter 進單打，斬對嵐。
+  - 以觸控選單開練習模式讓電腦不動後：HAT 右讓斬走近對手，放開停住；X 出拳；R1 出天雷斬（狀態列「第 1 人：天雷斬」）；Start 暫停與繼續。
+  - 接上第 2 支，記「第 2 人手把」。按住左搖桿下（下蹲）時拔掉第 1 支：InputReader 記裝置移除，程式記「第 1 人手把斷線」，斬站起並維持站姿。
+  - 接上第 3 支，補上第 1 人；HAT 下讓斬下蹲，放開站起。
+- 同一腳本的前一輪 `emulator-20261211T001637Z`：第 1 支在 `padclose` 時沒有移除，後開的 uinput 行程繼承了它的 FIFO 寫入端，要等那些行程結束才讀到 EOF；`emulator.sh` 改成背景行程先關其他手把的 FIFO。這一輪電腦一直攻擊，看不出方向的效果，下一輪改開練習模式。
+- 模擬器 `emulator-20261211T002723Z`，腳本 `tools/android/lifecycle-smoke.txt`：對戰中按 HOME，程式記「切到背景：遊戲暫停，音訊串流停止」，畫面換成桌面；從啟動器入口再啟動後記「回到前景：恢復音訊串流，遊戲維持暫停」，計時停在切走前的 90，畫面顯示暫停中；按暫停鈕後照常進行，沒有重開局。模擬器以 `-no-audio` 啟動，`dumpsys media.aaudio` 找不到服務，背景時沒有聲音要在實機確認。
+- 同一腳本的前一輪 `emulator-20261210T135219Z` 在主機負載高時跑：System UI 無回應，回前景後的截圖全黑，兩行紀錄都有。負載降低後重跑正常。
+- 桌面版：sf-desktop 全部測試通過（單元 85、HD 10 與其餘整合測試）；Linux GUI 煙霧測試 `linux-gamepad-a3-v1` 從啟動、展示對戰、F9、F10 面板到離開通過，結束碼 0，標題 RMS 0.1026、展示對戰 0.0759、削波 0。
+- 未驗：實體手把（USB、藍牙，以及依廠商 kl 檔的按鍵對應）、實機切背景時的聲音，見 worklist `android-a3-pad-lifecycle`。

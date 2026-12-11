@@ -2,7 +2,8 @@
 
 用法：licenses.py 輸出目錄
 以 `cargo metadata --filter-platform` 取三個發行目標實際會編進 sf-desktop 的 crate（工作區自己的
-crate 除外），複製各 crate 原始碼附帶的 LICENSE／COPYING／NOTICE 檔。沒有附檔的 crate 只記
+crate 除外），複製各 crate 原始碼附帶的 LICENSE／COPYING／NOTICE 檔。`vendor/` 下改過的 crate
+另附 vendor/README.md（上游來源與改動說明）。沒有附檔的 crate 只記
 Cargo.toml 的授權表示式與作者，再附同一表示式中的標準條款全文（取自其他 crate 附帶的檔案）。
 另收 Rust 標準函式庫、mingw-w64 執行期（Windows 版靜態連結）、內嵌字型與 SoundFont 的授權。
 輸出目錄必須不存在；結果清單寫在 sources.json。
@@ -17,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKSPACE = ROOT / "rust-remake"
+VENDOR = WORKSPACE / "vendor"
 TARGETS = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin"]
 PATTERNS = ("LICENSE*", "LICENCE*", "COPYING*", "NOTICE*", "UNLICENSE*", "COPYRIGHT*")
 
@@ -71,8 +73,16 @@ def main():
                 for spdx, key in (("Apache-2.0", "APACHE"), ("MIT", "MIT"), ("BSL-1.0", "BOOST"), ("Zlib", "ZLIB")):
                     if key in up and spdx not in texts:
                         texts[spdx] = f
+        source = p.get("source")
+        if source is None:
+            # 本專案改過的 crate：上游取自 crates.io，改動說明一併附上（Apache-2.0 第 4 條）。
+            assert d.parent == VENDOR, f"{p['name']} 不是 crates.io 也不在 vendor/：{d}"
+            source = f"crates.io {p['name']} {p['version']}, modified in rust-remake/vendor/{d.name}"
+            name = f"{p['name']}-{p['version']}__MODIFICATIONS.md"
+            shutil.copyfile(VENDOR / "README.md", out / "crates" / name)
+            found.append({"file": "crates/" + name, "sha256": sha(VENDOR / "README.md")})
         rec = {"name": p["name"], "version": p["version"], "license": p.get("license"),
-               "authors": p.get("authors", []), "source": p.get("source"), "targets": sorted(p["targets"]),
+               "authors": p.get("authors", []), "source": source, "targets": sorted(p["targets"]),
                "files": found}
         if not found:
             bare.append(rec)

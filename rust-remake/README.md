@@ -19,6 +19,9 @@
 | `crates/sf-game` | SF.EXE 的可讀翻譯；`launcher.rs` 重現 SF.COM 對遊戲的補丁與 INT 62h；`training.rs` 是第二期的練習模式，介入點寫在原位址的翻譯函式內，預設關閉 |
 | `crates/sf-trace` | 讀 dosgolem trace、重播環境值、逐同步點比對，重播時一併以繪製事件重組畫面並逐點核對；`sf-replay` 命令列工具；`sf-explore` 從對戰快照替 P1 搜尋按鍵 |
 | `crates/sf-desktop` | 桌面版：依真實時間推進 BIOS tick 與回掃的 Host、BIOS 鍵盤、滑鼠、畫面掃描、winit 視窗，以及 cpal 輸出的原曲與 PCM；第二期的設定檔（`settings.rs`）、鍵盤綁定與快捷路由（`router.rs`）、gilrs 手把（`pad.rs`）、前端暫停、F10 設定面板（`panel.rs`）、內嵌字型的畫面文字（`text.rs`），以及讀 Go 版素材的 HD 合成（`hd/`） |
+| `crates/sf-android` | Android 入口（NativeActivity）：目錄、軟鍵盤、經 JNI 查連著的手把，其餘與桌面版共用 `sf-desktop` 的 `app` 模組；手把事件換成 `Pad` 在 `sf-desktop/src/device_pad.rs`（規格 056） |
+| `vendor/winit` | winit 0.30.13 原始碼加上 Android 手把裝置事件的補丁，工作區以 `[patch.crates-io]` 取用；上游雜湊與改動見 `vendor/README.md` |
+| `tools/android/` | APK 組裝、容器內模擬器測試與輸入腳本（觸控、軟鍵盤、uinput 虛擬手把、切背景） |
 | `re/addresses.json` | 位址的附加語意與證據等級 |
 | `re/compare-domain.txt`、`re/sites.json` | 比較域與同步點，錄製器與 Rust 共用 |
 | `tools/ida/` | IDA 9.4 補建入口、全量清單匯出、常駐記憶體切片反組譯 |

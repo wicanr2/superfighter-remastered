@@ -1,2 +1,4 @@
 # 補丁的 context 行須保留前導空白，不當作新程式碼的空白錯誤。
 tools/*.patch -whitespace
+# 第三方 crate 原始碼與其補丁保持上游原樣，不檢查空白。
+rust-remake/vendor/** -whitespace

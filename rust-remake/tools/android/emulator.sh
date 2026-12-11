@@ -12,6 +12,16 @@
 #   shot 名稱        截圖為 shot-名稱.png
 #   pull 名稱        取回 App 存檔目錄（內部儲存的 files/）的檔案到輸出目錄
 #   ime 名稱         輸入法狀態（dumpsys input_method）存成 ime-名稱.txt
+#   dumpsys 服務 名稱 dumpsys 該服務，存成 dumpsys-名稱.txt
+#   key 鍵碼         adb shell input keyevent，例如 HOME
+#   launch           再從啟動器的入口啟動（程式已在執行時切回前景）
+#   padopen 號碼     以 Android 的 uinput 指令接上一支虛擬 USB 手把（名稱「SF Test Pad 號碼」）：
+#                    按鍵 304 A、305 B、307 X、308 Y、310–313 L1／R1／L2／R2、314 Select、315 Start、
+#                    316 Mode；軸 0、1 左搖桿（-32768–32767）、9 GAS、10 BRAKE（0–255）、16、17 HAT（-1–1）。
+#                    碼是 Linux evdev 的，Android 照 Generic.kl 換成按鍵碼與軸
+#   padkey 號碼 碼 值  按鍵按下（1）或放開（0）
+#   padaxis 號碼 碼 值 軸的新值
+#   padclose 號碼    拔掉這支手把（關掉 uinput 的輸入，指令結束時裝置移除）
 #   sync 上限 文字    等程式的 stderr.log 出現「文字」（不含空白），最多「上限」秒；之後各行的秒數改從找到的時刻起算。
 #                    第一次啟動要先解出 APK 內附的檔案，等多久看主機負載，所以第一個操作前先 sync
 # 秒數寫 pre 的行在啟動前執行：
@@ -72,6 +82,26 @@ done
 applog() {
   adb shell -n "cat /sdcard/Android/data/$pkg/files/stderr.log 2> /dev/null || cat /data/user/0/$pkg/files/stderr.log 2> /dev/null" || true
 }
+# 虛擬手把：每支一個 uinput 行程，命令經 FIFO 一行一個 JSON 送進它的標準輸入。
+declare -A padfd
+pad_open() {
+  local n="$1" fifo="/tmp/pad-$1.fifo" abs='"value":0,"fuzz":0,"flat":0,"resolution":0'
+  mkfifo "$fifo"
+  # 背景行程先關掉其他手把的 FIFO 寫入端，否則它們要等這個行程結束才讀到 EOF，拔不掉。
+  (
+    for f in "${padfd[@]}"; do exec {f}>&-; done
+    exec adb shell uinput - < "$fifo" > "$out/uinput-$n.txt" 2>&1
+  ) &
+  exec {padfd[$n]}> "$fifo"
+  printf '%s\n' "{\"id\":$n,\"command\":\"register\",\"name\":\"SF Test Pad $n\",\"vid\":4660,\"pid\":22136,\"bus\":\"usb\",\"configuration\":[{\"type\":100,\"data\":[1,3]},{\"type\":101,\"data\":[304,305,307,308,310,311,312,313,314,315,316]},{\"type\":103,\"data\":[0,1,9,10,16,17]}],\"abs_info\":[{\"code\":0,\"info\":{$abs,\"minimum\":-32768,\"maximum\":32767}},{\"code\":1,\"info\":{$abs,\"minimum\":-32768,\"maximum\":32767}},{\"code\":9,\"info\":{$abs,\"minimum\":0,\"maximum\":255}},{\"code\":10,\"info\":{$abs,\"minimum\":0,\"maximum\":255}},{\"code\":16,\"info\":{$abs,\"minimum\":-1,\"maximum\":1}},{\"code\":17,\"info\":{$abs,\"minimum\":-1,\"maximum\":1}}]}" >&"${padfd[$n]}"
+}
+pad_inject() {
+  printf '%s\n' "{\"id\":$1,\"command\":\"inject\",\"events\":[$2,$3,$4,0,0,0]}" >&"${padfd[$1]}"
+}
+pad_close() {
+  exec {padfd[$1]}>&-
+  unset "padfd[$1]"
+}
 if [ -n "$script" ]; then
   while read -r t cmd a b c; do
     [ "$t" = pre ] || continue
@@ -109,6 +139,13 @@ if [ -n "$script" ]; then
         adb pull "/data/user/0/$pkg/files/$a" "$out/$a" > /dev/null < /dev/null || echo "取不到 $a" >> "$out/input-log.txt"
         ;;
       ime) adb shell -n dumpsys input_method > "$out/ime-$a.txt" 2>&1 || true ;;
+      dumpsys) adb shell -n dumpsys "$a" > "$out/dumpsys-$b.txt" 2>&1 || true ;;
+      key) adb shell -n input keyevent "$a" ;;
+      launch) adb shell -n am start -n "$pkg/android.app.NativeActivity" >> "$out/am-start.txt" 2>&1 ;;
+      padopen) pad_open "$a" ;;
+      padkey) pad_inject "$a" 1 "$b" "$c" ;;
+      padaxis) pad_inject "$a" 3 "$b" "$c" ;;
+      padclose) pad_close "$a" ;;
       sync)
         deadline=$(($(date +%s) + a))
         until log="$(applog < /dev/null)"; grep -qF -- "$b" <<< "$log"; do
@@ -126,6 +163,7 @@ if [ -n "$script" ]; then
     echo "$(($(date +%s) - start)) $t $cmd $a $b $c" >> "$out/input-log.txt"
   done < "$script"
   adb shell -n pidof "$pkg" > "$out/pid-end.txt" 2>&1 || echo "沒有行程" > "$out/pid-end.txt"
+  for n in "${!padfd[@]}"; do pad_close "$n"; done
 else
   for t in 3 8 15 25 40 60 80 100 120 150 180 240 300; do
     [ "$t" -le "$watch" ] || break

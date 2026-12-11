@@ -8,6 +8,7 @@ pub mod app;
 pub mod audio_out;
 pub mod bios_kbd;
 pub mod clock;
+pub mod device_pad;
 pub mod hd;
 pub mod host;
 pub mod keymap;

@@ -1,0 +1,22 @@
+# 規格 056 A3：對戰中切到背景再回來。切走時遊戲照失焦暫停並停下音訊串流，回來時恢復串流、
+# 遊戲維持暫停（計時不變、不重開局），按暫停鈕後照常操作。座標見 touch-smoke.txt。
+0 sync 240 狀態：
+8 tap 2270 882 150
+12 tap 2270 882 150
+16 tap 2270 882 150
+20 tap 2270 882 150
+30 shot 01-battle
+31 dumpsys media.aaudio 01-foreground
+33 key HOME
+38 shot 02-home
+39 dumpsys media.aaudio 02-background
+50 shot 03-background-later
+52 launch
+58 shot 04-back
+59 dumpsys media.aaudio 04-back
+62 tap 2301 110 150
+66 shot 05-continue
+68 down 399 762
+70 shot 06-hold-right
+71 up 399 762
+76 shot 07-later

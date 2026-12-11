@@ -36,6 +36,16 @@ impl Output {
         });
         wait.recv_timeout(limit).is_ok()
     }
+
+    /// 停下（`false`）或恢復（`true`）裝置串流，給 Android 切到背景用。停下時混音器不再被呼叫，
+    /// 命令留在通道裡，恢復後照順序處理。
+    pub fn set_running(&self, on: bool) -> Result<(), String> {
+        if on {
+            self.stream.play().map_err(|e| format!("無法恢復播放：{e}"))
+        } else {
+            self.stream.pause().map_err(|e| format!("無法停止播放：{e}"))
+        }
+    }
 }
 
 /// 每次回呼的目標長度。ALSA 的緩衝是兩個週期，總緩衝約 40 ms。

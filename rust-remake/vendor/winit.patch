@@ -1,0 +1,117 @@
+diff -ruN -x .cargo-ok a/winit/src/platform/android.rs b/winit/src/platform/android.rs
+--- a/winit/src/platform/android.rs
++++ b/winit/src/platform/android.rs
+@@ -70,6 +70,7 @@
+ //! 4. Pass a clone of the `AndroidApp` that your application receives to Winit when building your
+ //!    event loop (as shown above).
+ 
++use crate::event::DeviceId;
+ use crate::event_loop::{ActiveEventLoop, EventLoop, EventLoopBuilder};
+ use crate::window::{Window, WindowAttributes};
+ 
+@@ -116,6 +117,18 @@
+     }
+ }
+ 
++/// superfighter-remastered 補丁：[`DeviceId`] 對應的 Android 輸入裝置編號（`InputDevice.getId()`），
++/// 用來向 `InputDevice.getDeviceIds()` 查裝置是否還連著。
++pub trait DeviceIdExtAndroid {
++    fn android_device_id(&self) -> i32;
++}
++
++impl DeviceIdExtAndroid for DeviceId {
++    fn android_device_id(&self) -> i32 {
++        self.0 .0
++    }
++}
++
+ /// Additional methods on [`WindowAttributes`] that are specific to Android.
+ pub trait WindowAttributesExtAndroid {}
+ 
+diff -ruN -x .cargo-ok a/winit/src/platform_impl/android/mod.rs b/winit/src/platform_impl/android/mod.rs
+--- a/winit/src/platform_impl/android/mod.rs
++++ b/winit/src/platform_impl/android/mod.rs
+@@ -6,7 +6,7 @@
+ use std::sync::{mpsc, Arc, Mutex};
+ use std::time::{Duration, Instant};
+ 
+-use android_activity::input::{InputEvent, KeyAction, Keycode, MotionAction};
++use android_activity::input::{Axis, InputEvent, KeyAction, Keycode, MotionAction};
+ use android_activity::{
+     AndroidApp, AndroidAppWaker, ConfigurationRef, InputStatus, MainEvent, Rect,
+ };
+@@ -373,6 +373,49 @@
+     {
+         let mut input_status = InputStatus::Handled;
+         match event {
++            // superfighter-remastered 補丁：搖桿類來源（手把的類比搖桿、HAT 十字鍵、類比扳機）的
++            // MotionEvent 以 DeviceEvent::Motion 送出各軸的值，軸號為 Android 的 AXIS_*。
++            // 原本這類事件會被當成觸控移動，HAT 與扳機的值也就丟了。
++            InputEvent::MotionEvent(motion_event) if motion_event.source().is_joystick_class() => {
++                let device_id = event::DeviceId(DeviceId(motion_event.device_id()));
++                let pointer = motion_event.pointer_at_index(0);
++                for axis in GAMEPAD_AXES {
++                    let event = event::Event::DeviceEvent {
++                        device_id,
++                        event: event::DeviceEvent::Motion {
++                            axis: u32::from(axis),
++                            value: pointer.axis_value(axis) as f64,
++                        },
++                    };
++                    callback(event, self.window_target());
++                }
++            },
++            // superfighter-remastered 補丁：手把來源（AINPUT_SOURCE_GAMEPAD）的按鍵以
++            // DeviceEvent::Button 送出 Android 按鍵碼，不當成鍵盤；標為已處理，系統就不會把
++            // BUTTON_B 轉成返回鍵。自動重複不送；音量鍵照原本的處理。
++            InputEvent::KeyEvent(key)
++                if u32::from(key.source()) & SOURCE_GAMEPAD != 0
++                    && !matches!(
++                        key.key_code(),
++                        Keycode::VolumeUp | Keycode::VolumeDown | Keycode::VolumeMute
++                    ) =>
++            {
++                let state = match key.action() {
++                    KeyAction::Down => Some(event::ElementState::Pressed),
++                    KeyAction::Up => Some(event::ElementState::Released),
++                    _ => None,
++                };
++                if let Some(state) = state.filter(|_| key.repeat_count() == 0) {
++                    let event = event::Event::DeviceEvent {
++                        device_id: event::DeviceId(DeviceId(key.device_id())),
++                        event: event::DeviceEvent::Button {
++                            button: u32::from(key.key_code()),
++                            state,
++                        },
++                    };
++                    callback(event, self.window_target());
++                }
++            },
+             InputEvent::MotionEvent(motion_event) => {
+                 let window_id = window::WindowId(WindowId);
+                 let device_id = event::DeviceId(DeviceId(motion_event.device_id()));
+@@ -762,8 +805,23 @@
+     }
+ }
+ 
++/// superfighter-remastered 補丁：手把送出的軸（[`InputEvent::MotionEvent`] 的處理）。
++const GAMEPAD_AXES: [Axis; 8] = [
++    Axis::X,
++    Axis::Y,
++    Axis::HatX,
++    Axis::HatY,
++    Axis::Ltrigger,
++    Axis::Rtrigger,
++    Axis::Brake,
++    Axis::Gas,
++];
++
++/// AINPUT_SOURCE_GAMEPAD 去掉類別位元（AINPUT_SOURCE_CLASS_BUTTON）。
++const SOURCE_GAMEPAD: u32 = 0x400;
++
+ #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+-pub struct DeviceId(i32);
++pub struct DeviceId(pub(crate) i32);
+ 
+ impl DeviceId {
+     pub const fn dummy() -> Self {

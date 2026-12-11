@@ -1589,3 +1589,22 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
   - `emulator.sh` 在容器裡是 PID 1，沒有處理常式的 SIGTERM 會被忽略。主機睡眠 3 小時 44 分後，外層 timeout 停不了容器。已加 `trap "exit 143" TERM INT`，結束時照 EXIT trap 關模擬器。
 - `adb root` 剛安裝完時可能斷線（`unable to connect for root: closed`），改為重試，直到 shell 是 root 為止。
 - Linux GUI 煙霧測試 `linux-touch-a2-v2` 通過。worklist 移除 `android-a2-touch`，實機的觸控手感與軟鍵盤併入 `android-a1-device`。
+
+## 2026-12-11：Android A3 手把與切背景
+
+- 推送 A2 的兩個 commit（`aae8c0a`、`88c5ad8`），使用者同意。
+- 切背景：
+  - `suspended` 時除了照失焦暫停、放開觸控，另以 cpal 的 `Stream::pause` 停下音訊串流；`resumed` 時恢復串流，遊戲維持暫停。
+  - 模擬器腳本加上 `key`、`launch`、`dumpsys`。
+  - 第一輪在主機負載高時跑（System UI 無回應），回前景後截圖全黑。負載降低後重跑，計時停在切走前的值並顯示暫停中，按暫停鈕後照常進行。
+- 手把：
+  - 查 winit 0.30.13 的 Android 輸入處理：每個 MotionEvent 都轉成觸控，手把的 HAT 十字鍵與扳機軸值被丟掉；手把按鍵混在 `KeyboardInput` 裡。
+  - 使用者選擇把 winit 整套放進 repo。`rust-remake/vendor/winit` 從 crates.io 的 `.crate` 解出，雜湊與 Cargo.lock 原本的 checksum 相同；只改兩個檔，差異存成 `vendor/winit.patch`，說明見 `vendor/README.md`。`Cargo.lock` 的 winit 改成本地路徑，另多一筆 sf-android 的 jni 依賴（與 android-activity 同版 0.22.4）。
+  - `device_pad.rs` 把裝置事件換成 `Pad`，按鍵位置與數值都沿用桌面版的 gilrs。sf-android 經 JNI 每 0.5 秒查連著的手把，用來指派與偵測斷線。
+  - 發行工具的授權收集遇到 vendor 下的 crate 時，記上游來源並附上 `vendor/README.md`。
+- 模擬器的虛擬手把：`emulator.sh` 以 Android 的 `uinput` 指令接上虛擬 USB 手把，命令經 FIFO 送進它的標準輸入，關掉 FIFO 即拔除。
+  - 第一輪拔不掉：後開的 uinput 背景行程繼承了前一支手把的 FIFO 寫入端，要等它們結束才讀到 EOF。改成背景行程先關其他手把的 FIFO。
+  - 第一輪電腦一直攻擊，看不出方向的效果；第二輪先用觸控選單開練習模式，拔除改用「按住下蹲時拔掉，看角色是否站起」。
+  - 第二輪 `emulator-20261211T002346Z` 全部照預期，細節寫在規格 056。
+- 桌面版回歸：sf-desktop 全部測試通過，Linux GUI 煙霧測試 `linux-gamepad-a3-v1` 通過。
+- worklist `android-a3-pad-lifecycle` 改為只剩實機：實體手把與切背景時的聲音。

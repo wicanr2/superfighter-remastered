@@ -10,6 +10,8 @@
 //!
 //! APK 的內容每個版本只解一次（內部儲存的 `extracted.txt` 記版號）。stdout 與 stderr 轉到外部專屬
 //! 目錄的 `stderr.log`，可用 adb 取回；外部儲存還不能用時改放內部儲存的 `stderr.log`。
+//!
+//! 手把（規格 056 A3）：按鍵與搖桿由 winit 補丁送成裝置事件，連著哪些手把由 [`gamepads`] 經 JNI 查。
 #![cfg(target_os = "android")]
 
 use std::ffi::CString;
@@ -17,6 +19,9 @@ use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::path::Path;
 
+use jni::objects::{JIntArray, JString};
+use jni::refs::Reference;
+use jni::{jni_sig, jni_str, JValue, JavaVM};
 use sf_desktop::app::{self, Options, Outcome, UserEvent};
 use sf_desktop::{audio_out, original, version};
 use winit::event_loop::EventLoop;
@@ -104,6 +109,40 @@ fn extract_bundled(android: &AndroidApp, internal: &Path) -> (bool, bool) {
     (original, soundfont)
 }
 
+/// `InputDevice.SOURCE_GAMEPAD`、`SOURCE_JOYSTICK`。
+const SOURCE_GAMEPAD: i32 = 0x0000_0401;
+const SOURCE_JOYSTICK: i32 = 0x0100_0010;
+
+/// 連著的手把（輸入裝置編號、名稱），依 `InputDevice.getDeviceIds()` 的順序。來源含 SOURCE_GAMEPAD
+/// 或 SOURCE_JOYSTICK 的裝置才算，判斷方式照 Android 開發者文件〈Handle controller actions〉的
+/// `getGameControllerIds`。
+fn gamepads(vm: &JavaVM) -> Result<Vec<(i32, String)>, String> {
+    vm.attach_current_thread(|env| -> jni::errors::Result<Vec<(i32, String)>> {
+        let class = jni_str!("android/view/InputDevice");
+        let ids = env.call_static_method(class, jni_str!("getDeviceIds"), jni_sig!("()[I"), &[])?.l()?;
+        let ids = env.cast_local::<JIntArray>(ids)?;
+        let mut buf = vec![0; ids.len(env)?];
+        ids.get_region(env, 0, &mut buf)?;
+        let mut out = Vec::new();
+        for id in buf {
+            let sig = jni_sig!("(I)Landroid/view/InputDevice;");
+            let device = env.call_static_method(class, jni_str!("getDevice"), sig, &[JValue::Int(id)])?.l()?;
+            if device.is_null() {
+                continue;
+            }
+            let sources = env.call_method(&device, jni_str!("getSources"), jni_sig!("()I"), &[])?.i()?;
+            if sources & SOURCE_GAMEPAD != SOURCE_GAMEPAD && sources & SOURCE_JOYSTICK != SOURCE_JOYSTICK {
+                continue;
+            }
+            let name = env.call_method(&device, jni_str!("getName"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+            let name = env.cast_local::<JString>(name)?;
+            out.push((id, if name.is_null() { String::new() } else { name.try_to_string(env)? }));
+        }
+        Ok(out)
+    })
+    .map_err(|e| e.to_string())
+}
+
 #[no_mangle]
 fn android_main(android: AndroidApp) {
     let external = android.external_data_path();
@@ -152,6 +191,11 @@ fn android_main(android: AndroidApp) {
         soft_keyboard: Some(Box::new({
             let app = android.clone();
             move |show| if show { app.show_soft_input(false) } else { app.hide_soft_input(false) }
+        })),
+        gamepads: Some(Box::new({
+            // SAFETY: vm_as_ptr 是 NativeActivity 的 JavaVM，程式結束前都有效。
+            let vm = unsafe { JavaVM::from_raw(android.vm_as_ptr().cast()) };
+            move || gamepads(&vm)
         })),
     };
     let mut builder = EventLoop::<UserEvent>::with_user_event();

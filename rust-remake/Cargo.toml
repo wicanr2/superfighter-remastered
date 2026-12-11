@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/sf-machine", "crates/sf-game", "crates/sf-trace", "crates/sf-desktop", "crates/sf-android"]
+exclude = ["vendor"]
 
 [workspace.package]
 edition = "2021"
@@ -20,3 +21,8 @@ opt-level = 2
 inherits = "release"
 debug = 0
 strip = "symbols"
+
+# Android 手把（規格 056 A3）：winit 0.30.13 原始碼加上搖桿軸與手把按鍵的裝置事件，
+# 來源、雜湊與改動見 vendor/README.md。其他平台的程式不變。
+[patch.crates-io]
+winit = { path = "vendor/winit" }

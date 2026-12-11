@@ -6,23 +6,25 @@
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use sf_machine::Halt;
 use softbuffer::{Context, Surface};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{ElementState, MouseButton, TouchPhase, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, TouchPhase, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
+use crate::device_pad::DevicePads;
 use crate::hd::assets::Assets;
 use crate::hd::Hd;
 use crate::notice::{self, Line};
 use crate::original::{self, Problem};
+use crate::pad::{PadCommand, PadInfo, PadLink};
 use crate::real_platform::{FrameSlot, RealPlatform};
 use crate::screen::{self, Placement};
 use crate::settings::Settings;
@@ -62,6 +64,37 @@ pub struct Options {
     /// 叫出（`true`）或收起（`false`）系統軟鍵盤；`None` 時用 winit 的 `set_ime_allowed`。
     /// Android 要另給：winit 送的是隱式要求，手機橫拿（輸入法全螢幕模式）或有實體鍵盤時輸入法會拒絕。
     pub soft_keyboard: Option<Box<dyn Fn(bool)>>,
+    /// 目前連著的手把（輸入裝置編號、名稱），依連上的順序；查不到時回傳原因。有給時不開 gilrs，
+    /// 改從 winit 的裝置事件讀手把（Android，規格 056 A3）。
+    pub gamepads: Option<Box<dyn Fn() -> Result<Vec<(i32, String)>, String>>>,
+}
+
+/// 多久重查一次連著的手把。
+const PAD_POLL: Duration = Duration::from_millis(500);
+
+/// 裝置事件來的手把（[`Options::gamepads`]）。
+struct EventPads {
+    pads: DevicePads,
+    list: Box<dyn Fn() -> Result<Vec<(i32, String)>, String>>,
+    /// 設定面板的改指派命令，與給面板顯示的手把名稱。
+    commands: Receiver<PadCommand>,
+    info: Arc<Mutex<PadInfo>>,
+    /// 下次重查的時刻。
+    next: Instant,
+    /// 上次重查失敗：同樣的錯誤只印一次。
+    failed: bool,
+}
+
+/// winit 裝置編號在 Android 上對應的輸入裝置編號。
+#[cfg(target_os = "android")]
+fn input_device(id: DeviceId) -> i32 {
+    use winit::platform::android::DeviceIdExtAndroid;
+    id.android_device_id()
+}
+
+#[cfg(not(target_os = "android"))]
+fn input_device(_: DeviceId) -> i32 {
+    0
 }
 
 /// [`launch`] 的結果。
@@ -88,11 +121,54 @@ struct App {
     /// 系統軟鍵盤開著，與叫出、收起的方法（[`Options::soft_keyboard`]）。
     ime: bool,
     soft_keyboard: Option<Box<dyn Fn(bool)>>,
+    /// 音訊輸出；切到背景（`suspended`）時停下串流，回前景時恢復（規格 056 A3）。
+    audio: Option<audio_out::Output>,
+    audio_stopped: bool,
+    pads: Option<EventPads>,
 }
 
 impl App {
     fn send(&self, i: Input) {
         let _ = self.inputs.send(i);
+    }
+
+    /// 重查連著的手把、處理面板的改指派，再送出變了的狀態。
+    fn poll_pads(&mut self) {
+        let Some(e) = &mut self.pads else { return };
+        match (e.list)() {
+            Ok(list) => {
+                e.pads.set_connected(list);
+                e.failed = false;
+            }
+            Err(err) if !e.failed => {
+                eprintln!("查不到連著的手把：{err}");
+                e.failed = true;
+            }
+            Err(_) => {}
+        }
+        while let Ok(PadCommand::Cycle { player, delta }) = e.commands.try_recv() {
+            e.pads.cycle(player, delta);
+        }
+        if let Ok(mut i) = e.info.lock() {
+            i.assigned = e.pads.names();
+        }
+        e.next = Instant::now() + PAD_POLL;
+        self.send_pads();
+    }
+
+    fn send_pads(&mut self) {
+        let Some(e) = &mut self.pads else { return };
+        for (player, state) in e.pads.changes() {
+            let _ = self.inputs.send(Input::Pad { player, state });
+        }
+    }
+
+    /// 切到背景或失焦：手把的放開收不到，全部放開。
+    fn release_pads(&mut self) {
+        if let Some(e) = &mut self.pads {
+            e.pads.release();
+        }
+        self.send_pads();
     }
 
     /// 觸控狀態變了才送。
@@ -166,8 +242,14 @@ impl App {
 
 impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        // Android 切回前景時視窗還在，只要重建繪圖面。
+        // Android 切回前景時視窗還在，只要重建繪圖面並恢復音訊串流；遊戲維持切走時的暫停。
         if let Some(window) = self.window.clone() {
+            if std::mem::take(&mut self.audio_stopped) {
+                if let Some(Err(e)) = self.audio.as_ref().map(|a| a.set_running(true)) {
+                    eprintln!("{e}");
+                }
+                eprintln!("回到前景：恢復音訊串流，遊戲維持暫停");
+            }
             if self.surface.is_none() {
                 if let Err(e) = self.make_surface(&window) {
                     eprintln!("{e}");
@@ -206,6 +288,14 @@ impl ApplicationHandler<UserEvent> for App {
             self.send(Input::FocusLost);
         }
         self.release_touch();
+        self.release_pads();
+        if let Some(a) = self.audio.as_ref().filter(|_| !self.audio_stopped) {
+            if let Err(e) = a.set_running(false) {
+                eprintln!("{e}");
+            }
+            self.audio_stopped = true;
+            eprintln!("切到背景：遊戲暫停，音訊串流停止");
+        }
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
@@ -249,6 +339,7 @@ impl ApplicationHandler<UserEvent> for App {
                     self.send(Input::FocusLost);
                 }
                 self.release_touch();
+                self.release_pads();
             }
             WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
                 // 失焦時的合成事件不送：失焦由 FocusLost 放開全部按鍵。自動重複由宿主依鍵盤規格產生。
@@ -305,6 +396,37 @@ impl ApplicationHandler<UserEvent> for App {
                 self.send(Input::MouseButton { button: n, down: state == ElementState::Pressed });
             }
             _ => {}
+        }
+    }
+
+    fn device_event(&mut self, _event_loop: &ActiveEventLoop, device_id: DeviceId, event: DeviceEvent) {
+        let Some(e) = self.pads.as_mut().filter(|_| !self.notice) else { return };
+        let id = input_device(device_id);
+        let unknown = match event {
+            DeviceEvent::Motion { axis, value } => e.pads.axis(id, axis, value as f32),
+            DeviceEvent::Button { button, state } => e.pads.button(id, button, state == ElementState::Pressed),
+            _ => return,
+        };
+        // 剛連上的手把還不在清單裡：馬上重查，讓它補進空位。
+        if unknown {
+            self.poll_pads();
+        } else {
+            self.send_pads();
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(e) = &self.pads else { return };
+        // 在背景時不查；回前景後第一次就查。
+        if self.surface.is_none() {
+            event_loop.set_control_flow(ControlFlow::Wait);
+            return;
+        }
+        if Instant::now() >= e.next {
+            self.poll_pads();
+        }
+        if let Some(e) = &self.pads {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(e.next));
         }
     }
 }
@@ -381,6 +503,9 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
             touch_sent: None,
             ime: false,
             soft_keyboard: None,
+            audio: None,
+            audio_stopped: false,
+            pads: None,
         };
         if let Err(e) = event_loop.run_app(&mut app) {
             eprintln!("視窗事件迴圈錯誤：{e}");
@@ -431,7 +556,15 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
             None
         }
     });
-    let pads = pad::spawn(tx.clone());
+    let (pads, event_pads) = match o.gamepads.take() {
+        Some(list) => {
+            let info = Arc::new(Mutex::new(PadInfo::default()));
+            let (commands, rx) = mpsc::channel();
+            let e = EventPads { pads: DevicePads::default(), list, commands: rx, info: info.clone(), next: Instant::now(), failed: false };
+            (PadLink { info, commands }, Some(e))
+        }
+        None => (pad::spawn(tx.clone()), None),
+    };
     let stop_sound = sounds.clone();
     let save = o.save.clone();
     let training = o.training;
@@ -476,6 +609,9 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
         touch_sent: None,
         ime: false,
         soft_keyboard: o.soft_keyboard.take(),
+        audio,
+        audio_stopped: false,
+        pads: event_pads,
     };
     // 觸控一開始就是中立，第一次按下就生效。
     app.send_touch();
@@ -483,6 +619,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
         eprintln!("視窗事件迴圈錯誤：{e}");
     }
     app.send(Input::Quit);
+    let audio = app.audio.take();
     drop(app);
     let result = done_rx.recv_timeout(Duration::from_secs(3)).ok();
     if let Some(a) = audio {
