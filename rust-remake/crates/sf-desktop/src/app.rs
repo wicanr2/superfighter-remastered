@@ -67,6 +67,8 @@ pub struct Options {
     /// 目前連著的手把（輸入裝置編號、名稱），依連上的順序；查不到時回傳原因。有給時不開 gilrs，
     /// 改從 winit 的裝置事件讀手把（Android，規格 056 A3）。
     pub gamepads: Option<Box<dyn Fn() -> Result<Vec<(i32, String)>, String>>>,
+    /// 每 20 秒把對戰速度與 HD 合成耗時寫進 stderr（Android，規格 056 A4）。
+    pub perf_report: bool,
 }
 
 /// 多久重查一次連著的手把。
@@ -569,6 +571,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
     let save = o.save.clone();
     let training = o.training;
     let touch = o.touch;
+    let perf_report = o.perf_report;
     let leave = o.leave_hint.clone();
     std::thread::spawn(move || {
         let notify = Box::new(move || {
@@ -582,6 +585,7 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
         desktop.set_training(training);
         desktop.touch_ui = touch;
         desktop.hd = hd;
+        desktop.perf_report = perf_report;
         let result = run(&orig, &save, &mut desktop);
         let notice = match &result {
             Ok(Halt::Exit(msg)) if msg == sf_machine::dos::DIVIDE_OVERFLOW => {

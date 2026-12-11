@@ -37,6 +37,22 @@ for abi in $abis; do
 done
 
 cp /work/soundfont/FluidR3_GM.sf2 "$out/stage/assets/"
+# HD 素材：與桌面發行包同一組（tools/release/package.py 的 hd_files，逐檔核對 SHA-256），
+# 清單 hd-files.txt 每行「SHA-256、兩個空白、相對路徑」，程式第一次啟動時照它解出。
+python3 -I - "$out/stage/assets" <<'EOF'
+import shutil, sys
+from pathlib import Path
+sys.path.insert(0, "/project/rust-remake/tools/release")
+import package
+dest = Path(sys.argv[1])
+files = package.hd_files()
+for rel in files:
+    t = dest / "hd" / rel
+    t.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(package.ROOT / "assets/hd" / rel, t)
+(dest / "hd-files.txt").write_text("".join(f"{files[r]}  {r}\n" for r in sorted(files)))
+print(f"HD 素材 {len(files)} 檔")
+EOF
 if [ "$bundle_original" = 1 ]; then
   mkdir -p "$out/stage/assets/original"
   cp -p /orig/* "$out/stage/assets/original/"
@@ -79,6 +95,7 @@ receipt = dict(
                        needed=pathlib.Path(f'{out}/needed-{a}.txt').read_text().split('\n')[:-1]) for a in abis},
     original_files=sum(1 for n in names if n.startswith('assets/original/')),
     soundfont='assets/FluidR3_GM.sf2' in names,
+    hd_files=sum(1 for n in names if n.startswith('assets/hd/')),
     entries=len(names),
     signer=pathlib.Path(f'{out}/verify.txt').read_text().splitlines(),
 )

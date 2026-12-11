@@ -97,6 +97,7 @@ fn main() -> ExitCode {
         touch: false,
         soft_keyboard: None,
         gamepads: None,
+        perf_report: false,
         save,
     };
     let event_loop = match EventLoop::<UserEvent>::with_user_event().build() {

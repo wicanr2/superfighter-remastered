@@ -187,6 +187,12 @@ pub struct Desktop<P: Platform> {
     overlay_ui: Option<Ui>,
     /// HD 呈現（規格 053 E）；沒有素材時為 None。F12 切換原貌／HD。
     pub hd: Option<Hd>,
+    /// 定時把對戰速度與 HD 合成耗時寫進 stderr（Android，規格 056 A4）。
+    pub perf_report: bool,
+    /// 上次寫紀錄的時刻、當時的對戰格數與 HD 統計。
+    perf_last: Option<(std::time::Instant, u64, crate::hd::Stats)>,
+    /// 進入對戰迴圈每格開頭（15D9Fh）的次數。
+    battle_frames: u64,
     /// 暫停中要重新掃描（切換了原貌／HD）。
     rescan: bool,
     /// 玩家的指標（原版畫面座標）。
@@ -264,6 +270,9 @@ impl<P: Platform> Desktop<P> {
             overlay: None,
             overlay_ui: None,
             hd: None,
+            perf_report: false,
+            perf_last: None,
+            battle_frames: 0,
             rescan: false,
             pointer: None,
             hd_selection: false,
@@ -484,6 +493,9 @@ impl<P: Platform> Desktop<P> {
             }
             _ => None,
         };
+        if self.perf_report {
+            self.report_perf();
+        }
         // 這一格是 HD 時依畫面決定；沒合成出 HD 的過渡畫格（換肖像、淡出、素材載入中）沿用上一格。
         let selection = match self.hd.as_ref() {
             Some(hd) if hd.enabled => self.frame.hd.as_ref().map(|_| matches!(hd.screen(), Some(Screen::Selection(_)))),
@@ -501,6 +513,38 @@ impl<P: Platform> Desktop<P> {
                 self.mouse_event(mask);
             }
         }
+    }
+
+    /// 每 20 秒（實際時間）寫一次這段時間的對戰格數與 HD 合成耗時（只算實際重畫，不含快取命中）。
+    /// 對戰迴圈每格等 BIOS tick 改變（規格 051「速度模型」），原版速度下每秒約 18.2 格；
+    /// 合成在等待期間進行，太慢時格數會少於這個值。這段時間沒有對戰格也沒有重畫就不寫。
+    fn report_perf(&mut self) {
+        let now = std::time::Instant::now();
+        let stats = self.hd.as_ref().map(|hd| hd.stats).unwrap_or_default();
+        let Some((at, frames, before)) = self.perf_last else {
+            self.perf_last = Some((now, self.battle_frames, stats));
+            return;
+        };
+        let secs = now.duration_since(at).as_secs_f64();
+        if secs < 20.0 {
+            return;
+        }
+        let n = self.battle_frames - frames;
+        let paints = stats.paints - before.paints;
+        if n > 0 || paints > 0 {
+            let mut line = format!("{secs:.1} 秒內對戰 {n} 格，每秒 {:.1} 格（BIOS tick 每秒 18.2）", n as f64 / secs);
+            if paints > 0 {
+                let (w, h) = self.platform.picture_size();
+                line += &format!(
+                    "；HD 合成 {paints} 次（畫格 {w}×{h}），平均 {:.1} ms，超過 14.3 ms 的 {} 次，至今最長 {:.1} ms",
+                    (stats.total_us - before.total_us) as f64 / paints as f64 / 1000.0,
+                    stats.slow - before.slow,
+                    stats.max_us as f64 / 1000.0
+                );
+            }
+            eprintln!("{line}");
+        }
+        self.perf_last = Some((now, self.battle_frames, stats));
     }
 
     /// HD 選角時原版收到的指標位置。HD 縮圖與原版格框不在同一處（[`thumb_at`]）：指在第
@@ -820,6 +864,7 @@ impl<P: Platform> Host for Desktop<P> {
         self.reads_since_sync = 0;
         let now = self.clock();
         if site == BATTLE_FRAME {
+            self.battle_frames += 1;
             self.router.frame(&View::read(m));
             self.select_target = None;
         }

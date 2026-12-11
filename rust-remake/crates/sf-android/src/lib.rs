@@ -7,6 +7,8 @@
 //! - 原版目錄：APK 內附原版（本機完整包）時解到內部儲存的 `original/`；否則用 App 外部專屬目錄
 //!   （`Android/data/<套件名>/files`）的 `original/`，由玩家經 USB 傳檔或 adb 放入。
 //! - SoundFont：外部專屬目錄有 `FluidR3_GM.sf2` 時用它，否則把 APK 內附的解到內部儲存。
+//! - HD 素材（規格 056 A4）：APK 內附的解到內部儲存的 `hd/`，預設原貌，由觸控選單切換；HD 合成的
+//!   耗時與對戰速度每 20 秒寫進紀錄。
 //!
 //! APK 的內容每個版本只解一次（內部儲存的 `extracted.txt` 記版號）。stdout 與 stderr 轉到外部專屬
 //! 目錄的 `stderr.log`，可用 adb 取回；外部儲存還不能用時改放內部儲存的 `stderr.log`。
@@ -15,9 +17,9 @@
 #![cfg(target_os = "android")]
 
 use std::ffi::CString;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
-use std::path::Path;
+use std::path::{Component, Path};
 
 use jni::objects::{JIntArray, JString};
 use jni::refs::Reference;
@@ -63,16 +65,43 @@ fn extract(android: &AndroidApp, name: &str, dest: &Path) -> std::io::Result<boo
     Ok(true)
 }
 
-/// APK 內附的原版與 SoundFont 解到內部儲存。回傳（APK 內附原版, APK 內附 SoundFont）。
-fn extract_bundled(android: &AndroidApp, internal: &Path) -> (bool, bool) {
+/// APK 內附的 HD 素材解到 `dest`。清單 `hd-files.txt` 每行是「SHA-256、兩個空白、相對路徑」，
+/// 雜湊由 HD 載入時逐檔核對。APK 沒有清單時回傳 `Ok(false)`。
+fn extract_hd(android: &AndroidApp, dest: &Path) -> std::io::Result<bool> {
+    let Some(mut asset) = android.asset_manager().open(c"hd-files.txt") else { return Ok(false) };
+    let mut list = String::new();
+    asset.read_to_string(&mut list)?;
+    for line in list.lines().filter(|l| !l.is_empty()) {
+        let rel = line.split_once("  ").map(|(_, r)| r).unwrap_or_default();
+        let safe = !rel.is_empty() && Path::new(rel).components().all(|c| matches!(c, Component::Normal(_)));
+        if !safe {
+            return Err(std::io::Error::other(format!("hd-files.txt 的路徑不合法：{line}")));
+        }
+        if !extract(android, &format!("hd/{rel}"), &dest.join(rel))? {
+            return Err(std::io::Error::other(format!("APK 缺 hd/{rel}")));
+        }
+    }
+    Ok(true)
+}
+
+/// APK 內附的檔案是否已解到內部儲存。
+struct Bundled {
+    original: bool,
+    soundfont: bool,
+    hd: bool,
+}
+
+/// APK 內附的原版、SoundFont 與 HD 素材解到內部儲存。
+fn extract_bundled(android: &AndroidApp, internal: &Path) -> Bundled {
     let marker = internal.join("extracted.txt");
     let stamp = std::fs::read_to_string(&marker).unwrap_or_default();
     let mut lines = stamp.lines();
     if lines.next() == Some(version()) {
         let original = lines.next() == Some("original");
         let soundfont = lines.next() == Some("soundfont");
-        eprintln!("APK 內容已在先前解出（原版 {original}、SoundFont {soundfont}）");
-        return (original, soundfont);
+        let hd = lines.next() == Some("hd");
+        eprintln!("APK 內容已在先前解出（原版 {original}、SoundFont {soundfont}、HD {hd}）");
+        return Bundled { original, soundfont, hd };
     }
     let mut original = true;
     for name in original::names() {
@@ -96,17 +125,25 @@ fn extract_bundled(android: &AndroidApp, internal: &Path) -> (bool, bool) {
             false
         }
     };
+    let hd = match extract_hd(android, &internal.join("hd")) {
+        Ok(found) => found,
+        Err(e) => {
+            eprintln!("解出 HD 素材失敗：{e}");
+            false
+        }
+    };
     let text = format!(
-        "{}\n{}\n{}\n",
+        "{}\n{}\n{}\n{}\n",
         version(),
         if original { "original" } else { "-" },
-        if soundfont { "soundfont" } else { "-" }
+        if soundfont { "soundfont" } else { "-" },
+        if hd { "hd" } else { "-" }
     );
     if let Err(e) = std::fs::write(&marker, text) {
         eprintln!("無法寫入 {}：{e}", marker.display());
     }
-    eprintln!("APK 內容解出：原版 {original}、SoundFont {soundfont}");
-    (original, soundfont)
+    eprintln!("APK 內容解出：原版 {original}、SoundFont {soundfont}、HD {hd}");
+    Bundled { original, soundfont, hd }
 }
 
 /// `InputDevice.SOURCE_GAMEPAD`、`SOURCE_JOYSTICK`。
@@ -166,8 +203,8 @@ fn android_main(android: AndroidApp) {
         eprintln!("無法建立 {}：{e}", internal.display());
         return;
     }
-    let (bundled_original, bundled_soundfont) = extract_bundled(&android, &internal);
-    let original = if bundled_original {
+    let bundled = extract_bundled(&android, &internal);
+    let original = if bundled.original {
         vec![internal.join("original")]
     } else {
         external.iter().map(|d| d.join("original")).chain([internal.join("original")]).collect()
@@ -175,14 +212,14 @@ fn android_main(android: AndroidApp) {
     let soundfont = external
         .iter()
         .map(|d| d.join(audio_out::SOUNDFONT_NAME))
-        .chain(bundled_soundfont.then(|| internal.join(audio_out::SOUNDFONT_NAME)))
+        .chain(bundled.soundfont.then(|| internal.join(audio_out::SOUNDFONT_NAME)))
         .find(|p| p.is_file());
     let options = Options {
         save: internal.clone(),
         original,
         original_hint: Some("Android 11 起，這個資料夾要用電腦經 USB 傳檔或 adb push 放入。".into()),
         leave_hint: "關閉程式即可離開。".into(),
-        hd: None,
+        hd: bundled.hd.then(|| internal.join("hd")),
         hd_on: false,
         training: false,
         soundfont,
@@ -197,6 +234,7 @@ fn android_main(android: AndroidApp) {
             let vm = unsafe { JavaVM::from_raw(android.vm_as_ptr().cast()) };
             move || gamepads(&vm)
         })),
+        perf_report: true,
     };
     let mut builder = EventLoop::<UserEvent>::with_user_event();
     builder.with_android_app(android);
