@@ -34,7 +34,7 @@
    "id": "android-a1-device",
    "layer": "frontend",
    "title": "Android 版沒有實機收據，聲音沒有人耳抽聽，觸控沒有實機手感",
-   "body": "規格 056 A1、A2：容器內模擬器（android-35 x86_64）從啟動、標題到展示對戰通過，原版 125 檔解出並核對通過；模擬器上以觸控按鈕走完一場單打、放棄接關，排行榜以系統軟鍵盤（Gboard）輸入名字並寫進 FIGHT.CFG。模擬器沒有音訊裝置，adb 注入只有單指。實機測試可用 workplace/rust-remake/android/<版號>/test 的 APK（含 arm64-v8a，內附原版，只在自己的裝置上用）。",
+   "body": "規格 056 A1、A2：容器內模擬器（android-35 x86_64）從啟動、標題到展示對戰通過，原版 125 檔解出並核對通過；模擬器上以觸控按鈕走完一場單打、放棄接關，排行榜以系統軟鍵盤（Gboard）輸入名字並寫進 FIGHT.CFG。模擬器沒有音訊裝置，adb 注入只有單指。實機測試用 dist-all/v.2.1.1-20261211 的 full-local APK（內附原版，只在自己的裝置上用）。步驟與回報格式見 docs/rust-real-machine-checklist.md 的「Android」。",
    "acceptance": "arm64 實機從啟動到標題與展示對戰，聽得到標題音樂、對戰音樂與語音；以觸控按鈕走一場單打，同時按方向與攻擊、斜方向與快捷都照預期，按鈕大小與位置可用；排行榜輸入名字時出現軟鍵盤。記錄機型、Android 版本、螢幕比例（手機式或平板式配置）與結果。",
    "verify": {
     "kind": "manual",
@@ -45,7 +45,7 @@
    "id": "android-a3-pad-lifecycle",
    "layer": "frontend",
    "title": "Android 版的手把與切背景沒有實機收據",
-   "body": "規格 056 A3：手把經 winit 補丁（rust-remake/vendor/winit）的裝置事件換成 Pad，JNI 查連著的手把並指派兩名玩家；切到背景時暫停、放開按鍵並停下音訊串流，回前景恢復串流、遊戲維持暫停。模擬器以 uinput 虛擬 USB 手把走完選單、對戰、暫停、拔除與補位，切背景再回來不重開局。虛擬手把不等於實體手把，模擬器沒有音訊裝置。",
+   "body": "規格 056 A3：手把經 winit 補丁（rust-remake/vendor/winit）的裝置事件換成 Pad，JNI 查連著的手把並指派兩名玩家；切到背景時暫停、放開按鍵並停下音訊串流，回前景恢復串流、遊戲維持暫停。模擬器以 uinput 虛擬 USB 手把走完選單、對戰、暫停、拔除與補位，切背景再回來不重開局。虛擬手把不等於實體手把，模擬器沒有音訊裝置。步驟與回報格式見 docs/rust-real-machine-checklist.md 的「Android」。",
    "acceptance": "實體 USB 或藍牙手把在 arm64 實機走選單與對戰：方向、拳、腳、四格快捷、Start 暫停照桌面版位置；對戰中拔掉再接不卡鍵、補回原玩家；兩支手把時第 2 支給第 2 人。對戰中切到背景時沒有聲音，回來後暫停、按暫停鈕或 Start 繼續、不重開局。記錄機型、手把型號與連線方式。",
    "verify": {
     "kind": "manual",
@@ -56,7 +56,7 @@
    "id": "android-a4-hd",
    "layer": "frontend",
    "title": "Android 版的 HD 沒有實機速度",
-   "body": "規格 056 A4：HD 素材隨 APK 解到內部儲存，觸控選單切換原貌與 HD；Android 版每 20 秒在 stderr.log 記對戰格數、HD 重畫耗時、模擬執行緒上每次合成呼叫的耗時與合成執行緒略過的工作數。HD 的畫圖在合成執行緒上進行（規格 058）：模擬器上 HD 時段每秒 15.6 到 16.3 格，原貌 16.8 到 16.9 格（模擬器原貌也到不了 18.2），同步合成時 HD 只有 10 到 12 格。手機上的速度要實機量。",
+   "body": "規格 056 A4：HD 素材隨 APK 解到內部儲存，觸控選單切換原貌與 HD；Android 版每 20 秒在 stderr.log 記對戰格數、HD 重畫耗時、模擬執行緒上每次合成呼叫的耗時與合成執行緒略過的工作數。HD 的畫圖在合成執行緒上進行（規格 058）：模擬器上 HD 時段每秒 15.6 到 16.3 格，原貌 16.8 到 16.9 格（模擬器原貌也到不了 18.2），同步合成時 HD 只有 10 到 12 格。手機上的速度要實機量。步驟與回報格式見 docs/rust-real-machine-checklist.md 的「Android」。",
    "acceptance": "用 dist-all/v.2.1.1-20261211 的 APK（含規格 058），在中階 arm64 手機進對戰（練習模式讓電腦不動），原貌與 HD 各待 40 秒以上，取回 stderr.log：HD 時段的每秒對戰格數與原貌時段相同（約 18.2），記下機型、畫格大小、重畫平均與最長耗時、略過的工作數。仍不夠快時下一步是 GPU 合成，先另寫規格並取得決定。",
    "verify": {
     "kind": "manual",
@@ -67,7 +67,7 @@
    "id": "android-a5-package",
    "layer": "frontend",
    "title": "Android 交付包沒有實機收據",
-   "body": "規格 056 A5：dist-all/v.2.1.1-20261211/ 有 engine 與 full-local 兩個 arm64 APK（本機除錯金鑰簽章），與桌面包同一個提交建置，稽核通過；容器內模擬器以 ARM 轉譯安裝，engine 出現缺原版的說明畫面，full-local 啟動遊戲。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。",
+   "body": "規格 056 A5：dist-all/v.2.1.1-20261211/ 有 engine 與 full-local 兩個 arm64 APK（本機除錯金鑰簽章），與桌面包同一個提交建置，稽核通過；容器內模擬器以 ARM 轉譯安裝，engine 出現缺原版的說明畫面，full-local 啟動遊戲。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。步驟與回報格式見 docs/rust-real-machine-checklist.md 的「Android」。",
    "acceptance": "arm64 實機安裝 full-local APK（或 engine APK 加上依說明畫面放入的原版資料），啟動、走一場對戰並抽聽；engine APK 沒有原版資料時出現說明畫面。記錄機型與 Android 版本。",
    "verify": {
     "kind": "manual",

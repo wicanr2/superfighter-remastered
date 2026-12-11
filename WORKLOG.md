@@ -1666,3 +1666,8 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 依 `rust-remake/README.md` 的發行步驟一次跑完：三平台建置、桌面與 Android 授權、封包、兩個 APK、加入 dist-all 並稽核八包、桌面包內啟動（Linux、Wine、macOS 靜態），都通過。大小與 SHA-256 寫進規格 053 F，APK 寫進 056 A5。
 - 交付用 full-local APK 在模擬器（ARM 轉譯）走到單打對戰、切到 HD、結果報紙與接關，HD 在切換後下一張截圖已出現，切回原貌正常，沒有 ANR。
 - 真機驗收清單改指 v.2.1.1 的完整包；v.2.1.1 包內說明檔的結局段落已寫明對拍範圍，清單裡的過時提醒刪除。
+
+## 2026-12-11：Android 實機驗收步驟
+
+- 剩下的六項都要實機。真機驗收清單原本只有桌面兩項，補上 Android 一節：v.2.1.1 兩個 APK 的 SHA-256、安裝方式、啟動與觸控、HD 速度（練習模式、各待 40 秒、取回 stderr.log）、手把與切背景、engine 說明畫面，以及回報格式。
+- worklist 的 Android 四項指向這一節；`android-a1-device` 改用 dist-all 的 full-local APK。
