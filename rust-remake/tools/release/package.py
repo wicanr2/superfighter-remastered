@@ -1,6 +1,6 @@
 """Rust 版三平台發行包（規格 053 F、規格 036 的公開與本機隔離）。只在 Docker 的 Rust 映像內執行。
 
-用法：package.py licenses|packages|audit
+用法：package.py licenses|packages|android|audit
 掛載：專案唯讀 /project、workplace/rust-remake 可寫 /work、原版目錄唯讀 /orig、dist-all 可寫 /dist。
 
 - licenses：收集第三方授權到 /work/release-licenses/<版號>（見 licenses.py）。
@@ -8,7 +8,10 @@
   macOS universal 各兩包：engine（不含原版資料，可散布）與 full-local（另含 125 個原版檔，只留本機）。
   兩種包都附 HD 素材（Rust 版讀到的檔案）、FluidR3_GM SoundFont、RRSAL-1.0 與第三方授權。
   輸出 /dist/<版號>/{patch,full-local,smoke}、SHA256SUMS.json 與 patch/release-manifest.json。
+- android：把 /work/android/<版號> 的 engine 與 full-local APK 加進 /dist/<版號>/，更新 SHA256SUMS.json
+  與 release-manifest.json（規格 056 A5）。在 sf-rust-android 映像內執行，由 tools/android/build.sh release 呼叫。
 - audit：重新核對每個 ZIP 的清單、逐檔 SHA-256、版號與授權，公開包不得含原版檔的 SHA 或原版副檔名。
+  有 APK 時另核對套件資訊與簽章，要在 sf-rust-android 映像內執行（有 aapt2、apksigner）。
 """
 import datetime
 import hashlib
@@ -205,6 +208,81 @@ def packages(v):
     shutil.copyfile(WORK / "release-bin" / v / "build.json", out / "smoke/build.json")
 
 
+APK_KINDS = (("engine", "patch"), ("full-local", "full-local"))
+PACKAGE = "io.github.wicanr2.superfighter"
+
+
+def android(v):
+    """把 Android 的 engine 與 full-local APK 加進 dist-all/<版號>/（規格 056 A5）。在 sf-rust-android 映像內執行。
+
+    兩個 APK 要與桌面包同一個提交建置、沒有未提交變更，只含 arm64-v8a。收據放 smoke/。"""
+    out = DIST / v
+    sums = json.loads((out / "SHA256SUMS.json").read_text())
+    assert sums["version"] == v
+    assert not any(r["file"].endswith(".apk") for r in sums["files"]), "已加過 Android"
+    build = json.loads((WORK / "release-bin" / v / "build.json").read_text())
+    for kind, folder in APK_KINDS:
+        src = WORK / "android" / v / kind
+        receipt = json.loads((src / "receipt.json").read_text())
+        assert receipt["version"] == v and receipt["kind"] == kind and receipt["abis"] == ["arm64-v8a"], receipt
+        assert receipt["commit"] == build["commit"] and receipt["uncommitted_paths"] == 0, (receipt["commit"], build["commit"])
+        assert receipt["licenses"] and receipt["soundfont"], receipt
+        apk = src / receipt["apk"]
+        assert sha(apk) == receipt["apk_sha256"], apk
+        name = f"Superfighter-Rust-{v}-android-arm64-{kind}.apk"
+        target = out / folder / name
+        assert not target.exists(), target
+        shutil.copyfile(apk, target)
+        shutil.copyfile(src / "receipt.json", out / "smoke" / f"android-arm64-{kind}-receipt.json")
+        sums["files"].append({"file": f"{folder}/{name}", "sha256": sha(target), "bytes": target.stat().st_size,
+                              "kind": folder, "platform": "android-arm64"})
+        print(json.dumps(sums["files"][-1]), flush=True)
+    (out / "SHA256SUMS.json").write_text(json.dumps(sums, indent=2) + "\n")
+    public = json.loads((out / "patch/release-manifest.json").read_text())
+    public["files"] = [r for r in sums["files"] if r["kind"] == "patch"]
+    public["limits"] += "; Android arm64 APK signed with a local debug key, tested only in an x86_64 emulator"
+    (out / "patch/release-manifest.json").write_text(json.dumps(public, indent=2) + "\n")
+
+
+def audit_apk(v, out, record, protected, count):
+    """重讀一個 APK：路徑、只含 arm64-v8a、版號、授權、SoundFont、HD 清單與逐檔雜湊、原版檔的有無、套件資訊與簽章。"""
+    archive = out / record["file"]
+    with zipfile.ZipFile(archive) as z:
+        assert z.testzip() is None
+        names = [n for n in z.namelist() if not n.endswith("/")]
+        assert len(names) == len(set(names))
+        assert all(not n.startswith("/") and ".." not in Path(n).parts for n in names)
+        libs = [n for n in names if n.startswith("lib/")]
+        assert libs == ["lib/arm64-v8a/libsf_android.so"], libs
+        assert z.read("assets/VERSION").decode().strip() == v
+        assert hashlib.sha256(z.read("assets/LICENSE")).hexdigest() == sha(ROOT / "LICENSE")
+        lic = json.loads(z.read("assets/licenses/sources.json"))
+        assert lic["kind"] == "android" and lic["targets"] == ["aarch64-linux-android"] and lic["android_ndk"], lic["targets"]
+        assert all(f"assets/licenses/{f['file']}" in names for c in lic["crates"] for f in c["files"])
+        assert "assets/FluidR3_GM.sf2" in names
+        hd = [line.split("  ", 1) for line in z.read("assets/hd-files.txt").decode().splitlines() if line]
+        assert {"assets/hd/" + rel for _, rel in hd} == {n for n in names if n.startswith("assets/hd/")}
+        originals_in = 0
+        for n in names:
+            digest = hashlib.sha256(z.read(n)).hexdigest()
+            inside_original = n.startswith("assets/original/")
+            if record["kind"] == "patch":
+                assert digest not in protected and not inside_original, n
+                assert Path(n).suffix.upper() not in ORIGINAL_SUFFIXES, n
+            elif inside_original:
+                assert digest in protected, n
+                originals_in += 1
+        for digest, rel in hd:
+            assert hashlib.sha256(z.read("assets/hd/" + rel)).hexdigest() == digest, rel
+        if record["kind"] == "full-local":
+            assert originals_in == count, originals_in
+    first = subprocess.check_output(["aapt2", "dump", "badging", str(archive)], text=True).splitlines()[0]
+    assert f"name='{PACKAGE}'" in first and f"versionName='{v}'" in first, first
+    signer = subprocess.check_output(["apksigner", "verify", "--print-certs", str(archive)], text=True)
+    return {"file": record["file"], "entries": len(names), "original_files": originals_in, "hd_files": len(hd),
+            "package": first, "signer": [line for line in signer.splitlines() if "SHA-256" in line], "verified": True}
+
+
 def audit(v):
     out = DIST / v
     originals = json.loads((ROOT / "internal/gamefiles/source-manifest.json").read_text())
@@ -213,6 +291,9 @@ def audit(v):
     for record in json.loads((out / "SHA256SUMS.json").read_text())["files"]:
         archive = out / record["file"]
         assert sha(archive) == record["sha256"], record["file"]
+        if record["file"].endswith(".apk"):
+            result.append(audit_apk(v, out, record, protected, len(originals)))
+            continue
         with zipfile.ZipFile(archive) as z:
             assert z.testzip() is None
             names = z.namelist()
@@ -262,6 +343,8 @@ def main():
                                str(WORK / "release-licenses" / v)])
     elif stage == "packages":
         packages(v)
+    elif stage == "android":
+        android(v)
     elif stage == "audit":
         audit(v)
     else:

@@ -1,11 +1,13 @@
 """收集 Rust 版發行包的第三方授權（規格 053 F）。只在 Docker 的 Rust 映像內執行。
 
-用法：licenses.py 輸出目錄
-以 `cargo metadata --filter-platform` 取三個發行目標實際會編進 sf-desktop 的 crate（工作區自己的
-crate 除外），複製各 crate 原始碼附帶的 LICENSE／COPYING／NOTICE 檔。`vendor/` 下改過的 crate
+用法：licenses.py 輸出目錄 [desktop|android]（預設 desktop）
+以 `cargo metadata --filter-platform` 取發行目標實際會編進程式的 crate（工作區自己的 crate 除外）：
+desktop 是三平台四個目標的 sf-desktop，android 是 aarch64-linux-android 的 sf-android（規格 056 A5，
+在 sf-rust-android 映像內執行）。複製各 crate 原始碼附帶的 LICENSE／COPYING／NOTICE 檔。`vendor/` 下改過的 crate
 另附 vendor/README.md（上游來源與改動說明）。沒有附檔的 crate 只記
 Cargo.toml 的授權表示式與作者，再附同一表示式中的標準條款全文（取自其他 crate 附帶的檔案）。
-另收 Rust 標準函式庫、mingw-w64 執行期（Windows 版靜態連結）、內嵌字型與 SoundFont 的授權。
+另收 Rust 標準函式庫、內嵌字型與 SoundFont 的授權；desktop 加 mingw-w64 執行期（Windows 版靜態連結），
+android 加 NDK 工具鏈的 NOTICE（靜態連入的 libunwind 與 compiler-rt）。
 輸出目錄必須不存在；結果清單寫在 sources.json。
 """
 import hashlib
@@ -19,7 +21,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 WORKSPACE = ROOT / "rust-remake"
 VENDOR = WORKSPACE / "vendor"
-TARGETS = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin"]
+KINDS = {
+    "desktop": ("sf-desktop", ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin"]),
+    "android": ("sf-android", ["aarch64-linux-android"]),
+}
 PATTERNS = ("LICENSE*", "LICENCE*", "COPYING*", "NOTICE*", "UNLICENSE*", "COPYRIGHT*")
 
 
@@ -27,15 +32,15 @@ def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def used_packages(target):
-    """sf-desktop 在 `target` 上的正常（非 dev、非 build）依賴閉包。"""
+def used_packages(target, root_name):
+    """`root_name` 在 `target` 上的正常（非 dev、非 build）依賴閉包。"""
     raw = subprocess.check_output(
         ["cargo", "metadata", "--format-version", "1", "--offline", "--locked", "--filter-platform", target],
         cwd=WORKSPACE)
     meta = json.loads(raw)
     by_id = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    root = next(p["id"] for p in meta["packages"] if p["name"] == "sf-desktop")
+    root = next(p["id"] for p in meta["packages"] if p["name"] == root_name)
     seen, stack = set(), [root]
     while stack:
         i = stack.pop()
@@ -51,11 +56,13 @@ def used_packages(target):
 
 def main():
     out = Path(sys.argv[1])
+    kind = sys.argv[2] if len(sys.argv) > 2 else "desktop"
+    root_name, targets = KINDS[kind]
     assert not out.exists(), out
     (out / "crates").mkdir(parents=True)
     packages = {}
-    for t in TARGETS:
-        for p in used_packages(t):
+    for t in targets:
+        for p in used_packages(t, root_name):
             packages.setdefault(p["id"], dict(p, targets=[]))["targets"].append(t)
     records, bare = [], []
     texts = {}
@@ -123,11 +130,19 @@ def main():
     mingw = []
     for pkg in ("mingw-w64-common", "mingw-w64-x86-64-dev", "gcc-mingw-w64-x86-64", "gcc-mingw-w64-base"):
         f = Path("/usr/share/doc") / pkg / "copyright"
-        if f.is_file():
+        if kind == "desktop" and f.is_file():
             (out / "mingw-w64").mkdir(exist_ok=True)
             shutil.copyfile(f, out / "mingw-w64" / f"{pkg}-copyright")
             mingw.append({"file": f"mingw-w64/{pkg}-copyright", "sha256": sha(f)})
-    assert mingw, "找不到 mingw-w64 的版權檔"
+    assert mingw or kind != "desktop", "找不到 mingw-w64 的版權檔"
+    # NDK 工具鏈：Rust 的 Android 目標靜態連入 NDK 的 libunwind 與 compiler-rt（LLVM）。
+    ndk = []
+    if kind == "android":
+        home = Path(os.environ["ANDROID_NDK_HOME"])
+        (out / "android-ndk").mkdir()
+        for name in ("NOTICE.toolchain", "source.properties"):
+            shutil.copyfile(home / name, out / "android-ndk" / name)
+            ndk.append({"file": f"android-ndk/{name}", "sha256": sha(home / name)})
     extra = [("NotoSansCJKtc-OFL.txt", ROOT / "internal/desktop/assets/OFL.txt")]
     sf = ROOT / "workplace/rust-remake/soundfont/copyright.txt"
     if sf.is_file():
@@ -135,18 +150,21 @@ def main():
     for name, src in extra:
         shutil.copyfile(src, out / name)
     summary = {
-        "targets": TARGETS,
+        "kind": kind,
+        "root": root_name,
+        "targets": targets,
         "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
         "crates": records,
         "crates_without_license_file": [f"{r['name']} {r['version']} ({r['license']})" for r in bare],
         "standard_texts": standard,
         "rust_std": rust,
         "mingw_w64": mingw,
+        "android_ndk": ndk,
         "other": [{"file": n, "sha256": sha(s)} for n, s in extra],
     }
     (out / "sources.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"crates": len(records), "without_file": len(bare), "standard": [s["spdx"] for s in standard],
-                      "rust_std": len(rust), "mingw": len(mingw)}, ensure_ascii=False))
+                      "rust_std": len(rust), "mingw": len(mingw), "ndk": len(ndk)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -3,6 +3,8 @@
 # /project 唯讀、/work 可寫（workplace/rust-remake）、/orig 唯讀（原版 125 檔）。
 # 不用 Gradle：aapt2 連結清單與 assets，zip 加入 lib/，zipalign 後以本機除錯金鑰簽章。
 # 除錯金鑰在 /work/android/debug.keystore，第一次自動產生，不進 Git。
+# engine、full-local（交付用，規格 056 A5）另在 assets/ 放 RRSAL-1.0（LICENSE）與第三方授權（licenses/，
+# 由 build.sh licenses 產生）。收據記錄 SF_COMMIT、SF_DIRTY（主機的 Git 提交與未提交路徑數）。
 set -euo pipefail
 kind="$1"
 version="$(tr -d '[:space:]' < /project/rust-remake/VERSION)"
@@ -57,6 +59,13 @@ if [ "$bundle_original" = 1 ]; then
   mkdir -p "$out/stage/assets/original"
   cp -p /orig/* "$out/stage/assets/original/"
 fi
+printf '%s\n' "$version" > "$out/stage/assets/VERSION"
+if [ "$kind" != test ]; then
+  lic="/work/release-licenses/$version-android"
+  test -f "$lic/sources.json" || { echo "缺 $lic，先跑 build.sh licenses" >&2; exit 2; }
+  cp -r "$lic" "$out/stage/assets/licenses"
+  cp /project/LICENSE "$out/stage/assets/LICENSE"
+fi
 sed -e "s/@VERSION_NAME@/$version/" -e "s/@VERSION_CODE@/$code/" \
   /project/rust-remake/crates/sf-android/AndroidManifest.xml > "$out/stage/AndroidManifest.xml"
 
@@ -77,7 +86,7 @@ rm -f "$out/unsigned.apk" "$out/aligned.apk" "$apk.idsig"
 rm -rf "$out/stage/assets"
 
 python3 - "$out" "$apk" "$kind" "$version" "$code" $abis <<'EOF'
-import hashlib, json, sys, zipfile, pathlib
+import hashlib, json, os, sys, zipfile, pathlib
 out, apk, kind, version, code, *abis = sys.argv[1:]
 def sha(p):
     h = hashlib.sha256()
@@ -89,6 +98,7 @@ z = zipfile.ZipFile(apk)
 names = z.namelist()
 receipt = dict(
     version=version, version_code=int(code), kind=kind, abis=abis, apk=pathlib.Path(apk).name,
+    commit=os.environ.get('SF_COMMIT', ''), uncommitted_paths=int(os.environ.get('SF_DIRTY', '-1')),
     apk_sha256=sha(apk), apk_bytes=pathlib.Path(apk).stat().st_size,
     libraries={a: dict(sha256=sha(f'{out}/stage/lib/{a}/libsf_android.so'),
                        bytes=pathlib.Path(f'{out}/stage/lib/{a}/libsf_android.so').stat().st_size,
@@ -96,6 +106,7 @@ receipt = dict(
     original_files=sum(1 for n in names if n.startswith('assets/original/')),
     soundfont='assets/FluidR3_GM.sf2' in names,
     hd_files=sum(1 for n in names if n.startswith('assets/hd/')),
+    licenses='assets/licenses/sources.json' in names and 'assets/LICENSE' in names,
     entries=len(names),
     signer=pathlib.Path(f'{out}/verify.txt').read_text().splitlines(),
 )

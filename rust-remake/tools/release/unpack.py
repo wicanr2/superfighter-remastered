@@ -2,6 +2,7 @@
 
 用法：unpack.py dist-all/<版號> 輸出目錄
 輸出：<輸出目錄>/<patch|full-local>/<包頂層目錄>/...，另寫 unpacked.json。
+Android 的 APK 不在這裡解開，由 package.py audit 稽核、模擬器安裝測試（規格 056 A5）。
 """
 import hashlib
 import json
@@ -15,6 +16,8 @@ def main():
     sums = json.loads((dist / "SHA256SUMS.json").read_text())
     report = []
     for record in sums["files"]:
+        if record["file"].endswith(".apk"):
+            continue
         archive = dist / record["file"]
         assert hashlib.sha256(archive.read_bytes()).hexdigest() == record["sha256"], record["file"]
         dest = out / record["kind"]

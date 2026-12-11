@@ -2,7 +2,7 @@
 # 容器內模擬器測試（由 tools/android/build.sh emulator 呼叫，需要 /dev/kvm）。
 # 每次新建 AVD 並冷開機：android-35 google_apis x86_64、無視窗、無音訊裝置、軟體 GPU。
 # AVD 設成沒有實體鍵盤（hw.keyboard=no），和一般手機一樣；有實體鍵盤時輸入法不顯示軟鍵盤。
-# 安裝 test APK 後從啟動器的入口啟動。沒有輸入腳本時不送任何輸入，定時截圖到 watch 秒；
+# 安裝 APK（預設 test；環境變數 SF_APK_KIND 可改 engine 或 full-local）後從啟動器的入口啟動。沒有輸入腳本時不送任何輸入，定時截圖到 watch 秒；
 # 再取回程式的 stderr.log、logcat 與行程狀態。輸出在 /work/android/<版號>/emulator-<UTC 時刻>/。
 #
 # 輸入腳本（第二個參數，/project/rust-remake/ 之下的相對路徑）每行「秒 動作 參數」，秒數從啟動起算，
@@ -36,8 +36,9 @@ if [ -n "$script" ]; then
 fi
 version="$(tr -d '[:space:]' < /project/rust-remake/VERSION)"
 pkg=io.github.wicanr2.superfighter
-apk="/work/android/$version/test/superfighter-$version-android-test.apk"
-test -f "$apk" || { echo "缺 $apk，先跑 build.sh apk test" >&2; exit 2; }
+kind="${SF_APK_KIND:-test}"
+apk="/work/android/$version/$kind/superfighter-$version-android-$kind.apk"
+test -f "$apk" || { echo "缺 $apk，先跑 build.sh apk $kind" >&2; exit 2; }
 out="/work/android/$version/emulator-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$out"
 export ANDROID_USER_HOME=/tmp/android-user ANDROID_AVD_HOME=/tmp/avd ANDROID_EMULATOR_HOME=/tmp/android-user
@@ -69,6 +70,7 @@ done
 test "$booted" = 1 || { echo "模擬器 300 秒內沒有開完機" >&2; exit 1; }
 adb shell getprop ro.build.fingerprint > "$out/fingerprint.txt"
 adb shell wm size > "$out/wm-size.txt"
+printf '%s  %s\n' "$(sha256sum < "$apk" | cut -d' ' -f1)" "$(basename "$apk")" > "$out/apk.txt"
 adb install -r "$apk" > "$out/install.txt"
 # adbd 重啟時可能先斷線（unable to connect for root: closed），重試到 shell 是 root 為止。
 for _ in 1 2 3 4 5 6 7 8 9 10; do
