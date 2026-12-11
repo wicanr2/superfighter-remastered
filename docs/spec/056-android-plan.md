@@ -139,7 +139,7 @@ Android 11 起一般檔案管理員看不到其他 App 的專屬目錄，engine 
 | APK 內容 | engine 與 full-local 只含 arm64-v8a，`assets/` 另放 RRSAL-1.0（`LICENSE`）、第三方授權（`licenses/`）與 `VERSION`；full-local 另含 125 個原版檔。以本機除錯金鑰簽章，收據記錄提交與未提交路徑數 |
 | 放進 dist-all | `tools/android/build.sh release` 執行 `package.py android`：核對兩個 APK 與桌面包同一個提交、沒有未提交變更，以 `Superfighter-Rust-<版號>-android-arm64-<種類>.apk` 放進 `patch/`、`full-local/`，收據放 `smoke/`，更新 `SHA256SUMS.json` 與 `patch/release-manifest.json`；接著執行 `package.py audit` 稽核全部封包 |
 | APK 稽核 | 路徑不越界、只含 arm64-v8a 的 `libsf_android.so`、`VERSION`、`LICENSE` 與條款檔齊全、有 SoundFont、HD 清單與 `assets/hd/` 一致且逐檔雜湊相符；engine 不得含原版檔的雜湊、`assets/original/` 或原版副檔名，full-local 的 125 個原版檔都要是原版雜湊；`aapt2 dump badging` 的套件名稱與版號、`apksigner verify` 通過 |
-| 包內啟動 | 容器內模擬器的系統映像帶 ARM 轉譯（libndk_translation），以 `SF_APK_KIND` 安裝交付用 APK：engine 不放原版資料，應出現說明畫面；full-local 照 `tools/android/package-smoke.txt` 走到對戰並切換 HD |
+| 包內啟動 | 容器內模擬器的系統映像帶 ARM 轉譯（libndk_translation），以 `SF_APK_KIND` 安裝交付用 APK：engine 不放原版資料，應出現說明畫面；full-local 照 `tools/android/package-smoke.txt` 走到對戰，切到 HD 後分段截圖到 90 秒，再切回原貌 |
 
 ## 驗證
 
@@ -199,6 +199,7 @@ A5（2026-12-11）：
 - 發行：`dist-all/v.2.1.0-20261211/`，建置自提交 `e9e5cf7`，桌面三平台各兩包與 Android 兩個 APK；大小與 SHA-256 見規格 053 F。
 - APK：engine 323,725,717 位元組（292 個項目，0 個原版檔），full-local 325,012,471 位元組（417 個項目，125 個原版檔）。兩者只含 arm64-v8a，HD 124 檔，versionCode 20100、versionName `v.2.1.0-20261211`，簽章憑證 SHA-256 `b304fcb0a92a495df75402b6097542d41045d314250ae9393e1f381332492614`（本機除錯金鑰）。第三方授權 79 個 crate（10 個沒有附檔）加上 NDK 的 `NOTICE.toolchain`。稽核通過（`smoke/package-audit.json`）。
 - 模擬器 `emulator-20261211T013905Z`（engine）：解出 SoundFont 與 HD，沒有原版資料。畫面說明要放原版資料的兩個位置，以及 Android 11 起要經電腦 USB 傳檔或 adb push；紀錄寫明找過的兩個路徑。
-- 模擬器 `emulator-20261211T021942Z`（full-local，`tools/android/package-smoke.txt`）：ARM 轉譯下解出原版、SoundFont 與 HD，125 個原版檔核對通過，載入 1630 個姿態、11 景。觸控從標題走到單打對戰（JAAN 對 ONIMALU），選單切到 HD 再切回原貌，logcat 沒有 ANR。切到 HD 後約 11 秒內沒有 HD 重畫，畫面維持原貌，原因未查；可能是載入執行緒的背景縮放還沒完成，縮好前照設計退回原貌。ARM 轉譯下對戰每秒 9.1 到 9.8 格，不代表手機的速度。
+- 模擬器 `emulator-20261211T021942Z`（full-local，`tools/android/package-smoke.txt`）：ARM 轉譯下解出原版、SoundFont 與 HD，125 個原版檔核對通過，載入 1630 個姿態、11 景。觸控從標題走到單打對戰（JAAN 對 ONIMALU），選單切到 HD 再切回原貌，logcat 沒有 ANR。這一輪切到 HD 後約 11 秒內沒有 HD 畫面。
+- 模擬器 `emulator-20261211T022731Z`（full-local，`package-smoke.txt` 改為切到 HD 後分段截到 90 秒）：切換後第一個 20 秒區段沒有 HD 重畫，約 14 秒時的截圖已是 HD（道場，JAAN 對 JAAN）；之後結果報紙與接關畫面也是 HD，切回原貌正常，沒有 ANR。ARM 轉譯下第一張 HD 要十幾秒才出現，時間花在哪裡未量。HD 重畫平均 57 到 61 ms（含第一次縮放角色圖的區段 150 ms），對戰每秒 3.4 到 9.8 格，都不代表手機的速度。
 - 前兩輪（`emulator-20261211T014352Z`、`emulator-20261211T015742Z`）在主機負載 22 到 42 時跑：System UI 無回應的對話框擋住觸控，也讓程式失焦；程式照設計暫停，回前景後維持暫停。`emulator.sh` 改為開機後設定 `hide_error_dialogs`，ANR 改從 logcat 取出，存成 `anr.txt`。
-- 未驗：arm64 實機安裝、試玩、聲音與 HD 畫面，見 worklist `android-a5-package`。
+- 未驗：arm64 實機安裝、試玩與聲音，見 worklist `android-a5-package`；HD 的速度見 `android-a4-hd`。
