@@ -9,6 +9,8 @@
 //!   `banners`）；其他寫入（星星、火花、數字……）照原版的點與色號放大畫上，順序不變。
 //! - 不是對戰畫格時，以原檔重組標題、選角、結果報紙與接關整張畫面，與 A000h、DAC 相符才改畫 HD（`screens`）。
 //! - 任何一項不符、素材未載入或未完成，整個畫格退回原貌；不畫半套。
+//! - 核對與打包在模擬執行緒上。畫圖預設在呼叫的執行緒上（測試、推廣片，逐格決定）；
+//!   [`Hd::paint_in_thread`] 改交給合成執行緒（`worker`，規格 058）。
 //!
 //! 定位照 Go 版 `renderdata.Sprite.Placement`，含原版以 byte 為單位裁切造成的位移，以及
 //! 雙向翻轉時保留左裁切的來源起點（規格 040）。
@@ -20,6 +22,7 @@ pub mod image;
 pub mod loader;
 pub mod shadows;
 pub mod screens;
+mod worker;
 
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender};
@@ -34,6 +37,7 @@ use self::image::{over, pack, resize, unpremultiply, Rgba};
 use self::loader::{Loaded, Request};
 use self::shadows::ShadowItem;
 use self::screens::{Scaled, Screen};
+use self::worker::Worker;
 
 /// 合成好的畫格，每點 0x00RRGGBB；尺寸等於畫格在視窗中的大小。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -50,7 +54,8 @@ impl Picture {
     }
 }
 
-/// 實際重畫（不含快取命中）的時間統計。
+/// 次數與耗時（微秒）。[`Hd::stats`] 記實際重畫（不含快取命中），[`Hd::calls`] 記模擬執行緒上
+/// 每次 [`Hd::compose`] 呼叫。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Stats {
     pub paints: u64,
@@ -139,6 +144,76 @@ enum Slot<T> {
     Failed(String),
 }
 
+/// 一個對戰畫格的合成工作：核對通過後畫這一格要用的全部資料，不含機器狀態。
+struct Battle {
+    capture: Arc<Capture>,
+    background: Arc<Rgba>,
+    /// 每張角色圖（依畫格中的次序）的配色與原稿。
+    plan: Vec<(Variant, Arc<Rgba>)>,
+    start_row: i32,
+    height: i32,
+    dac: Box<[u8; 768]>,
+    overscan: u8,
+    w: u32,
+    h: u32,
+    /// 送顯示之後直寫 A000h 的點與已核對的字樣。
+    post: Vec<(u16, u8)>,
+    post_banners: Vec<Banner>,
+    /// 兩名角色。
+    pair: (u8, u8),
+}
+
+/// 一份合成工作。
+enum Job {
+    Battle(Battle),
+    /// 整張畫面：狀態（含游標）、縮好的美術、輸出大小。
+    Screen(Screen, Arc<Scaled>, u32, u32),
+}
+
+impl Job {
+    fn label(&self) -> &'static str {
+        match self {
+            Job::Battle(_) => "HD 背景與角色",
+            Job::Screen(s, ..) => s.label(),
+        }
+    }
+}
+
+/// 工作的鍵：相同就是同一張畫格，不必重畫。
+#[derive(Clone, PartialEq)]
+enum Key {
+    /// 畫格序號、送顯示後直寫點數、寬、高、DAC。
+    Battle(u64, usize, u32, u32, Box<[u8; 768]>),
+    Screen(Screen, u32, u32),
+}
+
+impl Key {
+    fn label(&self) -> &'static str {
+        match self {
+            Key::Battle(..) => "HD 背景與角色",
+            Key::Screen(s, ..) => s.label(),
+        }
+    }
+}
+
+/// 畫圖與它的快取（姿態縮圖、介面字圖），只在畫圖的執行緒上用。
+#[derive(Default)]
+struct Painter {
+    scaled: HashMap<(usize, Variant, u32, u32), Arc<Rgba>>,
+    /// 縮圖快取對應的輸出大小與兩名角色。
+    size: (u32, u32),
+    pair: Option<(u8, u8)>,
+    hud: hud::HudCache,
+}
+
+/// 畫圖的地方。
+enum Painting {
+    /// 在呼叫 [`Hd::compose`] 的執行緒上畫，逐格決定（測試、推廣片）。
+    Inline(Painter),
+    /// 交給合成執行緒（規格 058）。
+    Thread(Worker<Job>),
+}
+
 type Poses = Arc<HashMap<usize, Arc<Rgba>>>;
 
 pub struct Hd {
@@ -172,27 +247,29 @@ pub struct Hd {
     /// 同一段期間的繪製，已辨認（介面疊圖等）；第一個不能換成 HD 的原因另記。
     loose_items: Vec<Item>,
     loose_error: Option<String>,
-    hud_cache: hud::HudCache,
     /// 沒有進行中的畫格時寫到畫面緩衝的列 `[lo, hi)`。
     orphan: Option<(i32, i32)>,
-    /// 縮放快取對應的輸出尺寸。
-    size: (u32, u32),
     serial: u64,
     /// 上一個背景的原色號與認出的場景。
     last_background: Option<(Vec<u8>, Result<u8, String>)>,
     /// 縮好的背景：（場景, 寬, 高, 圖）；圖為 None 表示縮放中。
     scaled_background: Option<(u8, u32, u32, Option<Arc<Rgba>>)>,
-    scaled: HashMap<(usize, Variant, u32, u32), Arc<Rgba>>,
-    /// 上一張合成：（畫格序號, 送顯示後直寫點數, 寬, 高, DAC, 結果）。
-    last: Option<(u64, usize, u32, u32, Box<[u8; 768]>, Arc<Picture>)>,
+    painting: Painting,
+    /// 同步合成時上一張畫格與它的鍵。
+    last: Option<(Key, Arc<Picture>)>,
+    /// 合成執行緒：目前段最近送出的工作的鍵、最近畫好的畫格。
+    sent: Option<Key>,
+    display: Option<Arc<Picture>>,
+    /// 最近回傳的 HD 畫格是哪一種整張畫面（對戰畫格為 None）。
+    shown_screen: Option<Screen>,
+    /// 模擬執行緒上每次 [`Hd::compose`] 佔用的時間（含核對；同步合成時也含畫圖）。
+    pub calls: Stats,
     /// 整張畫面的 HD 美術（依鍵）。
     screen_images: HashMap<String, Slot<Arc<Rgba>>>,
     /// 整張畫面縮好的圖、縮放中的（鍵, 寬, 高）與它們對應的畫格大小。
-    screen_scaled: Scaled,
+    screen_scaled: Arc<Scaled>,
     screen_scaling: std::collections::HashSet<(String, u32, u32)>,
     screen_size: (u32, u32),
-    /// 上一張整張畫面的合成：（畫面狀態, 寬, 高, 結果）。
-    screen_last: Option<(Screen, u32, u32, Arc<Picture>)>,
     screen_now: Option<Screen>,
     /// 玩家的指標（原版畫面座標）；HD 選角把游標畫在這裡（[`Screen::put_cursor`]）。
     pub pointer: Option<(u16, u16)>,
@@ -337,19 +414,20 @@ impl Hd {
             loose: Vec::new(),
             loose_items: Vec::new(),
             loose_error: None,
-            hud_cache: hud::HudCache::default(),
             orphan: None,
-            size: (0, 0),
             serial: 0,
             last_background: None,
             scaled_background: None,
-            scaled: HashMap::new(),
+            painting: Painting::Inline(Painter::default()),
             last: None,
+            sent: None,
+            display: None,
+            shown_screen: None,
+            calls: Stats::default(),
             screen_images: HashMap::new(),
-            screen_scaled: HashMap::new(),
+            screen_scaled: Arc::default(),
             screen_scaling: Default::default(),
             screen_size: (0, 0),
-            screen_last: None,
             screen_now: None,
             pointer: None,
         }
@@ -369,7 +447,139 @@ impl Hd {
         self.loose_items.clear();
         self.loose_error = None;
         self.screen_now = None;
+        self.hide();
         self.reason = if on { "等待下一個畫格".into() } else { "原貌".into() };
+    }
+
+    /// 改由合成執行緒畫圖（視窗程式與 Android 版，規格 058）。
+    pub fn paint_in_thread(&mut self) {
+        let assets = self.assets.clone();
+        let mut painter = Painter::default();
+        self.painting = Painting::Thread(Worker::spawn("hd-paint", move |job| painter.paint(&assets, job)));
+        self.last = None;
+        self.hide();
+    }
+
+    /// 由合成執行緒畫圖。
+    pub fn threaded(&self) -> bool {
+        matches!(self.painting, Painting::Thread(_))
+    }
+
+    /// 合成執行緒還沒畫好目前段最近送出的工作。
+    pub fn waiting(&self) -> bool {
+        matches!(&self.painting, Painting::Thread(w) if w.waiting())
+    }
+
+    /// 合成執行緒沒畫就略過的工作數（被較新的取代，或所屬的段已結束）。
+    pub fn skipped(&self) -> u64 {
+        match &self.painting {
+            Painting::Thread(w) => w.skipped(),
+            Painting::Inline(_) => 0,
+        }
+    }
+
+    /// 這一格不顯示 HD（畫面更新關閉）：結束目前段。
+    pub fn discard(&mut self) {
+        self.hide();
+    }
+
+    /// 最近回傳的 HD 畫格是哪一種整張畫面；對戰畫格為 None。
+    pub fn shown_screen(&self) -> Option<&Screen> {
+        self.shown_screen.as_ref()
+    }
+
+    /// 這一格退回原貌。合成執行緒結束目前段：之前送出的工作不畫，畫好的結果不用。
+    fn hide(&mut self) {
+        if let Painting::Thread(w) = &mut self.painting {
+            w.reset();
+        }
+        self.sent = None;
+        self.display = None;
+    }
+
+    /// 這一格與上一份工作相同：同步合成時比上一張畫格，合成執行緒比目前段最近送出的工作。
+    fn current(&self, key: &Key) -> bool {
+        match self.painting {
+            Painting::Inline(_) => self.last.as_ref().is_some_and(|l| &l.0 == key),
+            Painting::Thread(_) => self.sent.as_ref() == Some(key),
+        }
+    }
+
+    /// 記下回傳的畫格是哪一份工作（[`Hd::shown`] 等查詢與指標換算用）。
+    fn show(&mut self, job: &Job) {
+        self.reason = job.label().into();
+        match job {
+            Job::Battle(b) => {
+                self.shown = Some((b.capture.clone(), b.post.clone(), b.post_banners.clone(), b.start_row, b.height));
+                self.shown_screen = None;
+            }
+            Job::Screen(s, ..) => {
+                self.shown = None;
+                self.shown_screen = Some(s.clone());
+            }
+        }
+    }
+
+    /// 收下合成執行緒畫好的畫格。畫不出來時這一段結束。
+    fn collect(&mut self) {
+        let done = match &mut self.painting {
+            Painting::Thread(w) => w.collect(),
+            Painting::Inline(_) => return,
+        };
+        for d in done {
+            self.stats.add(d.us);
+            match d.result {
+                Ok(pic) => {
+                    self.display = Some(pic);
+                    self.show(&d.job);
+                }
+                Err(e) => {
+                    self.reason = e;
+                    self.hide();
+                    return;
+                }
+            }
+        }
+    }
+
+    /// 畫這一格（同步合成），或送給合成執行緒並回傳目前段最近畫好的畫格。`job` 為 None
+    /// 表示與上一份相同。
+    fn render(&mut self, key: Key, job: Option<Job>) -> Option<Arc<Picture>> {
+        match &mut self.painting {
+            Painting::Inline(painter) => {
+                let Some(job) = job else {
+                    self.reason = key.label().into();
+                    return self.last.as_ref().map(|l| l.1.clone());
+                };
+                let t = std::time::Instant::now();
+                match painter.paint(&self.assets, &job) {
+                    Ok(pic) => {
+                        self.stats.add(t.elapsed().as_micros() as u64);
+                        let pic = Arc::new(pic);
+                        self.last = Some((key, pic.clone()));
+                        self.show(&job);
+                        Some(pic)
+                    }
+                    Err(e) => {
+                        self.reason = e;
+                        None
+                    }
+                }
+            }
+            Painting::Thread(worker) => {
+                if let Some(job) = job {
+                    worker.submit(job);
+                    self.sent = Some(key);
+                }
+                match &self.display {
+                    Some(p) => Some(p.clone()),
+                    None => {
+                        self.reason = "HD 合成中".into();
+                        None
+                    }
+                }
+            }
+        }
     }
 
     /// 繪製事件（寫入前）。
@@ -650,7 +860,7 @@ impl Hd {
                     for (k, img) in v {
                         // 視窗大小已改的舊結果不要。
                         if self.screen_scaling.remove(&k) {
-                            self.screen_scaled.insert(k, img);
+                            Arc::make_mut(&mut self.screen_scaled).insert(k, img);
                         }
                     }
                 }
@@ -705,38 +915,47 @@ impl Hd {
     }
 
     /// 依目前的 DAC 與顯示幾何合成 `w × h` 的 HD 畫格；不能合成時回傳 None 並在 `reason` 寫原因。
+    /// 由合成執行緒畫圖時，回傳的是目前段最近畫好的畫格，可能比這一格早（規格 058）。
     pub fn compose(&mut self, m: &Machine, w: u32, h: u32) -> Option<Arc<Picture>> {
+        let t = std::time::Instant::now();
+        let out = self.compose_frame(m, w, h);
+        self.calls.add(t.elapsed().as_micros() as u64);
+        out
+    }
+
+    fn compose_frame(&mut self, m: &Machine, w: u32, h: u32) -> Option<Arc<Picture>> {
         self.poll();
+        self.collect();
         self.screen_now = None;
-        match self.try_compose(m, w, h) {
-            Ok(p) => {
-                self.reason = "HD 背景與角色".into();
-                Some(p)
-            }
+        if matches!(&self.painting, Painting::Thread(t) if t.stopped()) {
+            self.reason = "HD 合成執行緒已停止，保留原貌".into();
+            self.hide();
+            return None;
+        }
+        let prepared = match self.prepare_battle(m, w, h) {
+            Ok(p) => Ok(p),
             Err(r) => {
                 // 不是對戰畫格時，看是不是整張畫面（標題、選角、結果報紙、接關）。
                 let screen = if self.enabled { screens::recognise(&self.assets.screen_refs, m) } else { None };
-                let Some(s) = screen else {
-                    self.reason = r;
-                    return None;
-                };
-                let label = s.label();
-                self.screen_now = Some(s.clone());
-                let mut s = s;
-                if let Some((x, y)) = self.pointer {
-                    s.put_cursor(x, y);
-                }
-                match self.compose_screen(s, w, h) {
-                    Ok(p) => {
-                        self.shown = None;
-                        self.reason = label.into();
-                        Some(p)
-                    }
-                    Err(e) => {
-                        self.reason = e;
-                        None
+                match screen {
+                    None => Err(r),
+                    Some(s) => {
+                        self.screen_now = Some(s.clone());
+                        let mut s = s;
+                        if let Some((x, y)) = self.pointer {
+                            s.put_cursor(x, y);
+                        }
+                        self.prepare_screen(s, w, h)
                     }
                 }
+            }
+        };
+        match prepared {
+            Ok((key, job)) => self.render(key, job),
+            Err(r) => {
+                self.reason = r;
+                self.hide();
+                None
             }
         }
     }
@@ -746,11 +965,11 @@ impl Hd {
         self.screen_now.as_ref()
     }
 
-    fn compose_screen(&mut self, s: Screen, w: u32, h: u32) -> Result<Arc<Picture>, String> {
-        if let Some((ls, lw, lh, p)) = &self.screen_last {
-            if *ls == s && (*lw, *lh) == (w, h) {
-                return Ok(p.clone());
-            }
+    /// 整張畫面的工作；與上一份相同時 job 為 None。
+    fn prepare_screen(&mut self, s: Screen, w: u32, h: u32) -> Result<(Key, Option<Job>), String> {
+        let key = Key::Screen(s.clone(), w, h);
+        if self.current(&key) {
+            return Ok((key, None));
         }
         if let Err(e) = &self.assets.screens {
             return Err(format!("畫面 HD 素材無法載入，保留原貌：{e}"));
@@ -781,7 +1000,7 @@ impl Hd {
         }
         // 縮放：視窗大小改了就丟掉舊尺寸的縮圖。
         if self.screen_size != (w, h) {
-            self.screen_scaled.clear();
+            self.screen_scaled = Arc::default();
             self.screen_scaling.clear();
             self.screen_size = (w, h);
         }
@@ -801,12 +1020,8 @@ impl Hd {
         if !self.screen_scaling.is_empty() {
             return Err("畫面 HD 縮放中".into());
         }
-        let t = std::time::Instant::now();
-        let px = screens::paint(&s, &self.screen_scaled, w, h)?;
-        self.stats.add(t.elapsed().as_micros() as u64);
-        let pic = Arc::new(Picture { w, h, px });
-        self.screen_last = Some((s, w, h, pic.clone()));
-        Ok(pic)
+        let scaled = self.screen_scaled.clone();
+        Ok((key, Some(Job::Screen(s, scaled, w, h))))
     }
 
     /// 最近一次合成的場景、顯示起點列與可見列數。
@@ -888,7 +1103,8 @@ impl Hd {
             .collect()
     }
 
-    fn try_compose(&mut self, m: &Machine, w: u32, h: u32) -> Result<Arc<Picture>, String> {
+    /// 對戰畫格的工作：核對這一格，通過後打包；與上一份相同時 job 為 None。
+    fn prepare_battle(&mut self, m: &Machine, w: u32, h: u32) -> Result<(Key, Option<Job>), String> {
         if !self.enabled {
             return Err("原貌".into());
         }
@@ -946,15 +1162,9 @@ impl Hd {
         }
         let [Some(c0), Some(c1)] = bodies else { return Err("等待兩名完整角色".into()) };
         let same = c0 == c1;
-        // 換角色後釋放其他角色的圖（每名約 20–27 MiB）。
+        // 換角色後釋放其他角色的圖（每名約 20–27 MiB）；縮圖由畫圖的一方釋放（Painter）。
         if self.characters.len() > 2 {
             self.characters.retain(|&c, s| c == c0 || c == c1 || matches!(s, Slot::Pending));
-            let poses = &self.assets.poses;
-            self.scaled.retain(|k, _| poses[k.0].character == c0 || poses[k.0].character == c1);
-        }
-        if self.size != (w, h) {
-            self.scaled.clear();
-            self.size = (w, h);
         }
         // 素材：背景與兩名角色都要載好。
         let source = self.background(scene)?;
@@ -996,32 +1206,50 @@ impl Hd {
             let crop = poses.get(&s.character).and_then(|p| p.get(&s.pose)).ok_or("此動作的 HD 素材尚未完成，保留原貌")?;
             plan.push((variant, crop.clone()));
         }
-        if let Some((serial, posts, lw, lh, ldac, pic)) = &self.last {
-            if (*serial, *posts) == (capture.serial, self.post.len()) && (*lw, *lh) == (w, h) && ldac.as_slice() == dac.as_slice() {
-                return Ok(pic.clone());
-            }
+        let key = Key::Battle(capture.serial, self.post.len(), w, h, Box::new(*dac));
+        if self.current(&key) {
+            return Ok((key, None));
         }
-        let t = std::time::Instant::now();
-        let pic = Arc::new(self.paint(&capture, &background, &plan, start_row, height as i32, m, w, h));
-        let us = t.elapsed().as_micros() as u64;
-        self.stats.add(us);
-        self.last = Some((capture.serial, self.post.len(), w, h, Box::new(*dac), pic.clone()));
-        self.shown = Some((capture, self.post.clone(), self.post_banners.clone(), start_row, height as i32));
-        Ok(pic)
+        let job = Battle {
+            capture,
+            background,
+            plan,
+            start_row,
+            height: height as i32,
+            dac: Box::new(*dac),
+            overscan: m.vga.overscan,
+            w,
+            h,
+            post: self.post.clone(),
+            post_banners: self.post_banners.clone(),
+            pair: (c0, c1),
+        };
+        Ok((key, Some(Job::Battle(job))))
+    }
+}
+
+impl Painter {
+    fn paint(&mut self, assets: &Assets, job: &Job) -> Result<Picture, String> {
+        match job {
+            Job::Battle(b) => Ok(self.battle(assets, b)),
+            Job::Screen(s, scaled, w, h) => Ok(Picture { w: *w, h: *h, px: screens::paint(s, scaled, *w, *h)? }),
+        }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn paint(
-        &mut self,
-        capture: &Capture,
-        background: &Rgba,
-        plan: &[(Variant, Arc<Rgba>)],
-        start_row: i32,
-        height: i32,
-        m: &Machine,
-        w: u32,
-        h: u32,
-    ) -> Picture {
+    /// 畫一個對戰畫格。
+    fn battle(&mut self, assets: &Assets, job: &Battle) -> Picture {
+        let Battle { capture, background, plan, start_row, height, dac, overscan, w, h, post, post_banners, pair } = job;
+        let (start_row, height, w, h) = (*start_row, *height, *w, *h);
+        // 輸出大小改了就丟掉縮圖；兩名角色換人時只留目前兩人的。
+        if self.size != (w, h) {
+            self.scaled.clear();
+            self.size = (w, h);
+        }
+        if self.pair != Some(*pair) {
+            let (c0, c1) = *pair;
+            self.scaled.retain(|k, _| assets.poses[k.0].character == c0 || assets.poses[k.0].character == c1);
+            self.pair = Some(*pair);
+        }
         let (wi, hi) = (w as i32, h as i32);
         let sx = w as f32 / 320.0;
         let sy = h as f32 / 200.0;
@@ -1029,8 +1257,8 @@ impl Hd {
         let map_x = |b: i32| (b * wi).div_euclid(320);
         let map_y = |b: i32| ((b - start_row) * hi).div_euclid(200);
         let visible = (height * hi / 200).min(hi);
-        let lut: Vec<u32> = (0..=255u8).map(|i| crate::screen::colour(&m.vga.dac, i)).collect();
-        let border = lut[m.vga.overscan as usize];
+        let lut: Vec<u32> = (0..=255u8).map(|i| crate::screen::colour(dac, i)).collect();
+        let border = lut[*overscan as usize];
         let mut px = vec![border; (w * h) as usize];
         // 照原版畫的點：每點填滿它在輸出上對應的矩形。
         let put = |px: &mut [u32], writes: &[(u16, u8)]| {
@@ -1068,9 +1296,9 @@ impl Hd {
                 Item::Writes(writes) => put(&mut px, writes),
                 Item::Hud(h) => {
                     put(&mut px, &h.kept);
-                    hud::paint(h, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y);
+                    hud::paint(h, &mut self.hud, &mut px, wi, visible, map_x, map_y);
                 }
-                Item::Banner(b) => banners::paint(b, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y),
+                Item::Banner(b) => banners::paint(b, &mut self.hud, &mut px, wi, visible, map_x, map_y),
                 // 兩人的影子一起畫，重疊處取較濃的一個（同 Go 版單一影子紋理）。
                 Item::Shadow(_) if shadows_done => {}
                 Item::Shadow(_) => {
@@ -1098,19 +1326,19 @@ impl Hd {
                 Item::Sprite(s) => {
                     let (variant, crop) = &plan[k];
                     k += 1;
-                    let p = &self.assets.poses[s.pose];
+                    let p = &assets.poses[s.pose];
                     let (tw, th) = ((p.width as f32 * sx).round() as u32, (p.height as f32 * sy).round() as u32);
                     let key = (s.pose, *variant, tw, th);
                     let art = match self.scaled.get(&key) {
                         Some(a) => a.clone(),
                         None => {
-                            let base = self.assets.palettes.get(&(s.character, 0));
+                            let base = assets.palettes.get(&(s.character, 0));
                             let src = match (variant, base) {
                                 (Variant::Alternate, Some(b)) => {
-                                    recolour(crop, b, &self.assets.alternate[&s.character], 0)
+                                    recolour(crop, b, &assets.alternate[&s.character], 0)
                                 }
                                 (Variant::Secondary, Some(b)) => {
-                                    recolour(crop, b, &self.assets.palettes[&(s.character, 1)], p.used)
+                                    recolour(crop, b, &assets.palettes[&(s.character, 1)], p.used)
                                 }
                                 _ => (**crop).clone(),
                             };
@@ -1148,10 +1376,10 @@ impl Hd {
         }
         // 送顯示之後直寫 A000h 的點（勝負字樣）蓋在最上面；已核對的字圖改畫 HD 字。
         let kept: Vec<(u16, u8)> =
-            self.post.iter().copied().filter(|&(off, _)| !self.post_banners.iter().any(|b| b.replaced(off))).collect();
+            post.iter().copied().filter(|&(off, _)| !post_banners.iter().any(|b| b.replaced(off))).collect();
         put(&mut px, &kept);
-        for b in &self.post_banners {
-            banners::paint(b, &mut self.hud_cache, &mut px, wi, visible, map_x, map_y);
+        for b in post_banners {
+            banners::paint(b, &mut self.hud, &mut px, wi, visible, map_x, map_y);
         }
         Picture { w, h, px }
     }

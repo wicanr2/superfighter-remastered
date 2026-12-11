@@ -551,6 +551,8 @@ pub fn launch(event_loop: EventLoop<UserEvent>, mut o: Options) -> Outcome {
             eprintln!("HD 素材：{}（{} 個姿態、{} 景），F12 切換", dir.display(), a.poses.len(), a.backgrounds.len());
             let mut h = Hd::new(a);
             h.set_enabled(o.hd_on);
+            // 畫圖交給合成執行緒，模擬執行緒不等它（規格 058）。
+            h.paint_in_thread();
             Some(h)
         }
         Err(e) => {

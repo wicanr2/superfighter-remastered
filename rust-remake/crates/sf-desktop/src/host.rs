@@ -190,7 +190,7 @@ pub struct Desktop<P: Platform> {
     /// 定時把對戰速度與 HD 合成耗時寫進 stderr（Android，規格 056 A4）。
     pub perf_report: bool,
     /// 上次寫紀錄的時刻、當時的對戰格數與 HD 統計。
-    perf_last: Option<(std::time::Instant, u64, crate::hd::Stats)>,
+    perf_last: Option<(std::time::Instant, u64, crate::hd::Stats, crate::hd::Stats, u64)>,
     /// 進入對戰迴圈每格開頭（15D9Fh）的次數。
     battle_frames: u64,
     /// 暫停中要重新掃描（切換了原貌／HD）。
@@ -491,14 +491,19 @@ impl<P: Platform> Desktop<P> {
                 let (w, h) = self.platform.picture_size();
                 hd.compose(m, w, h)
             }
-            _ => None,
+            // 畫面更新關閉：這一格不顯示 HD，合成執行緒之前的工作作廢（規格 058）。
+            Some(hd) => {
+                hd.discard();
+                None
+            }
+            None => None,
         };
         if self.perf_report {
             self.report_perf();
         }
         // 這一格是 HD 時依畫面決定；沒合成出 HD 的過渡畫格（換肖像、淡出、素材載入中）沿用上一格。
         let selection = match self.hd.as_ref() {
-            Some(hd) if hd.enabled => self.frame.hd.as_ref().map(|_| matches!(hd.screen(), Some(Screen::Selection(_)))),
+            Some(hd) if hd.enabled => self.frame.hd.as_ref().map(|_| matches!(hd.shown_screen(), Some(Screen::Selection(_)))),
             _ => Some(false),
         };
         if let Some(selection) = selection.filter(|&s| s != self.hd_selection) {
@@ -517,12 +522,13 @@ impl<P: Platform> Desktop<P> {
 
     /// 每 20 秒（實際時間）寫一次這段時間的對戰格數與 HD 合成耗時（只算實際重畫，不含快取命中）。
     /// 對戰迴圈每格等 BIOS tick 改變（規格 051「速度模型」），原版速度下每秒約 18.2 格；
-    /// 合成在等待期間進行，太慢時格數會少於這個值。這段時間沒有對戰格也沒有重畫就不寫。
+    /// 同步合成在等待期間進行，太慢時格數會少於這個值。合成執行緒（規格 058）另記模擬執行緒上
+    /// 每次合成呼叫的耗時與略過的工作數。這段時間沒有對戰格也沒有重畫就不寫。
     fn report_perf(&mut self) {
         let now = std::time::Instant::now();
-        let stats = self.hd.as_ref().map(|hd| hd.stats).unwrap_or_default();
-        let Some((at, frames, before)) = self.perf_last else {
-            self.perf_last = Some((now, self.battle_frames, stats));
+        let (stats, calls, skipped) = self.hd.as_ref().map(|hd| (hd.stats, hd.calls, hd.skipped())).unwrap_or_default();
+        let Some((at, frames, before, calls_before, skipped_before)) = self.perf_last else {
+            self.perf_last = Some((now, self.battle_frames, stats, calls, skipped));
             return;
         };
         let secs = now.duration_since(at).as_secs_f64();
@@ -542,9 +548,20 @@ impl<P: Platform> Desktop<P> {
                     stats.max_us as f64 / 1000.0
                 );
             }
+            let n_calls = calls.paints - calls_before.paints;
+            if n_calls > 0 {
+                line += &format!(
+                    "；模擬執行緒上每次合成呼叫平均 {:.2} ms，至今最長 {:.1} ms",
+                    (calls.total_us - calls_before.total_us) as f64 / n_calls as f64 / 1000.0,
+                    calls.max_us as f64 / 1000.0
+                );
+            }
+            if skipped > skipped_before {
+                line += &format!("；合成執行緒略過 {} 份", skipped - skipped_before);
+            }
             eprintln!("{line}");
         }
-        self.perf_last = Some((now, self.battle_frames, stats));
+        self.perf_last = Some((now, self.battle_frames, stats, calls, skipped));
     }
 
     /// HD 選角時原版收到的指標位置。HD 縮圖與原版格框不在同一處（[`thumb_at`]）：指在第
@@ -777,7 +794,9 @@ impl<P: Platform> Desktop<P> {
         self.platform.present(&self.frame);
         while self.paused {
             let now = self.clock();
-            let until = self.platform.now() + 100_000;
+            // 合成執行緒還在畫暫停這一格的 HD 時，畫好就重送（規格 058）。
+            let waiting = self.hd.as_ref().is_some_and(|hd| hd.waiting());
+            let until = self.platform.now() + if waiting { 15_000 } else { 100_000 };
             for i in self.platform.wait(until) {
                 self.input(i, now, m, direct);
             }
@@ -785,7 +804,7 @@ impl<P: Platform> Desktop<P> {
                 return Err(Halt::Quit);
             }
             // 面板、提示、手把名稱或原貌／HD 變了就重送。
-            let rescan = std::mem::take(&mut self.rescan);
+            let rescan = std::mem::take(&mut self.rescan) || waiting;
             if rescan && self.paused {
                 self.scanout(m);
                 screen::dim(&mut self.frame);

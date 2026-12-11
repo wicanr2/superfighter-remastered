@@ -5,6 +5,7 @@
 //!   執行相同。
 //! - HD 畫格：照原版畫的點（介面、影子……）在 HD 畫格中與原貌同色；背景與原貌放大不同。
 //! - 缺件：角色圖集不在時，所有畫格退回原貌，原因寫明。
+//! - 合成執行緒（規格 058）：顯示的 HD 畫格都是同步合成在較早某一格畫出的畫格。
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -32,8 +33,10 @@ const F12: Scan = Scan::new(0x58);
 struct Record {
     /// 每個對戰格的記憶體與 DAC 雜湊。
     states: Vec<u64>,
-    /// 每個送出畫格的原貌像素雜湊與有沒有 HD。
-    presents: Vec<(u64, bool)>,
+    /// 每個送出畫格的原貌像素雜湊與 HD 畫格的雜湊（沒有 HD 為 None）。
+    presents: Vec<(u64, Option<u64>)>,
+    /// 對戰第 50 格等素材載完時已送出的畫格數。
+    loaded_at: Option<usize>,
     /// HD 畫格的核對：照原版畫的點數、背景與原貌放大不同的比例（千分比）。
     checks: Vec<(u64, usize, u32)>,
     scenes: Vec<u8>,
@@ -98,6 +101,18 @@ struct Scripted {
     wait_screens: bool,
     /// 走到這個同步點的第幾次就停（不限對戰格數時用）。
     stop_site: Option<(u32, u64)>,
+    /// 核對 HD 畫格與同一格的原貌。合成執行緒顯示的 HD 畫格比這一格早，不核對。
+    checking: bool,
+}
+
+fn picture_hash(p: &sf_desktop::hd::Picture) -> u64 {
+    let mut h = Fnv64::default();
+    h.write(&p.w.to_le_bytes());
+    h.write(&p.h.to_le_bytes());
+    for q in &p.px {
+        h.write(&q.to_le_bytes());
+    }
+    h.finish()
 }
 
 fn frame_hash(f: &Frame) -> u64 {
@@ -112,6 +127,9 @@ fn frame_hash(f: &Frame) -> u64 {
 impl Scripted {
     /// 最後送出的畫格有 HD 時，核對照原版畫的點與背景。
     fn check(&mut self, n: u64) {
+        if !self.checking {
+            return;
+        }
         let (Some(hd), Some(frame)) = (self.d.hd.as_ref(), self.d.platform.last.as_ref()) else { return };
         let Some(pic) = frame.hd.as_ref() else { return };
         let Some((scene, start, height)) = hd.shown() else { return };
@@ -321,6 +339,9 @@ impl Host for Scripted {
                     assert!(hd.wait_loaded(std::time::Duration::from_secs(120)), "HD 素材 120 秒內沒有載完");
                 }
             }
+            if n == 50 {
+                self.rec.loaded_at = Some(self.d.platform.presents as usize);
+            }
             if let Some(hd) = self.d.hd.as_ref() {
                 if self.rec.battle_reasons.last().map(|r| &r.1) != Some(&hd.reason) {
                     self.rec.battle_reasons.push((n, hd.reason.clone()));
@@ -430,10 +451,11 @@ fn run_script(
     let picture = platform.picture.unwrap_or((1280, 960));
     let hashes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let sink = hashes.clone();
-    platform.on_present = Some(Box::new(move |_, f: &Frame| sink.borrow_mut().push((frame_hash(f), f.hd.is_some()))));
+    platform.on_present = Some(Box::new(move |_, f: &Frame| sink.borrow_mut().push((frame_hash(f), f.hd.as_deref().map(picture_hash)))));
+    let checking = !hd.as_ref().is_some_and(|h| h.threaded());
     let mut d = Desktop::new(platform, 0);
     d.hd = hd;
-    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default(), tag: name.to_string(), every, wait_screens: name.contains("screens"), stop_site };
+    let mut host = Scripted { d, script, counts: HashMap::new(), stop_at, wait_at: &[40, 45, 50], after_announce, total: 0, rec: Record::default(), tag: name.to_string(), every, wait_screens: name.contains("screens"), stop_site, checking };
     let halt = run(&orig, &save, &mut host).expect("載入");
     assert_eq!(halt, Halt::Quit, "{name}：沒有走到第 {stop_at} 格");
     let mut rec = host.rec;
@@ -455,6 +477,18 @@ fn run_script(
             );
         } else {
             eprintln!("{name}：沒有 HD 畫格；最後狀態：{}", hd.reason);
+        }
+        let c = hd.calls;
+        if c.paints > 0 {
+            eprintln!(
+                "{name}：模擬執行緒上合成呼叫 {} 次（{}），平均 {} µs，最長 {} µs，超過 14.3 ms 的 {} 次；略過 {} 份",
+                c.paints,
+                if hd.threaded() { "合成執行緒" } else { "同步合成" },
+                c.total_us / c.paints,
+                c.max_us,
+                c.slow,
+                hd.skipped()
+            );
         }
     }
     Some(rec)
@@ -500,7 +534,7 @@ fn toggle_keeps_game_and_matches_original_writes() {
     let want: Vec<u64> = base.presents.iter().map(|p| p.0).collect();
     assert_eq!(original, want, "原貌畫格與沒有 HD 時不同");
 
-    let hd_frames = rec.presents.iter().filter(|p| p.1).count();
+    let hd_frames = rec.presents.iter().filter(|p| p.1.is_some()).count();
     eprintln!(
         "送出 {} 個畫格，HD {hd_frames} 個；核對 {} 格，場景 {:?}，HD 角色圖 {} 張",
         rec.presents.len(),
@@ -521,6 +555,93 @@ fn toggle_keeps_game_and_matches_original_writes() {
     assert!(rec.sprites >= rec.checks.len() * 2, "HD 角色圖太少");
     assert_eq!(rec.shadows, rec.checks.len() * 2, "每個 HD 畫格兩人的影子都應換成柔邊黑影");
     assert_eq!(rec.huds, rec.checks.len(), "每個 HD 畫格的介面都應換成 HD");
+}
+
+/// 合成執行緒（規格 058）：同一個切換腳本以同步合成與合成執行緒各跑一次。兩者的遊戲狀態與原貌
+/// 畫格都與沒有 HD 時相同。合成執行緒顯示的 HD 畫格，都與同步合成在較早某一格畫出的畫格逐點相同，
+/// 且那一格到這一格之間同步合成沒有退回原貌的畫格。
+///
+/// 素材在載入執行緒以實際時間載入，兩次執行載完的畫格可能差幾格：先載完的一方會畫出另一方還在
+/// 載入、沒有畫的畫格。所以從對戰第 50 格（等素材載完）之後，合成執行緒第一次顯示同步合成畫過的
+/// 畫格開始核對，之後每一格都要符合；之前追趕的格數另列，不得超過 30 格。
+#[test]
+fn thread_painting_shows_finished_frames() {
+    let Some(base) = play("sf-desktop-hd-thread-base", None, &[], 360, 0) else {
+        eprintln!("略過：缺 SF_ORIG");
+        return;
+    };
+    let dir = assets_dir();
+    let (Some(mut inline), Some(mut threaded)) = (load(&dir), load(&dir)) else {
+        eprintln!("略過：缺 HD 素材");
+        return;
+    };
+    inline.set_enabled(false);
+    threaded.set_enabled(false);
+    threaded.paint_in_thread();
+    // 第 30 格開 HD，第 200 格切回原貌，第 230 格再開（同切換測試）。
+    let mut extra = Vec::new();
+    for n in [30, 200, 230] {
+        tap(&mut extra, BATTLE, n, F12);
+    }
+    let a = play("sf-desktop-hd-thread-inline", Some(inline), &extra, 360, 0).unwrap();
+    let b = play("sf-desktop-hd-thread", Some(threaded), &extra, 360, 0).unwrap();
+    let want: Vec<u64> = base.presents.iter().map(|p| p.0).collect();
+    for (rec, label) in [(&a, "同步合成"), (&b, "合成執行緒")] {
+        assert_eq!(rec.states.len(), base.states.len(), "{label}：對戰格數與沒有 HD 時不同");
+        if let Some(k) = rec.states.iter().zip(&base.states).position(|(x, y)| x != y) {
+            panic!("{label}：第 {} 個對戰格的遊戲狀態與沒有 HD 時不同", k + 1);
+        }
+        let got: Vec<u64> = rec.presents.iter().map(|p| p.0).collect();
+        assert!(got == want, "{label}：原貌畫格與沒有 HD 時不同");
+    }
+    let loaded = a.loaded_at.max(b.loaded_at).expect("沒有走到對戰第 50 格");
+    let seen = |i: usize, ph: u64| (0..i).rev().map(|j| a.presents[j].1).take_while(|p| p.is_some()).any(|p| p == Some(ph));
+    let from = (loaded..b.presents.len())
+        .find(|&i| a.presents[i].1.is_some() && b.presents[i].1.is_some_and(|ph| seen(i, ph)))
+        .expect("合成執行緒沒有顯示同步合成畫過的畫格");
+    let catch_up = b.presents[loaded..from].iter().filter(|p| p.1.is_some()).count();
+    eprintln!("素材載完（第 {loaded} 格）後，合成執行緒先顯示 {catch_up} 格同步合成沒有畫的畫格，第 {from} 格起核對");
+    assert!(catch_up <= 30, "合成執行緒追趕太久：{catch_up} 格");
+    let mut lags = Vec::new();
+    let mut distinct = std::collections::HashSet::new();
+    for i in from..b.presents.len() {
+        let Some(ph) = b.presents[i].1 else { continue };
+        assert!(a.presents[i].1.is_some(), "第 {i} 個畫格：同步合成退回原貌，合成執行緒仍顯示 HD");
+        let mut j = i;
+        let lag = loop {
+            assert!(j > 0, "第 {i} 個畫格的 HD 不是同步合成畫過的畫格");
+            j -= 1;
+            match a.presents[j].1 {
+                Some(q) if q == ph => break i - j,
+                Some(_) => {}
+                None => {
+                    // 失敗時列出前後的畫格：同步合成／合成執行緒有沒有 HD，與這一格的 HD 是否相同。
+                    let id = |o: Option<u64>| o.map_or("-".to_string(), |h| format!("{:04x}", h & 0xFFFF));
+                    for k in i.saturating_sub(30)..(i + 10).min(b.presents.len()) {
+                        let first = b.presents[k].1.and_then(|h| a.presents.iter().position(|p| p.1 == Some(h)));
+                        eprintln!("  {k}：同步 {} 合成執行緒 {}（同步合成第一次出現在 {first:?}）", id(a.presents[k].1), id(b.presents[k].1));
+                    }
+                    eprintln!("  同步合成的對戰中狀態：{:?}", a.battle_reasons);
+                    eprintln!("  合成執行緒的對戰中狀態：{:?}", b.battle_reasons);
+                    panic!("第 {i} 個畫格的 HD 不是同步合成在最近一次退回原貌之後畫過的畫格（往回在第 {j} 格遇到原貌）")
+                }
+            }
+        };
+        lags.push(lag);
+        distinct.insert(ph);
+    }
+    let inline_hd = a.presents[from..].iter().filter(|p| p.1.is_some()).count();
+    lags.sort_unstable();
+    eprintln!(
+        "素材載完後送出 {} 格：同步合成 HD {inline_hd} 格；合成執行緒 HD {} 格（{} 張不同），比同步合成晚 {:?}–{:?} 格，中位數 {:?}",
+        b.presents.len() - from,
+        lags.len(),
+        distinct.len(),
+        lags.first(),
+        lags.last(),
+        lags.get(lags.len() / 2)
+    );
+    assert!(lags.len() > 100, "合成執行緒的 HD 畫格太少：{}", lags.len());
 }
 
 #[test]
@@ -548,7 +669,7 @@ fn missing_character_art_falls_back() {
         rec.presents.iter().map(|p| p.0).collect::<Vec<_>>(),
         base.presents.iter().map(|p| p.0).collect::<Vec<_>>()
     );
-    assert!(rec.presents.iter().all(|p| !p.1), "缺件時仍有 HD 畫格");
+    assert!(rec.presents.iter().all(|p| p.1.is_none()), "缺件時仍有 HD 畫格");
     assert!(rec.checks.is_empty());
     assert!(rec.reason.contains("角色無法載入"), "退回原因：{}", rec.reason);
 }
@@ -678,8 +799,8 @@ fn every_character_pair_samples() {
         eprintln!("  對戰的 HD 狀態：{:?}", rec.battle_reasons);
         eprintln!("  收場的 HD 狀態：{:?}", rec.outro_reasons);
         // 第一個 HD 畫格之後仍送出原貌的畫格數。
-        let first = rec.presents.iter().position(|p| p.1).expect("沒有 HD 畫格");
-        let fallback = rec.presents[first..].iter().filter(|p| !p.1).count();
+        let first = rec.presents.iter().position(|p| p.1.is_some()).expect("沒有 HD 畫格");
+        let fallback = rec.presents[first..].iter().filter(|p| p.1.is_none()).count();
         eprintln!("  第一個 HD 畫格之後送出 {} 格，原貌 {fallback} 格", rec.presents.len() - first);
         // HD 開始後只在回合間的色盤漸變（1A35Eh，規格 006 的淡入淡出色盤）退回原貌。
         let start = rec.reason_log.iter().position(|r| r.2 == "HD 背景與角色").expect("沒有 HD 狀態");
@@ -789,8 +910,8 @@ fn special_move_effects_sample() {
                 missing.push(label);
             }
         }
-        let first = rec.presents.iter().position(|p| p.1).expect("沒有 HD 畫格");
-        let fallback = rec.presents[first..].iter().filter(|p| !p.1).count();
+        let first = rec.presents.iter().position(|p| p.1.is_some()).expect("沒有 HD 畫格");
+        let fallback = rec.presents[first..].iter().filter(|p| p.1.is_none()).count();
         eprintln!("  對戰的 HD 狀態：{:?}；第一個 HD 畫格之後原貌 {fallback} 格", rec.battle_reasons);
         // 已知缺件：印第安喬橘波出招時本體以第二色盤畫圖 0，不符合由主色盤原稿換色的條件
         // （Go 版 addSecondaryMainPose），整格退回原貌。
