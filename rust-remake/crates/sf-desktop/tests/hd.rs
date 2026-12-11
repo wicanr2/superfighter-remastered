@@ -422,6 +422,12 @@ fn run_script(
     let _ = std::fs::remove_dir_all(&save);
     std::fs::create_dir_all(&save).unwrap();
     let mut platform = VirtualPlatform::new(Vec::new());
+    // SF_HD_PICTURE=寬x高：改變 HD 合成的畫格大小，量大螢幕的重畫耗時（規格 053 E）。
+    platform.picture = std::env::var("SF_HD_PICTURE").ok().and_then(|v| {
+        let (w, h) = v.split_once('x')?;
+        Some((w.parse().ok()?, h.parse().ok()?))
+    });
+    let picture = platform.picture.unwrap_or((1280, 960));
     let hashes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let sink = hashes.clone();
     platform.on_present = Some(Box::new(move |_, f: &Frame| sink.borrow_mut().push((frame_hash(f), f.hd.is_some()))));
@@ -438,8 +444,10 @@ fn run_script(
         let s = hd.stats;
         if s.paints > 0 {
             eprintln!(
-                "{name}：HD 重畫 {} 次（1280×960），平均 {} µs，最長 {} µs，超過 14.3 ms 的 {} 次；最後狀態：{}",
+                "{name}：HD 重畫 {} 次（{}×{}），平均 {} µs，最長 {} µs，超過 14.3 ms 的 {} 次；最後狀態：{}",
                 s.paints,
+                picture.0,
+                picture.1,
                 s.total_us / s.paints,
                 s.max_us,
                 s.slow,

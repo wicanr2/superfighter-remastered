@@ -20,6 +20,8 @@ pub struct VirtualPlatform {
     pub sounds: Vec<(u64, Sound)>,
     /// 收到的觸控層狀態。
     pub hints: Vec<TouchHint>,
+    /// 畫格在視窗中的大小；None 時用預設的 1280×960。
+    pub picture: Option<(u32, u32)>,
 }
 
 impl VirtualPlatform {
@@ -68,6 +70,10 @@ impl Platform for VirtualPlatform {
 
     fn sound(&mut self, s: Sound) {
         self.sounds.push((self.now, s));
+    }
+
+    fn picture_size(&mut self) -> (u32, u32) {
+        self.picture.unwrap_or((1280, 960))
     }
 
     fn touch_hint(&mut self, hint: TouchHint) {
