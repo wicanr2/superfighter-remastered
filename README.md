@@ -24,9 +24,9 @@ Windows、macOS、Linux 原生桌面重製，有兩個實作。Go 版 v1 以 dos
 | 逐點對拍 | 30 份 trace：開機、標題、設定、選角、雙打、單打、展示、暫停、平手、結果、接關、排行榜，單打難度 0、1、2 的通關與結局，以及原版因重打魔王而計分溢位、被 DOS 結束的一局（[規格 051](docs/spec/051-rust-native-core.md)）。2 號起的角色結局以 P1 鎖血、P2 一擊倒地的通關輔助錄製，不算正常玩家路徑（[規格 055](docs/spec/055-clear-assist.md)） |
 | 桌面版 | Linux 與 Windows（Wine）在容器內從啟動、展示對戰到離開通過煙霧測試，Linux 錄到原曲與 PCM 的實際輸出；macOS universal 只做靜態檢查，Windows、macOS 真機與人耳抽聽未做 |
 | 自 Go 版移植 | 鍵盤綁定、手把、斬的四招快捷、前端暫停、練習模式、F10 設定面板，以及對戰、標題、選角、結果與接關的 HD（[規格 053](docs/spec/053-rust-phase2.md)） |
-| 封包 | 本機已建 `v.2.0.1-20261210` 三平台封包，尚未發布 |
+| 封包 | 本機已建 `v.2.1.0-20261211`：Windows、macOS、Linux 各兩包，Android 兩個 APK；尚未發布 |
 | 推廣片 | 本機 64.7 秒推廣片，以正式程式離線算繪，只留本機（[規格 057](docs/spec/057-rust-promo.md)） |
-| Android | 第一期進行中：模擬器上可用觸控按鈕或手把走完一場單打，排行榜用系統軟鍵盤輸入名字，切到背景時暫停，可切換 HD；實機（含 HD 速度）與交付包未做（[規格 056](docs/spec/056-android-plan.md)） |
+| Android | 第一期進行中：模擬器上可用觸控按鈕或手把走完一場單打，排行榜用系統軟鍵盤輸入名字，切到背景時暫停，可切換 HD；本機已建 APK，實機（含 HD 速度）未驗（[規格 056](docs/spec/056-android-plan.md)） |
 | 未完成 | Windows 與 macOS 真機、實體手把、Android 第一期其餘階段（[worklist](rust-remake/worklist.json)） |
 
 做法與教訓整理在[格鬥遊戲 remake 心得](docs/rust-remake-lessons.md)。

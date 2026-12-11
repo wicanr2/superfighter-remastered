@@ -192,7 +192,7 @@
 
 ## F 發行（本機封包已建，未發布）
 
-版號 `v.2.0.1-20261210`，存在 `rust-remake/VERSION`，格式依 version-date 規則（`^v\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}$`，單元測試核對）。主版號 2 表示 Rust 原生核心，與 Go 版 v.1.x 分開；Go 版 v.1.0.3 的交付不變。程式的 `--version` 與視窗標題帶版號。沒有建立 tag 或 GitHub Release。
+版號 `v.2.1.0-20261211`，存在 `rust-remake/VERSION`，格式依 version-date 規則（`^v\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}$`，單元測試核對）。主版號 2 表示 Rust 原生核心，與 Go 版 v.1.x 分開；Go 版 v.1.0.3 的交付不變。程式的 `--version` 與視窗標題帶版號。沒有建立 tag 或 GitHub Release。
 
 | 項目 | 作法 |
 |---|---|
@@ -207,23 +207,25 @@
 
 ### 驗證
 
-輸出在 `dist-all/v.2.0.1-20261210/`（不進 Git）。建置自提交 `b14ab37`，沒有未提交變更。與前一版 `v.2.0.0-20261209`（提交 `6764747`，封包同樣留在 `dist-all/`）相比，玩家可見的差別只有混音的軟膝限幅（規格 051 R5）。
+輸出在 `dist-all/v.2.1.0-20261211/`（不進 Git）。建置自提交 `e9e5cf7`，沒有未提交變更。與前一版 `v.2.0.1-20261210`（提交 `b14ab37`，封包同樣留在 `dist-all/`）相比，多了 Android 的兩個 APK（規格 056 A5）；桌面程式多了與 Android 共用的 `app` 模組、手把裝置事件與切背景處理，桌面上的玩法與畫面沒有改變，下面同一套包內啟動路徑照舊通過。
 
 | 檔案 | bytes | SHA-256 |
 |---|---|---|
-| patch/Superfighter-Rust-v.2.0.1-20261210-linux-x86_64-engine.zip | 319,830,197 | `63ab5ccc4bc3a3427ffaa9069be22bd35809cc4bc35c8e7fadff7c326a6ede8c` |
-| patch/Superfighter-Rust-v.2.0.1-20261210-windows-x86_64-engine.zip | 319,484,718 | `1c363007ce35c42ba11513f0729e1204587f54c03a0eae5698cf3f3401c4ac99` |
-| patch/Superfighter-Rust-v.2.0.1-20261210-macos-universal-engine.zip | 334,221,440 | `bb6190026f28c8f1704dd4a30390d4f0f23bac08f31a6b0afef3fa8c1e1c9a4f` |
-| full-local/Superfighter-Rust-v.2.0.1-20261210-linux-x86_64-full-local.zip | 321,134,151 | `47fee7f14bb4dc9f0e4358bac6d9e1ae72f04d2d4c5f04f496fa8178764eaf3f` |
-| full-local/Superfighter-Rust-v.2.0.1-20261210-windows-x86_64-full-local.zip | 320,789,172 | `d489a666d27e47204f6769a3b763930a0dfc31b7765c06e20b10ea85014b2ef5` |
-| full-local/Superfighter-Rust-v.2.0.1-20261210-macos-universal-full-local.zip | 335,536,599 | `0b63e6668accc0674f0004c2c0e4571928213e6ceaf185fe82d71d53fc735239` |
+| patch/Superfighter-Rust-v.2.1.0-20261211-linux-x86_64-engine.zip | 319,861,486 | `94c862c91a41ebd369b00635a53dda853260c58bb3ed060c9ead7d5af39b6638` |
+| patch/Superfighter-Rust-v.2.1.0-20261211-windows-x86_64-engine.zip | 319,501,114 | `ffd2d9603c1cecc97fd4c6aa8c1135d09adafd1167014b994ac85b536efb9b52` |
+| patch/Superfighter-Rust-v.2.1.0-20261211-macos-universal-engine.zip | 334,234,337 | `2c11a133b86aee43ae9f70105dcca0922854b4bce4db783dd91e4d7880ea58ea` |
+| patch/Superfighter-Rust-v.2.1.0-20261211-android-arm64-engine.apk | 323,725,717 | `5ace18f145225bb5fcc0420d571d695f07bb8fd4ccaf8bf9b02cdfecaab8c26e` |
+| full-local/Superfighter-Rust-v.2.1.0-20261211-linux-x86_64-full-local.zip | 321,165,446 | `328680fc3b39662a9c10667e6190131793a0869e8a899baeea3c4cf87c543638` |
+| full-local/Superfighter-Rust-v.2.1.0-20261211-windows-x86_64-full-local.zip | 320,805,568 | `dade4b26336570dfaa1500263f2ed30b95eaf4eb399e15e6bb2d9bca2ae3fecc` |
+| full-local/Superfighter-Rust-v.2.1.0-20261211-macos-universal-full-local.zip | 335,549,496 | `1fbcd40f9419e2641ec145b4b71c67e345284136ca4a9d9ad988c126422d9104` |
+| full-local/Superfighter-Rust-v.2.1.0-20261211-android-arm64-full-local.apk | 325,012,471 | `9b3eef679863462043f4e9b7e033929dc527ef00a4c3918bae6f62e952ec5915` |
 
-- 建置收據（`smoke/build.json`）：Linux 22,027,736 bytes、Windows 20,959,744 bytes、macOS universal 40,748,472 bytes；授權收集 159 個 crate（43 個沒有附檔）。
-- 稽核（`smoke/package-audit.json`）：六包通過。engine 包 0 個原版檔（Linux、Windows 401 個項目，macOS 402）；full-local 包 125 個原版檔（526、527 個項目）。
+- 建置收據（`smoke/build.json`）：Linux 22,096,288 bytes、Windows 20,968,448 bytes、macOS universal 40,701,880 bytes。授權收集：桌面 159 個 crate（43 個沒有附檔），比上一版多附 winit 的改動說明；Android 79 個（10 個沒有附檔）。
+- 稽核（`smoke/package-audit.json`）：八包通過。engine 包 0 個原版檔（Linux、Windows 402 個項目，macOS 403）；full-local 包 125 個原版檔（527、528 個項目）。APK 的稽核項目見規格 056 A5。
 - 包內啟動（`tools/release/package_smoke.sh`，Docker Xvfb）：解開後逐檔與 manifest 相同。
-  - engine 包（Linux、Wine）：不帶參數啟動，出現說明畫面（列出程式旁與存檔目錄兩個 `original` 位置），Esc 後以 2 結束，標準錯誤寫明找不到原版目錄。
-  - full-local 包（Linux、Wine）：不帶路徑參數，以包內的原版、HD 素材與 SoundFont 啟動，`--hd-on`。標題、閒置進展示對戰、HD 畫格（Linux 約 36 萬色、Wine 約 20 萬至 24 萬色）、F12 切回原貌（127、101 色）再開、按鍵回標題、F9、F10 兩頁、選離開以 0 結束；包內原版目錄雜湊不變。Linux 另錄實際輸出：標題 RMS 0.103、展示對戰 0.099、削波 0。
-  - macOS 兩包（`smoke/macos-universal.json`）：`.app` 結構、Info.plist（短版號 2.0.1）、二進位與收據相同、x86_64 與 arm64 兩架構、最低 11.0、arm64 有 LC_CODE_SIGNATURE、Resources 中的素材與 SoundFont，full-local 的 125 個原版檔。
+  - engine 包（Linux、Wine）：不帶參數啟動，出現說明畫面，以 2 結束，標準錯誤列出找過的兩個 `original` 位置。
+  - full-local 包（Linux、Wine）：不帶路徑參數，以包內的原版、HD 素材與 SoundFont 啟動，`--hd-on`。標題、閒置進展示對戰、HD 畫格（Linux 約 40 萬色）、F12 切回原貌（127 色）再開、F9、F10、選離開以 0 結束。Linux 另錄實際輸出：標題 RMS 0.1034、展示對戰 0.1360、削波 0。
+  - macOS 兩包（`smoke/macos-universal.json`）：x86_64 與 arm64 兩架構、最低 11.0、arm64 有 LC_CODE_SIGNATURE，full-local 有 125 個原版檔。
 - 限制：Wine 不代替 Windows 真機；macOS 只做檔案結構檢查，未在 Mac 上執行、未簽章；實體手把未驗。發布到 GitHub Release 需要使用者另行同意。
 
 ## 技術選擇（預設，可撤回）

@@ -1620,3 +1620,17 @@ ADR 0001 的第二期是把 Go 版 v.1.0.3 的 HD、手把、四格快捷、練�
 - 手機不夠快時的三條路（只出原貌、另一執行緒重畫、GPU）寫進規格 056；後兩者要先有實機數字並取得決定。
 - 桌面版：sf-desktop 全部測試通過。桌面映像沒有 clippy，這輪沒跑。
 - worklist `android-a4-hd` 改為只剩實機量測。
+
+## 2026-12-11：Android A5 交付包，v.2.1.0-20261211
+
+- 版號：A5 的 APK 從 v.2.0.1 之後的提交建置，同一個版號目錄不能混放不同提交的產物。依 version-date 規則升為 `v.2.1.0-20261211`，加入 Android 平台所以次版號加一。桌面三平台一併重建。
+- 發行工具：
+  - `licenses.py` 加 android 模式，另附 NDK 工具鏈的 NOTICE。
+  - engine、full-local APK 在 assets/ 帶 LICENSE、第三方授權與 VERSION。
+  - `package.py` 加 android 階段與 APK 稽核；`unpack.py` 跳過 APK。
+  - `emulator.sh` 可用 `SF_APK_KIND` 安裝交付用 APK。
+- 一次跑完：建置（提交 `e9e5cf7`，沒有未提交變更）、桌面與 Android 授權、封包、APK、加入 dist-all、稽核八包、桌面包內啟動（Linux、Wine、macOS 靜態）。結果寫進規格 053 F 與 056 A5。
+- 模擬器的系統映像帶 ARM 轉譯，arm64 APK 可以直接裝。engine 出現缺原版的說明畫面。
+- full-local 前兩輪在主機負載 22 到 42 時跑（其他專案的建置），System UI 無回應的對話框擋住觸控。這是第三次遇到，所以 `emulator.sh` 改設 `hide_error_dialogs`，ANR 另存 `anr.txt`。第三輪走到對戰並切換 HD，沒有 ANR。
+- 第三輪切到 HD 後約 11 秒內沒有 HD 重畫，原因未查，記在規格 056 A5，留待實機確認。
+- worklist `android-a5-package` 改為只剩實機安裝與試玩。

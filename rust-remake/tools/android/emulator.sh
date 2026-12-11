@@ -27,6 +27,8 @@
 # 秒數寫 pre 的行在啟動前執行：
 #   pre push 檔案 名稱  把 /work/檔案 放進 App 存檔目錄，改成 App 的擁有者
 # 安裝後以 adb root 讓 adbd 以 root 執行（google_apis 映像可以），才能讀寫 App 的內部儲存。
+# 主機負載高時 System UI 常無回應，系統的對話框會擋住觸控並讓程式失焦，所以開機後設定
+# hide_error_dialogs 不顯示當機與無回應的對話框；各程式的 ANR 改由 logcat 取出，存成 anr.txt。
 set -euo pipefail
 watch="${1:-120}"
 script="${2:-}"
@@ -69,6 +71,7 @@ for _ in $(seq 1 150); do
 done
 test "$booted" = 1 || { echo "模擬器 300 秒內沒有開完機" >&2; exit 1; }
 adb shell getprop ro.build.fingerprint > "$out/fingerprint.txt"
+adb shell settings put global hide_error_dialogs 1
 adb shell wm size > "$out/wm-size.txt"
 printf '%s  %s\n' "$(sha256sum < "$apk" | cut -d' ' -f1)" "$(basename "$apk")" > "$out/apk.txt"
 adb install -r "$apk" > "$out/install.txt"
@@ -179,6 +182,7 @@ adb pull "/sdcard/Android/data/$pkg/files/stderr.log" "$out/stderr.log" > /dev/n
   || adb pull "/data/user/0/$pkg/files/stderr.log" "$out/stderr.log" > /dev/null 2>&1 \
   || echo "取不到 stderr.log" > "$out/stderr.log"
 adb logcat -d > "$out/logcat.txt"
+grep -E "ANR in|Application Not Responding" "$out/logcat.txt" > "$out/anr.txt" || true
 adb shell dumpsys gfxinfo "$pkg" > "$out/gfxinfo.txt" 2>&1 || true
 echo "$out"
 ls "$out"

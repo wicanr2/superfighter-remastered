@@ -66,15 +66,12 @@
   {
    "id": "android-a5-package",
    "layer": "frontend",
-   "title": "Android 版沒有交付包",
-   "body": "規格 056 A5：engine 與 full-local 兩種 APK 放 dist-all/<版號>/，包內稽核同規格 053 F。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。",
-   "acceptance": "dist-all 有兩種 APK、SHA-256 與稽核收據；實機安裝、啟動、試玩與抽聽。",
+   "title": "Android 交付包沒有實機收據",
+   "body": "規格 056 A5：dist-all/v.2.1.0-20261211/ 有 engine 與 full-local 兩個 arm64 APK（本機除錯金鑰簽章），與桌面包同一個提交建置，稽核通過；容器內模擬器以 ARM 轉譯安裝，engine 出現缺原版的說明畫面，full-local 啟動遊戲。正式簽章金鑰由使用者保管，不進 Git；公開發布另問。",
+   "acceptance": "arm64 實機安裝 full-local APK（或 engine APK 加上依說明畫面放入的原版資料），啟動、走一場對戰並抽聽；engine APK 沒有原版資料時出現說明畫面。記錄機型與 Android 版本。",
    "verify": {
-    "kind": "absent",
-    "pattern": "dist-all",
-    "paths": [
-     "rust-remake/tools/android"
-    ]
+    "kind": "manual",
+    "note": "要在使用者的手機或平板上進行"
    }
   }
  ]
